@@ -312,8 +312,9 @@ type Rng = () => number;      // seeded, returns 0 <= x < 1
 type GameMap = Record<string, Governorate>;   // data/governorates.json indexed by id
 
 function resolveRound(state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng, map: GameMap): RoundResult;
-function viewFor(state: MatchState, playerId: string): PlayerView;
-function resultViewFor(result: RoundResult, playerId: string): RoundResultView;
+function viewFor(state: MatchState, playerId: string, map: GameMap, myOrders?: PlayerOrders): PlayerView;
+// `before` is the state the orders were given in: visibility at the reveal is the player's view then.
+function resultViewFor(result: RoundResult, before: MatchState, playerId: string, map: GameMap): RoundResultView;
 
 // Planning checks. The engine returns codes, never text: the UI shows each code
 // as a message in Arabic and English.
