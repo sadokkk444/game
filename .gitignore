@@ -1,0 +1,28 @@
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node (browser prototype)
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+
+# Unity (later)
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+*.apk
+*.aab
+
+# Blender backups
+*.blend1

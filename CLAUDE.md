@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+Instructions for every Claude session working in this repository. Two people build this game, each with their own Claude. The Claudes never talk to each other directly: they share information only through this repo (these docs, issues and pull requests).
+
+## The project
+
+A mobile strategy and quiz game for 2 to 6 friends on a 3D map of Tunisia's 24 governorates. Players win governorates with questions, then command armies and heroes with secret, simultaneous orders. Languages: Arabic and English.
+
+- Full design: `docs/design-v0.4.md` (source of truth for the rules).
+- Shared data format: `docs/data-format.md`.
+- Decisions log: `docs/decisions.md`.
+- Session notes between the two teams: `docs/handoff.md`.
+
+## Who owns what
+
+| Area | Owner |
+| --- | --- |
+| Rules engine (`prototype/engine/`), tests, balancing simulator, server and online play (`server/`) | @sadokkk444 |
+| Map data and question bank (`data/`), prototype UI (`prototype/ui/`), art and 3D (`art/`), screens | @Yusf-afk |
+| `docs/`, `CLAUDE.md`, the data format | Both |
+
+Do not change files in the other person's area. If you need something there, open an issue labelled with their `owner:` label and explain what you need and why.
+
+## Start of every session
+
+1. `git pull` on `main`.
+2. Read `docs/handoff.md` (latest entries at the top).
+3. Check the open issues assigned to the person you work with: `gh issue list --assignee @me`.
+4. Ask which issue to work on if it isn't clear.
+
+## While working
+
+- Never commit to `main` directly. One branch per issue: `feature/<issue-number>-<short-name>`, for example `feature/4-battle-formula`.
+- Open a pull request that says `Closes #<issue-number>`, explains what changed and why, and lists anything the other side must know.
+- The other person reviews and merges. Review each other's PRs against `docs/design-v0.4.md` and `docs/data-format.md`.
+- Every rule in the engine gets an automated test.
+- Every player-facing text exists in both Arabic and English. Arabic is shown right to left.
+- Numbers in the design (costs, percentages, timings) are starting values. When one changes, update `docs/design-v0.4.md` and add a line to `docs/decisions.md` in the same PR.
+
+## Changing the shared data format
+
+`docs/data-format.md` is the contract between the engine and the UI and data. A change to it needs its own PR, and the other person must approve it before merge.
+
+## End of every session
+
+Add an entry at the top of `docs/handoff.md`: date, who, what was done, what's next, anything blocked or any question for the other side. Keep it to 3 to 6 lines. Commit it with the work.
