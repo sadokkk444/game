@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-13 — Sadok (@sadokkk444), issues #1 and #2
+- Done: merged #11 and #12. PR #13 applies the agreed data format (#1). This PR sets up `prototype/` (#2): npm workspace, engine with a seeded RNG and Vitest, Vite UI placeholder.
+- Commands from the repo root: `npm install`, `npm test`, `npm run typecheck`, `npm run dev` (UI), `npm run check:data`.
+- Next: engine round flow (#3), once #13 is merged.
+- For Yusf: `prototype/ui/src/main.ts` is only a placeholder showing the UI can import the engine; replace it freely in #9.
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #7
 - Done: `data/governorates.json` with the 24 governorates (Arabic and English names, region, terrain, 50 borders) and `data/check-governorates.mjs`, which checks the file (run `node data/check-governorates.mjs`).
 - Borders: 8 governorates checked against French Wikipedia; the other 16 are from memory and still need checking on an official map (list in PR for #7).
