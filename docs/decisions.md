@@ -4,7 +4,7 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
-| 2026-12-13 | Governorate borders: French Wikipedia governorate pages for now, to be confirmed on an official map; Béja–Le Kef and Ariana–Ben Arous are not neighbours | Wikipedia's "Géographie" sections name each governorate's neighbours |
+| 2026-12-13 | Governorate borders and terrain: checked on the French Wikipedia page of all 24 governorates (52 borders). Béja–Le Kef and Ariana–Ben Arous are not neighbours. Kairouan–Kasserine, Sfax–Gafsa and Sidi Bouzid–Gabès are named by only one of the two pages and are kept | Each page's "Géographie" section names its neighbours; a border named by one side is more likely missing from the other page than invented |
 | 2026-12-13 | Work split: @sadokkk444 owns the rules engine, tests and server; @Yusf-afk owns map data, questions, prototype UI and art | Areas that touch as little as possible, joined by `docs/data-format.md` |
 | 2026-12-13 | Game languages are Arabic and English (French dropped) | Chosen by the team |
 | 2026-12-13 | v0.4: battles are decided by army strength, not by questions | Players command armies and heroes; questions stay for the split and the round question |

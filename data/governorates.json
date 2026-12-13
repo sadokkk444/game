@@ -18,11 +18,11 @@
   { "id": "beja", "name": { "ar": "باجة", "en": "Béja" }, "region": "north-west", "terrain": "plains",
     "neighbours": ["bizerte", "manouba", "zaghouan", "siliana", "jendouba"] },
   { "id": "jendouba", "name": { "ar": "جندوبة", "en": "Jendouba" }, "region": "north-west", "terrain": "mountains",
-    "neighbours": ["beja", "le-kef"] },
+    "neighbours": ["beja", "le-kef", "siliana"] },
   { "id": "le-kef", "name": { "ar": "الكاف", "en": "Le Kef" }, "region": "north-west", "terrain": "mountains",
     "neighbours": ["jendouba", "siliana", "kasserine"] },
   { "id": "siliana", "name": { "ar": "سليانة", "en": "Siliana" }, "region": "north-west", "terrain": "mountains",
-    "neighbours": ["beja", "zaghouan", "kairouan", "kasserine", "le-kef"] },
+    "neighbours": ["beja", "jendouba", "le-kef", "zaghouan", "kairouan", "kasserine", "sidi-bouzid"] },
 
   { "id": "sousse", "name": { "ar": "سوسة", "en": "Sousse" }, "region": "centre-east", "terrain": "coast",
     "neighbours": ["nabeul", "zaghouan", "kairouan", "mahdia", "monastir"] },
@@ -38,7 +38,7 @@
   { "id": "kasserine", "name": { "ar": "القصرين", "en": "Kasserine" }, "region": "centre-west", "terrain": "mountains",
     "neighbours": ["le-kef", "siliana", "kairouan", "sidi-bouzid", "gafsa"] },
   { "id": "sidi-bouzid", "name": { "ar": "سيدي بوزيد", "en": "Sidi Bouzid" }, "region": "centre-west", "terrain": "plains",
-    "neighbours": ["kairouan", "kasserine", "gafsa", "sfax", "gabes"] },
+    "neighbours": ["siliana", "kairouan", "kasserine", "gafsa", "sfax", "gabes"] },
 
   { "id": "gabes", "name": { "ar": "قابس", "en": "Gabès" }, "region": "south-east", "terrain": "coast",
     "neighbours": ["sfax", "sidi-bouzid", "gafsa", "kebili", "medenine"] },

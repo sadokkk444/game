@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-13 — Yusf (@Yusf-afk), issue #7 finished
+- Done: borders and terrain checked on the French Wikipedia page of all 24 governorates. Added Jendouba–Siliana and Siliana–Sidi Bouzid; now 52 borders. Terrain unchanged.
+- Kept 3 borders that only one of the two pages names: Kairouan–Kasserine, Sfax–Gafsa, Sidi Bouzid–Gabès (worth a glance on a map).
+- Next: issue #8, first 100 questions.
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #7
 - Done: `data/governorates.json` with the 24 governorates (Arabic and English names, region, terrain, 50 borders) and `data/check-governorates.mjs`, which checks the file (run `node data/check-governorates.mjs`).
 - Borders: 8 governorates checked against French Wikipedia; the other 16 are from memory and still need checking on an official map (list in PR for #7).
