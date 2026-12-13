@@ -25,6 +25,10 @@ Format:
 - Next: engine round flow (#3), once #13 is merged.
 - For Yusf: `prototype/ui/src/main.ts` is only a placeholder showing the UI can import the engine; replace it freely in #9.
 
+## 2026-12-13 — Yusf (@Yusf-afk), issue #7 finished
+- Done: borders compared with the OpenStreetMap governorate boundaries: our list now matches the map exactly (50 borders). Added Jendouba–Siliana and Siliana–Sidi Bouzid; removed Kairouan–Kasserine and Sfax–Gafsa, which don't touch. Terrain checked on Wikipedia, unchanged.
+- Next: issue #8, first 100 questions (PR #17).
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #7
 - Done: `data/governorates.json` with the 24 governorates (Arabic and English names, region, terrain, 50 borders) and `data/check-governorates.mjs`, which checks the file (run `node data/check-governorates.mjs`).
 - Borders: 8 governorates checked against French Wikipedia; the other 16 are from memory and still need checking on an official map (list in PR for #7).
