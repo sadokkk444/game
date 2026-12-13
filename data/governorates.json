@@ -31,12 +31,12 @@
   { "id": "mahdia", "name": { "ar": "المهدية", "en": "Mahdia" }, "region": "centre-east", "terrain": "coast",
     "neighbours": ["monastir", "sousse", "kairouan", "sfax"] },
   { "id": "sfax", "name": { "ar": "صفاقس", "en": "Sfax" }, "region": "centre-east", "terrain": "coast",
-    "neighbours": ["mahdia", "kairouan", "sidi-bouzid", "gafsa", "gabes"] },
+    "neighbours": ["mahdia", "kairouan", "sidi-bouzid", "gabes"] },
 
   { "id": "kairouan", "name": { "ar": "القيروان", "en": "Kairouan" }, "region": "centre-west", "terrain": "plains",
-    "neighbours": ["zaghouan", "siliana", "kasserine", "sidi-bouzid", "sfax", "sousse", "mahdia"] },
+    "neighbours": ["zaghouan", "siliana", "sidi-bouzid", "sfax", "sousse", "mahdia"] },
   { "id": "kasserine", "name": { "ar": "القصرين", "en": "Kasserine" }, "region": "centre-west", "terrain": "mountains",
-    "neighbours": ["le-kef", "siliana", "kairouan", "sidi-bouzid", "gafsa"] },
+    "neighbours": ["le-kef", "siliana", "sidi-bouzid", "gafsa"] },
   { "id": "sidi-bouzid", "name": { "ar": "سيدي بوزيد", "en": "Sidi Bouzid" }, "region": "centre-west", "terrain": "plains",
     "neighbours": ["siliana", "kairouan", "kasserine", "gafsa", "sfax", "gabes"] },
 
@@ -48,7 +48,7 @@
     "neighbours": ["medenine", "kebili"] },
 
   { "id": "gafsa", "name": { "ar": "قفصة", "en": "Gafsa" }, "region": "south-west", "terrain": "mountains",
-    "neighbours": ["kasserine", "sidi-bouzid", "sfax", "gabes", "kebili", "tozeur"] },
+    "neighbours": ["kasserine", "sidi-bouzid", "gabes", "kebili", "tozeur"] },
   { "id": "tozeur", "name": { "ar": "توزر", "en": "Tozeur" }, "region": "south-west", "terrain": "desert",
     "neighbours": ["gafsa", "kebili"] },
   { "id": "kebili", "name": { "ar": "قبلي", "en": "Kébili" }, "region": "south-west", "terrain": "desert",
