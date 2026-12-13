@@ -7,6 +7,7 @@ A mobile strategy and quiz game for 2 to 6 friends, played on a 3D map of Tunisi
 ## Docs
 
 - [Game design v0.4](docs/design-v0.4.md)
+- [Roles: who does what](docs/roles.md)
 - [Shared data format](docs/data-format.md) (draft)
 - [Decisions log](docs/decisions.md)
 - [Handoff notes](docs/handoff.md)
