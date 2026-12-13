@@ -4,6 +4,11 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Split: with only one correct answer the winner takes both governorates; if nobody is right, a new question is asked for the same turn | The design names a runner-up but not what happens without one |
+| 2026-12-13 | Timers not given in the design (starting values): 10 s to pick a governorate in the split, 20 s for the capital choice, 10 s reveal step only when a Draxen spell was declared. A missed pick or capital choice takes the player's first free or owned governorate in map order | The phases need an end, and a fixed default keeps them deterministic |
+| 2026-12-13 | Cavalry 2-governorate move: the army is only cavalry (the hero may come), the middle governorate is the player's own, and none of the 3 governorates is mountains or desert | Turns "moves 2 governorates" and the terrain limits into one checkable rule |
+| 2026-12-13 | The leader is the player with strictly the most governorates at the start of the round; on a tie there is no leader | The +10% bonus needs a single target |
+| 2026-12-13 | Round resolution order: new capitals, departures, moves into own governorates (they defend there; over 10 units the move is cancelled), crossed attacks, then attacks per governorate (a player's armies merged, at most 10 units; attackers in player id order), then wounded heroes and rebels | All orders resolve together, so the engine needs one fixed order; agreed with @Yusf-afk in #16 for the attacker order and merging |
 | 2026-12-13 | Battles: the winner always keeps at least one unit | Rounding the winner's losses left it with 0 units in most close fights (found by @Yusf-afk in #16), so captures were empty and a won defence left the governorate open |
 | 2026-12-13 | Battles, type advantage in mixed armies: each unit gets +50% times the share of the enemy army made of the type it beats | The design gives +50% "against the type it beats" but armies are mixed; this keeps the bonus smooth |
 | 2026-12-13 | Battles, equal strength: the defender wins (in a fight outside a governorate, the second army) | Strength is a real number, so ties are rare; the defender needs one rule |

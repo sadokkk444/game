@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-13 — Sadok (@sadokkk444), issue #3
+- Done: merged #14 and #15. Fixed #13 and #16 after Yusf's reviews. Round flow in `prototype/engine/src/match.ts` (setup, split, capitals, round question, timers) and `round.ts` (`resolveRound`: moves, battles, captures, capitals, heroes, rebels; `endRound`; `standings`). 108 tests.
+- Rule choices in `docs/decisions.md` (5 lines); please check them.
+- `resolveRound` takes the map as a last argument; I added that to #13.
+- Next: #5 (resources, upkeep, buildings, regions), which plugs into `resolveRound` and `endRound`.
+- #17 still waits for the margin and Arabic fixes.
+
 ## 2026-12-13 — Sadok (@sadokkk444), issue #4
 - Done: battles in `prototype/engine/src/battle.ts` with 39 tests: strength formula, type advantage, fort, terrain, Korrik, Brakka, Veyra's passive, traitor, leader bonus, luck, losses, capture, empty governorates, double and crossed attacks, wounded heroes, expected win chance.
 - Interpretations of the design are in `docs/decisions.md` (6 lines); please check them.

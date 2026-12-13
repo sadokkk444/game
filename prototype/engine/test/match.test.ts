@@ -1,0 +1,231 @@
+import { describe, expect, it } from 'vitest';
+import {
+  RuleError, TIMING, autoPick, beginRoundQuestion, beginSplitQuestion, createMatch, endRoundQuestion,
+  endSplitQuestion, isGreatWar, ownedBy, pickGovernorate, rankAnswers, startWar,
+} from '../src/index.ts';
+import type { Answer, MatchState } from '../src/index.ts';
+import { T0, choiceQuestion, governorates, newMatch, numberQuestion, u } from './helpers.ts';
+
+const answer = (playerId: string, value: number, receivedAt: number, questionId = 'q1'): Answer =>
+  ({ playerId, questionId, value, receivedAt });
+
+describe('creating a match', () => {
+  it('starts in the split with every governorate neutral and 2 infantry', () => {
+    const s = newMatch();
+    expect(s.phase).toBe('split');
+    expect(Object.keys(s.governorates)).toHaveLength(24);
+    for (const gov of Object.values(s.governorates)) {
+      expect(gov.owner).toBeNull();
+      expect(gov.units).toEqual(u(2));
+    }
+  });
+
+  it('gives each player 10 attack and 10 defence', () => {
+    for (const p of newMatch().players) {
+      expect([p.attack, p.defence]).toEqual([10, 10]);
+      expect(p.rebel).toBe(false);
+    }
+  });
+
+  it('needs 2 to 6 players with different ids', () => {
+    expect(() => newMatch(['a'])).toThrow(RuleError);
+    expect(() => newMatch(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).toThrow(RuleError);
+    expect(() => createMatch({
+      matchId: 'm', mode: 'solo', governorates, seedSecret: 's', now: T0,
+      players: [{ id: 'a', name: 'A', hero: 'veyra' }, { id: 'a', name: 'A2', hero: 'korrik' }],
+    })).toThrow(RuleError);
+  });
+});
+
+describe('ranking answers', () => {
+  it('multiple choice: correct answers only, fastest first', () => {
+    const q = choiceQuestion('q1', 2);
+    expect(rankAnswers(q, [answer('a', 2, 300), answer('b', 1, 100), answer('c', 2, 200)])).toEqual(['c', 'a']);
+  });
+
+  it('number: closest first, then fastest', () => {
+    const q = numberQuestion('q1', 1956);
+    expect(rankAnswers(q, [answer('a', 1950, 100), answer('b', 1960, 300), answer('c', 1952, 200), answer('d', 1960, 50)]))
+      .toEqual(['d', 'c', 'b', 'a']);   // b, c and d are all 4 away: fastest first
+  });
+
+  it('only a player\'s first answer counts', () => {
+    const q = choiceQuestion('q1', 2);
+    expect(rankAnswers(q, [answer('a', 1, 100), answer('a', 2, 150), answer('b', 2, 200)])).toEqual(['b']);
+  });
+
+  it('ignores answers to another question', () => {
+    expect(rankAnswers(choiceQuestion('q1', 2), [answer('a', 2, 100, 'other')])).toEqual([]);
+  });
+});
+
+describe('the split', () => {
+  const q = choiceQuestion('q1', 2);
+
+  it('the winner picks first, the runner-up next', () => {
+    let s = beginSplitQuestion(newMatch(), q, T0);
+    expect(s.phaseEndsAt).toBe(T0 + TIMING.splitChoiceMs);
+    s = endSplitQuestion(s, q, [answer('b', 2, 100), answer('a', 2, 200), answer('c', 0, 50)], T0);
+    expect(s.split!.pickOrder).toEqual(['b', 'a']);
+    s = pickGovernorate(s, 'b', 'tunis', T0);
+    s = pickGovernorate(s, 'a', 'sfax', T0);
+    expect(s.governorates['tunis']!.owner).toBe('b');
+    expect(s.governorates['sfax']!.owner).toBe('a');
+    expect(s.split!.questionIndex).toBe(1);
+  });
+
+  it('a number question gives 15 seconds', () => {
+    expect(beginSplitQuestion(newMatch(), numberQuestion(), T0).phaseEndsAt).toBe(T0 + TIMING.splitNumberMs);
+  });
+
+  it('with 2 players the winner takes both governorates', () => {
+    const s = endSplitQuestion(beginSplitQuestion(newMatch(['a', 'b']), q, T0), q, [answer('a', 2, 100), answer('b', 2, 200)], T0);
+    expect(s.split!.pickOrder).toEqual(['a', 'a']);
+  });
+
+  it('with only one correct answer the winner takes both', () => {
+    const s = endSplitQuestion(beginSplitQuestion(newMatch(), q, T0), q, [answer('c', 2, 100), answer('a', 0, 50)], T0);
+    expect(s.split!.pickOrder).toEqual(['c', 'c']);
+  });
+
+  it('if nobody is right, nobody picks and the same turn gets a new question', () => {
+    const s = endSplitQuestion(beginSplitQuestion(newMatch(), q, T0), q, [answer('a', 0, 100)], T0);
+    expect(s.split).toEqual({ questionIndex: 0, pickOrder: [] });
+  });
+
+  it('refuses a pick out of turn or of a taken governorate', () => {
+    let s = endSplitQuestion(beginSplitQuestion(newMatch(), q, T0), q, [answer('a', 2, 100), answer('b', 2, 200)], T0);
+    expect(() => pickGovernorate(s, 'b', 'tunis', T0)).toThrow(RuleError);
+    s = pickGovernorate(s, 'a', 'tunis', T0);
+    expect(() => pickGovernorate(s, 'b', 'tunis', T0)).toThrow(RuleError);
+  });
+
+  it('auto-picks the first free governorate when time runs out', () => {
+    let s = endSplitQuestion(beginSplitQuestion(newMatch(), q, T0), q, [answer('a', 2, 100), answer('b', 2, 200)], T0);
+    s = autoPick(s, T0);
+    expect(s.governorates[governorates[0]!.id]!.owner).toBe('a');
+  });
+
+  it('after 12 questions every governorate is taken and the capital choice starts', () => {
+    let s: MatchState = newMatch();
+    for (let i = 0; i < 12; i++) {
+      const qi = choiceQuestion(`q${i}`, 2);
+      s = beginSplitQuestion(s, qi, T0);
+      s = endSplitQuestion(s, qi, [answer('a', 2, 100, qi.id), answer(i % 2 ? 'b' : 'c', 2, 200, qi.id)], T0);
+      s = autoPick(autoPick(s, T0), T0);
+    }
+    expect(Object.values(s.governorates).every((g) => g.owner !== null)).toBe(true);
+    expect(s.phase).toBe('capital');
+    expect(s.phaseEndsAt).toBe(T0 + TIMING.capitalMs);
+    expect(s.split).toBeUndefined();
+  });
+});
+
+describe('capitals and the start of the war', () => {
+  function afterSplit(): MatchState {
+    const s = newMatch();
+    const ids = Object.keys(s.governorates);
+    ids.forEach((id, i) => { s.governorates[id]!.owner = i < 12 ? 'a' : 'b'; });
+    s.phase = 'capital';
+    delete s.split;
+    return s;
+  }
+
+  it('reveals the capitals with a free level-1 fort and starts the 20-minute war', () => {
+    const s = startWar(afterSplit(), { a: 'kairouan', b: 'tunis' }, choiceQuestion(), T0);
+    const a = s.players.find((p) => p.id === 'a')!;
+    expect(a.capital).toBe(ownedBy(s, 'a').includes('kairouan') ? 'kairouan' : ownedBy(s, 'a')[0]);
+    expect(s.governorates[a.capital!]!.fort).toBe(1);
+    expect(a.heroAt).toBe(a.capital);
+    expect(s.warEndsAt).toBe(T0 + TIMING.warMs);
+    expect(s.round).toBe(1);
+    expect(s.phase).toBe('question');
+    expect(s.phaseEndsAt).toBe(T0 + TIMING.questionMs);
+  });
+
+  it('a missing or invalid choice falls back to the player\'s first governorate', () => {
+    const before = afterSplit();
+    const s = startWar(before, { a: ownedBy(before, 'b')[0]! }, choiceQuestion(), T0);
+    expect(s.players.find((p) => p.id === 'a')!.capital).toBe(ownedBy(before, 'a')[0]);
+    expect(s.players.find((p) => p.id === 'b')!.capital).toBe(ownedBy(before, 'b')[0]);
+  });
+
+  it('a player who won no governorate starts as a rebel', () => {
+    const s = startWar(afterSplit(), {}, choiceQuestion(), T0);
+    expect(s.players.find((p) => p.id === 'c')!.rebel).toBe(true);
+  });
+
+  it('in team mode each team has one capital', () => {
+    const base = createMatch({
+      matchId: 'm', mode: 'teams', governorates, seedSecret: 's', now: T0,
+      players: [{ id: 'a', name: 'A', hero: 'veyra', team: 't1' }, { id: 'b', name: 'B', hero: 'korrik', team: 't1' },
+                { id: 'c', name: 'C', hero: 'brakka', team: 't2' }, { id: 'd', name: 'D', hero: 'tivor', team: 't2' }],
+      teams: [{ id: 't1', name: 'T1', members: ['a', 'b'] }, { id: 't2', name: 'T2', members: ['c', 'd'] }],
+    });
+    Object.keys(base.governorates).forEach((id, i) => { base.governorates[id]!.owner = ['a', 'b', 'c', 'd'][i % 4]!; });
+    base.phase = 'capital';
+    delete base.split;
+    const bGov = ownedBy(base, 'b')[0]!;
+    const s = startWar(base, { b: bGov }, choiceQuestion(), T0);
+    expect(s.teams![0]!.capital).toBe(bGov);
+    expect(s.governorates[bGov]!.fort).toBe(1);
+    expect(s.players.find((p) => p.id === 'a')!.heroAt).toBe(bGov);
+  });
+});
+
+describe('the round question', () => {
+  function inQuestion(): MatchState {
+    const s = newMatch();
+    s.phase = 'round-end';
+    return beginRoundQuestion(s, choiceQuestion('q1', 2), T0);
+  }
+
+  it('starts a new round with a 15-second question', () => {
+    const s = inQuestion();
+    expect(s.round).toBe(1);
+    expect(s.phase).toBe('question');
+    expect(s.currentQuestionId).toBe('q1');
+  });
+
+  it('gives +3 for a correct answer and +1 more to the fastest, into the chosen resource', () => {
+    const before = inQuestion();
+    before.players.find((p) => p.id === 'b')!.bonusTo = 'defence';
+    const s = endRoundQuestion(before, choiceQuestion('q1', 2),
+      [answer('a', 2, 300), answer('b', 2, 100), answer('c', 1, 50)], T0);
+    const [a, b, c] = s.players;
+    expect([a!.attack, a!.defence]).toEqual([13, 10]);
+    expect([b!.attack, b!.defence]).toEqual([10, 14]);
+    expect([c!.attack, c!.defence]).toEqual([10, 10]);
+  });
+
+  it('a number answer within the margin is correct', () => {
+    const s = newMatch();
+    s.phase = 'round-end';
+    const q = numberQuestion('n1', 1956, 2);
+    const r = endRoundQuestion(beginRoundQuestion(s, q, T0), q,
+      [answer('a', 1958, 100, 'n1'), answer('b', 1959, 50, 'n1')], T0);
+    expect(r.players[0]!.attack).toBe(14);
+    expect(r.players[1]!.attack).toBe(10);
+  });
+
+  it('then planning starts for 40 seconds', () => {
+    const s = endRoundQuestion(inQuestion(), choiceQuestion('q1', 2), [], T0 + 15_000);
+    expect(s.phase).toBe('planning');
+    expect(s.phaseEndsAt).toBe(T0 + 15_000 + TIMING.planningMs);
+  });
+
+  it('cannot start a round in the middle of another', () => {
+    expect(() => beginRoundQuestion(inQuestion(), choiceQuestion(), T0)).toThrow(RuleError);
+  });
+});
+
+describe('the Great War', () => {
+  it('is the last 3 minutes of the war', () => {
+    const s = newMatch();
+    s.warEndsAt = T0 + TIMING.warMs;
+    expect(isGreatWar(s, T0)).toBe(false);
+    expect(isGreatWar(s, s.warEndsAt - TIMING.greatWarMs - 1)).toBe(false);
+    expect(isGreatWar(s, s.warEndsAt - TIMING.greatWarMs)).toBe(true);
+    expect(isGreatWar(s, s.warEndsAt)).toBe(false);
+  });
+});

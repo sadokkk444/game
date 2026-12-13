@@ -27,7 +27,10 @@ export function createRng(seed: string): Rng {
   };
 }
 
-/** The seed for one round of one match. */
-export function roundSeed(matchId: string, round: number): string {
-  return `${matchId}:${round}`;
+/**
+ * The seed for one round of one match. The secret is known only to the server
+ * (MatchState.seedSecret), so players cannot compute the round's luck in advance.
+ */
+export function roundSeed(matchId: string, round: number, seedSecret: string): string {
+  return `${matchId}:${round}:${seedSecret}`;
 }
