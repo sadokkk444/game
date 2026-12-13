@@ -98,6 +98,14 @@ export interface Pact {
   untilRound: number;
 }
 
+// An offer made in one round, which the other player can accept in the next round.
+export interface PactOffer {
+  from: string;
+  to: string;
+  round: number;
+  payment?: { attack?: number; defence?: number };
+}
+
 export interface SplitState {
   questionIndex: number;
   pickOrder: string[];
@@ -114,6 +122,7 @@ export interface MatchState {
   teams?: Team[];
   governorates: Record<string, GovernorateState>;
   pacts: Pact[];
+  pactOffers?: PactOffer[];   // offers made last round, waiting for an answer this round
   split?: SplitState;
   currentQuestionId?: string;
   seedSecret: string;
