@@ -97,10 +97,11 @@ function luck(rng: Rng): number {
  * The winner loses units in proportion to the loser's strength over its own,
  * rounded to whole units. The units lost are spread over the types in proportion
  * to their numbers (largest remainder; cheapest type first on equal remainders).
+ * `keep` units are always left (the winner of a battle keeps at least one).
  */
-export function proportionalLosses(units: Units, ratio: number): Units {
+export function proportionalLosses(units: Units, ratio: number, keep = 0): Units {
   const total = totalUnits(units);
-  const lose = Math.min(total, Math.round(total * Math.min(1, Math.max(0, ratio))));
+  const lose = Math.max(0, Math.min(total - keep, Math.round(total * Math.min(1, Math.max(0, ratio)))));
   const losses = emptyUnits();
   if (lose === 0) return losses;
 
@@ -128,7 +129,7 @@ interface Fight {
   survivor: Army;           // the winner with its losses removed
 }
 
-/** One fight between two armies. On equal strength the second army (the defender) wins. */
+/** One fight between two armies. On equal strength the second army (the defender) wins; the winner keeps at least one unit. */
 function fight(a: Army, b: Army, stanceA: Stance, stanceB: Stance, rng: Rng): Fight {
   const strengthA = armyStrength(a, b, stanceA) * luck(rng);
   const strengthB = armyStrength(b, a, stanceB) * luck(rng);
@@ -136,7 +137,8 @@ function fight(a: Army, b: Army, stanceA: Stance, stanceB: Stance, rng: Rng): Fi
   const [winArmy, winStrength, loseArmy, loseStrength] =
     winner === 0 ? [a, strengthA, b, strengthB] : [b, strengthB, a, strengthA];
 
-  const winnerLosses = proportionalLosses(winArmy.units, winStrength > 0 ? loseStrength / winStrength : 0);
+  // The winner always keeps at least one unit, so a won battle never leaves the governorate empty.
+  const winnerLosses = proportionalLosses(winArmy.units, winStrength > 0 ? loseStrength / winStrength : 0, 1);
   const loserLosses = { ...loseArmy.units };
   const survivor: Army = { ...winArmy, units: subtractUnits(winArmy.units, winnerLosses) };
   return {
@@ -165,7 +167,10 @@ export interface AssaultInput {
   terrain: Terrain;
   fort: 0 | 1 | 2;
   defender: Army;           // the army in the governorate; player null if neutral
-  attackers: Army[];        // two or more: the attackers fight each other first, in this order
+  // Two or more: the attackers fight each other first, in this order. On an exact tie the later one wins,
+  // so the round flow (#3) must give a fixed order (never "whoever sent orders first"), and must merge
+  // two armies of the same player attacking the same governorate into one army first (max 10 units).
+  attackers: Army[];
   leader?: string | null;   // the player with the most governorates at the start of the round
 }
 

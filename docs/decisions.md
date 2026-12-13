@@ -4,6 +4,7 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Battles: the winner always keeps at least one unit | Rounding the winner's losses left it with 0 units in most close fights (found by @Yusf-afk in #16), so captures were empty and a won defence left the governorate open |
 | 2026-12-13 | Battles, type advantage in mixed armies: each unit gets +50% times the share of the enemy army made of the type it beats | The design gives +50% "against the type it beats" but armies are mixed; this keeps the bonus smooth |
 | 2026-12-13 | Battles, equal strength: the defender wins (in a fight outside a governorate, the second army) | Strength is a real number, so ties are rare; the defender needs one rule |
 | 2026-12-13 | Battles, the winner's losses are rounded to whole units and spread over the unit types in proportion to their numbers | "In proportion to the loser's strength" needs whole units |

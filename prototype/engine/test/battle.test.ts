@@ -148,6 +148,24 @@ describe('losses', () => {
     expect(proportionalLosses(u(4, 4, 2), 0.5)).toEqual(u(2, 2, 1));
     expect(proportionalLosses(u(3, 2), 0)).toEqual(u(0, 0));
     expect(proportionalLosses(u(3, 2), 1)).toEqual(u(3, 2));
+    expect(proportionalLosses(u(3, 2), 1, 1)).toEqual(u(2, 2));
+  });
+
+  it('the winner always keeps at least one unit (5 against 5, 2,000 seeds)', () => {
+    let captures = 0;
+    for (let seed = 0; seed < 2000; seed++) {
+      const r = resolveAssault(assault({ defender: army('d', u(5)), attackers: [army('a', u(5))] }), createRng(`even:${seed}`));
+      if (r.captured) captures++;
+      expect(r.garrison.units.infantry).toBeGreaterThanOrEqual(1);
+    }
+    expect(captures).toBeGreaterThan(800);
+    expect(captures).toBeLessThan(1200);
+  });
+
+  it('on equal strength the defender wins and keeps one unit', () => {
+    const r = resolveAssault(assault({ defender: army('d', u(5)), attackers: [army('a', u(5))] }), noLuck);
+    expect(r.owner).toBe('d');
+    expect(r.garrison.units).toEqual(u(1));
   });
 
   it('the winner loses in proportion to the loser\'s strength; the loser loses everything', () => {
