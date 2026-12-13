@@ -312,8 +312,9 @@ type Rng = () => number;      // seeded, returns 0 <= x < 1
 type GameMap = Record<string, Governorate>;   // data/governorates.json indexed by id
 
 function resolveRound(state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng, map: GameMap): RoundResult;
-function viewFor(state: MatchState, playerId: string): PlayerView;
-function resultViewFor(result: RoundResult, playerId: string): RoundResultView;
+function viewFor(state: MatchState, playerId: string, map: GameMap, myOrders?: PlayerOrders): PlayerView;
+// `before` is the state the orders were given in: visibility at the reveal is the player's view then.
+function resultViewFor(result: RoundResult, before: MatchState, playerId: string, map: GameMap): RoundResultView;
 
 // Planning checks. The engine returns codes, never text: the UI shows each code
 // as a message in Arabic and English.
@@ -336,10 +337,23 @@ type MoveError =
   | 'protected'              // captured last round
   | 'over-10-units';         // the player's armies attacking one governorate pass 10 units
 
+// Errors for recruit, build and phantom orders.
+type OrderError =
+  | MoveError
+  | 'not-owned'              // the governorate is not the player's
+  | 'rebel'                  // rebels cannot do this
+  | 'invalid-count'          // a recruit count must be a whole number from 1
+  | 'governorate-full'       // units, recruits and arrivals would pass 10
+  | 'not-enough-attack'
+  | 'not-enough-defence'
+  | 'building-exists'        // one depot and one watchtower per governorate
+  | 'fort-max';              // forts stop at level 2
+
 function checkMove(state: MatchState, map: GameMap, playerId: string, order: Order): MoveError | null;
-// All of a player's orders in order, as resolution sees them: one result per order (null for non-move orders).
-// An order with an error is ignored at resolution.
-function checkOrders(state: MatchState, map: GameMap, playerId: string, orders: Order[]): (MoveError | null)[];
+// All of a player's orders in order, as resolution sees them: one result per order (null when allowed,
+// and for kinds of order not checked yet). Costs add up across orders. An order with an error is ignored
+// at resolution.
+function checkOrders(state: MatchState, map: GameMap, playerId: string, orders: Order[]): (OrderError | null)[];
 ```
 
 The same state, orders and seed always give the same result. The seed is `${matchId}:${round}:${seedSecret}`. The secret stops players computing the coming round's luck in advance and attacking only when it favours them. On the server it is generated when the match starts and never leaves the server; in the browser prototype a random secret per match is enough.

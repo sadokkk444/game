@@ -294,7 +294,7 @@ describe('rebels', () => {
 describe('end of the round', () => {
   it('gives 1 control point per governorate', () => {
     const s = warState({ tunis: ['a'], ariana: ['a'], sfax: ['b'] });
-    const e = endRound(s, T0 + 60_000);
+    const e = endRound(s, T0 + 60_000, map).state;
     expect(player(e, 'a').controlPoints).toBe(2);
     expect(player(e, 'b').controlPoints).toBe(1);
     expect(e.phase).toBe('round-end');
@@ -302,13 +302,13 @@ describe('end of the round', () => {
 
   it('gives 2 control points per governorate in the Great War', () => {
     const s = warState({ tunis: ['a'], ariana: ['a'], sfax: ['b'] });
-    const e = endRound(s, s.warEndsAt! - 60_000);
+    const e = endRound(s, s.warEndsAt! - 60_000, map).state;
     expect(player(e, 'a').controlPoints).toBe(4);
   });
 
   it('finishes the match after 20 minutes', () => {
     const s = warState({ tunis: ['a'] });
-    expect(endRound(s, s.warEndsAt!).phase).toBe('finished');
+    expect(endRound(s, s.warEndsAt!, map).state.phase).toBe('finished');
   });
 });
 

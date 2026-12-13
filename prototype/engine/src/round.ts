@@ -2,6 +2,10 @@
 // docs/design-v0.4.md, "The round", "Army and battles", "Capital", "Endgame and balance".
 // Resources, buildings and recruiting are added in #5; spells, pacts and rebels in #6.
 import { resolveAssault, resolveCrossed } from './battle.ts';
+import {
+  ECONOMY, applyEconomyOrders, checkEconomyOrder, completedRegions, emptyQueue, endRoundEconomy, isEconomyOrder,
+} from './economy.ts';
+import type { EconomyError } from './economy.ts';
 import type { Army } from './battle.ts';
 import { TIMING, clone, findPlayer, isGreatWar, ownedBy } from './match.ts';
 import type { GameMap } from './match.ts';
@@ -29,6 +33,9 @@ export type MoveError =
   | 'not-whole-units' | 'no-units' | 'not-enough-units' | 'hero-not-there' | 'hero-wounded'
   | 'hero-already-moving' | 'cavalry-only' | 'path-not-own' | 'cavalry-terrain' | 'team-mate'
   | 'protected' | 'over-10-units';
+
+/** Why any order is refused: moves, recruits, buildings and phantom armies. */
+export type OrderError = MoveError | EconomyError;
 
 /**
  * Checks one move order against the state at the start of the round.
@@ -87,13 +94,19 @@ export function checkMove(
  * Checks all of a player's orders in order, the way resolution sees them: one result per order,
  * null for an allowed move and for every other kind of order. An order with an error is ignored
  * at resolution. Checks what one order cannot see alone: units already sent by earlier moves,
- * the hero going with one army only, and at most 10 units attacking one governorate.
+ * the hero going with one army only, at most 10 units attacking one governorate, and the
+ * resources and building slots taken by earlier recruit, build and phantom orders.
  */
-export function checkOrders(state: MatchState, map: GameMap, playerId: string, orders: Order[]): (MoveError | null)[] {
+export function checkOrders(state: MatchState, map: GameMap, playerId: string, orders: Order[]): (OrderError | null)[] {
   const sent: Record<string, Units> = {};
   const toTarget: Record<string, number> = {};
+  const queued = emptyQueue();
   let heroUsed = false;
   return orders.map((order) => {
+    if (isEconomyOrder(order)) {
+      if (!state.players.some((p) => p.id === playerId)) return 'unknown-player';
+      return checkEconomyOrder(state, map, playerId, order, queued);
+    }
     if (order.type !== 'move') return null;
     if (order.withHero && heroUsed) return 'hero-already-moving';
     const error = checkMove(state, map, playerId, order, sent);
@@ -146,7 +159,11 @@ function addUnits(a: Units, b: Units): Units {
  * 4. Crossed attacks fight on the border; the survivor goes on.
  * 5. Attacks on each governorate, in governorate order: several armies of one player are merged
  *    (at most 10 units together; a move over that is ignored); attackers are taken in player id order.
- * 6. Wounded heroes go back to the capital; players with no governorate become rebels.
+ * 6. Recruits, buildings and phantom armies are paid and placed in governorates still owned
+ *    (an order that no longer fits is skipped and costs nothing); new units are ready next round.
+ * 7. Regions completed this round are announced.
+ * 8. Wounded heroes go back to the capital; players with no governorate become rebels.
+ * Draxen gains +2 of the player's choice for each governorate he captures.
  */
 export function resolveRound(
   state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng, map: GameMap,
@@ -160,10 +177,11 @@ export function resolveRound(
   const leader = leaderOf(state);
   const revealed = orders.filter((o) => o.round === round && state.players.some((p) => p.id === o.playerId));
 
-  // 1. New capitals.
+  // 1. New capitals, and bonus choices (they count for this round's gains).
   for (const { playerId, orders: list } of revealed) {
     const player = findPlayer(next, playerId);
     for (const order of list) {
+      if (order.type === 'bonus') player.bonusTo = order.to;
       if (order.type === 'capital' && player.capital === undefined && next.mode === 'solo'
         && next.governorates[order.at]?.owner === playerId) {
         player.capital = order.at;
@@ -269,6 +287,7 @@ export function resolveRound(
     gov.owner = winner.id;
     gov.protectedUntilRound = round + 1;
     if (!winner.formerGovernorates.includes(at)) winner.formerGovernorates.push(at);
+    if (winner.hero === 'draxen') winner[winner.bonusTo] += ECONOMY.draxenConquest;
     if (result.garrison.hero !== undefined) winner.heroAt = at;
     events.push({ type: 'captured', at, by: winner.id, from: ownerId });
 
@@ -283,7 +302,18 @@ export function resolveRound(
     }
   }
 
-  // 6. Wounded heroes and rebels.
+  // 6. Recruits, buildings and phantom armies, in governorates still owned after the battles.
+  applyEconomyOrders(next, map, revealed);
+
+  // 7. Regions completed this round.
+  const regionsBefore = completedRegions(state, map);
+  for (const [region, owner] of Object.entries(completedRegions(next, map))) {
+    if (regionsBefore[region as keyof typeof regionsBefore] !== owner) {
+      events.push({ type: 'region-completed', region: region as keyof typeof regionsBefore, by: owner });
+    }
+  }
+
+  // 8. Wounded heroes and rebels.
   for (const id of [...wounded].sort()) {
     const player = findPlayer(next, id);
     player.heroWoundedUntilRound = round + 1;
@@ -310,17 +340,19 @@ export function resolveRound(
 }
 
 /**
- * End of the round: control points (1 per governorate, 2 in the Great War).
+ * End of the round: income, depots, region bonuses and Mirell's +1; recruits become ready;
+ * upkeep; then control points (1 per governorate, 2 in the Great War).
  * The match is finished once the 20 minutes are over; otherwise the next round question follows.
- * Income, upkeep and region bonuses are added in #5.
+ * Returns the new state and the events to show (upkeep removals).
  */
-export function endRound(state: MatchState, now: number): MatchState {
+export function endRound(state: MatchState, now: number, map: GameMap): { state: MatchState; events: MatchEvent[] } {
   const next = clone(state);
+  const events = endRoundEconomy(next, map, now);
   const points = isGreatWar(state, now) ? 2 : 1;
   for (const player of next.players) player.controlPoints += points * ownedBy(next, player.id).length;
   next.phase = state.warEndsAt !== undefined && now >= state.warEndsAt ? 'finished' : 'round-end';
   next.phaseEndsAt = now;
-  return next;
+  return { state: next, events };
 }
 
 export interface Standing {

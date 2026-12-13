@@ -176,3 +176,63 @@ export interface RoundResult {
   events: MatchEvent[];
   newState: MatchState;
 }
+
+// ---- Fog of war: what a phone receives ----
+
+export type ArmySize = 'small' | 'medium' | 'large';
+
+export interface GovernorateView {
+  owner: string | null;
+  units?: Units;
+  size?: ArmySize;
+  recruiting?: Units;
+  fort?: 0 | 1 | 2;
+  depot?: boolean;
+  watchtower?: boolean;
+  protectedUntilRound?: number;
+  shieldedRound?: number;
+}
+
+export type PlayerSummary = Omit<Player, 'attack' | 'defence' | 'bonusTo' | 'heroAt'> & {
+  attack?: number;
+  defence?: number;
+  bonusTo?: Resource;
+  heroAt?: string;
+};
+
+export interface SeenMove {
+  type: 'move';
+  path: string[];
+  size: ArmySize;
+  units?: Units;
+  withHero?: boolean;
+  phantom?: true;
+}
+
+export type SeenOrder =
+  | Exclude<Order, { type: 'move' } | { type: 'phantom' } | { type: 'bonus' }>
+  | SeenMove;
+
+export interface SeenOrders {
+  playerId: string;
+  round: number;
+  orders: SeenOrder[];
+}
+
+export interface PlayerView {
+  playerId: string;
+  state: Omit<MatchState, 'governorates' | 'players' | 'seedSecret'> & {
+    governorates: Record<string, GovernorateView>;
+    players: PlayerSummary[];
+  };
+  myOrders?: PlayerOrders;
+  revealed?: { at: string; orders: SeenOrder[] }[];
+}
+
+export interface RoundResultView {
+  round: number;
+  revealedOrders: SeenOrders[];
+  battles: Battle[];
+  events: MatchEvent[];
+  view: PlayerView;
+}
