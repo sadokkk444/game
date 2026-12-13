@@ -108,7 +108,7 @@ A battle is decided by the strength of the two armies, not by questions: number 
 **Strength** = sum of (units × type factor) × (1 + fort bonus + terrain + hero) × luck between 0.9 and 1.1.
 
 - Fort bonus for the defender: level 1 = +25%, level 2 = +50%.
-- The stronger side wins. The winner loses units in proportion to the loser's strength over its own; the loser loses its army in that governorate.
+- The stronger side wins. The winner loses units in proportion to the loser's strength over its own, but always keeps at least one unit; the loser loses its army in that governorate.
 - If the attacker wins, the governorate passes to them and the fort is destroyed; other buildings stay.
 - A governorate that just changed owner cannot be attacked in the next round.
 

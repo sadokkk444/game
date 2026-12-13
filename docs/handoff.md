@@ -19,6 +19,29 @@ Format:
 - Next: Sadok's PRs #13 (data format) and #14 (scaffold) to review, then #9 (prototype screens).
 - For Sadok: the engine can pick the round question from `data/questions/*.json`; `answer` is the option index for choice questions.
 
+## 2026-12-13 — Sadok (@sadokkk444), issue #3
+- Done: merged #14 and #15. Fixed #13 and #16 after Yusf's reviews. Round flow in `prototype/engine/src/match.ts` (setup, split, capitals, round question, timers) and `round.ts` (`resolveRound`: moves, battles, captures, capitals, heroes, rebels; `endRound`; `standings`). 108 tests.
+- Rule choices in `docs/decisions.md` (5 lines); please check them.
+- `resolveRound` takes the map as a last argument; I added that to #13.
+- Next: #5 (resources, upkeep, buildings, regions), which plugs into `resolveRound` and `endRound`.
+- #17 still waits for the margin and Arabic fixes.
+
+## 2026-12-13 — Sadok (@sadokkk444), issue #4
+- Done: battles in `prototype/engine/src/battle.ts` with 39 tests: strength formula, type advantage, fort, terrain, Korrik, Brakka, Veyra's passive, traitor, leader bonus, luck, losses, capture, empty governorates, double and crossed attacks, wounded heroes, expected win chance.
+- Interpretations of the design are in `docs/decisions.md` (6 lines); please check them.
+- Not here: one-round protection and the order of battles go in the round flow (#3); spells go in #6.
+- For Yusf: the planning screen can call `assaultWinChance(attacker, target)` for the expected win chance.
+
+## 2026-12-13 — Sadok (@sadokkk444), issues #1 and #2
+- Done: merged #11 and #12. PR #13 applies the agreed data format (#1). This PR sets up `prototype/` (#2): npm workspace, engine with a seeded RNG and Vitest, Vite UI placeholder.
+- Commands from the repo root: `npm install`, `npm test`, `npm run typecheck`, `npm run dev` (UI), `npm run check:data`.
+- Next: engine round flow (#3), once #13 is merged.
+- For Yusf: `prototype/ui/src/main.ts` is only a placeholder showing the UI can import the engine; replace it freely in #9.
+
+## 2026-12-13 — Yusf (@Yusf-afk), issue #7 finished
+- Done: borders compared with the OpenStreetMap governorate boundaries: our list now matches the map exactly (50 borders). Added Jendouba–Siliana and Siliana–Sidi Bouzid; removed Kairouan–Kasserine and Sfax–Gafsa, which don't touch. Terrain checked on Wikipedia, unchanged.
+- Next: issue #8, first 100 questions (PR #17).
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #7
 - Done: `data/governorates.json` with the 24 governorates (Arabic and English names, region, terrain, 50 borders) and `data/check-governorates.mjs`, which checks the file (run `node data/check-governorates.mjs`).
 - Borders: 8 governorates checked against French Wikipedia; the other 16 are from memory and still need checking on an official map (list in PR for #7).
