@@ -1,8 +1,6 @@
-# Shared data format (DRAFT)
+# Shared data format
 
-**Status: draft, not agreed yet.** Both owners must approve this file before engine or UI code depends on it (issue: "Agree on the shared data format").
-
-This is the contract between the rules engine (`prototype/engine/`), the data files (`data/`) and the UI (`prototype/ui/`). Types are written in TypeScript notation; the Unity version will mirror them in C#.
+**Status: agreed in issue #1.** This file is the contract between the rules engine (`prototype/engine/`), the data files (`data/`) and the UI (`prototype/ui/`). Any change needs its own pull request, approved by both owners. Types are written in TypeScript notation; the Unity version will mirror them in C#.
 
 ## Static data (`data/`)
 
@@ -34,7 +32,7 @@ Example:
 }
 ```
 
-Neighbour lists must be symmetric (if A lists B, B lists A). A test checks this.
+Neighbour lists must be symmetric (if A lists B, B lists A). `data/check-governorates.mjs` checks this.
 
 ### Questions — `data/questions/*.json`
 
@@ -55,103 +53,260 @@ interface Question {
 
 ## Match state
 
+The full `MatchState` exists only in the engine and, later, on the server. Phones receive a `PlayerView` (see "Fog of war") and never the full state.
+
 ```ts
 type UnitType = 'infantry' | 'archer' | 'cavalry';
 type HeroId = 'veyra' | 'korrik' | 'draxen' | 'brakka' | 'tivor' | 'mirell';
-type Phase = 'lobby' | 'split' | 'capital' | 'question' | 'planning' | 'resolution' | 'round-end' | 'finished';
+type Resource = 'attack' | 'defence';
+type Phase = 'lobby' | 'split' | 'capital' | 'question' | 'planning'
+           | 'reveal'         // orders shown; Draxen may change one army's order
+           | 'resolution' | 'round-end' | 'finished';
 
 type Units = Record<UnitType, number>;
+
+interface Team {
+  id: string;
+  name: string;
+  members: string[];          // player ids
+  capital?: string;           // governorate id; in team mode the capital belongs to the team
+}
 
 interface Player {
   id: string;
   name: string;
-  team?: string;
+  team?: string;              // team id, team mode only
   hero: HeroId;
   attack: number;             // attack resource
   defence: number;            // defence resource
-  capital?: string;           // governorate id
+  bonusTo: Resource;          // where "player's choice" gains go (round question, region, depot); can be changed during planning
+  capital?: string;           // governorate id; solo mode only
   controlPoints: number;
   heroAt?: string;            // governorate id where the hero is
   heroWoundedUntilRound?: number;
   spellsUsed: number;         // max 2
   lastSpellRound?: number;    // no spell two rounds in a row
-  traitorUntilRound?: number;
+  traitorUntilRound?: number; // the "Traitor" mark: 3 rounds, no new pacts
+  weakenedUntilRound?: number;// traitor's −10% strength: 2 rounds
   rebel: boolean;             // true once the player has no governorates
+  formerGovernorates: string[]; // every governorate the player has owned; rebel armies appear in one of them
 }
 
 interface GovernorateState {
   owner: string | null;       // player id, or null if neutral
-  units: Units;
+  units: Units;               // ready units (maximum 10 in total)
+  recruiting: Units;          // recruited this round, ready next round
   fort: 0 | 1 | 2;
   depot: boolean;
   watchtower: boolean;
-  protectedUntilRound?: number;
+  protectedUntilRound?: number; // just captured: cannot be attacked
+  shieldedRound?: number;       // Brakka's shield: cannot be captured in this round
 }
 
 interface Pact {
-  a: string;                  // player id
+  a: string;                  // player id (team id in team mode)
   b: string;
   untilRound: number;
 }
 
+interface SplitState {
+  questionIndex: number;      // 0 to 11
+  pickOrder: string[];        // player ids who pick for the current question, in order
+}
+
 interface MatchState {
   matchId: string;
+  mode: 'solo' | 'teams';
   round: number;
   phase: Phase;
   phaseEndsAt: number;        // server time, ms
   warEndsAt?: number;         // server time, ms; set when the war starts
   players: Player[];
+  teams?: Team[];             // team mode only
   governorates: Record<string, GovernorateState>;
   pacts: Pact[];
+  split?: SplitState;         // during the split only
+  currentQuestionId?: string; // during the split and the round question
+  seedSecret: string;         // random, chosen when the match starts; never sent to phones (see "Engine functions")
 }
 ```
 
+### Answers (server only)
+
+Answers are timed and checked by the server. Phones only send them.
+
+```ts
+interface Answer {
+  playerId: string;
+  questionId: string;
+  value: number;              // option index for 'choice', the number for 'number'
+  receivedAt: number;         // server time, ms
+}
+```
+
+## Fog of war: what a phone receives
+
+`MatchState` and `RoundResult` exist only in the engine and on the server. Phones only ever receive a `PlayerView` and a `RoundResultView`.
+
+"Visible" below means: the player's own governorates, their team mates', and governorates revealed this round by one of the player's watchtowers (neighbouring governorates) or by Veyra's spell.
+
+```ts
+type ArmySize = 'small' | 'medium' | 'large';   // 1-3, 4-6, 7-10 units
+
+interface GovernorateView {
+  owner: string | null;
+  units?: Units;              // exact, visible governorates only
+  size?: ArmySize;            // estimate for every other governorate with an army
+  recruiting?: Units;         // own and team mates' governorates only: units ready next round
+  fort?: 0 | 1 | 2;           // hidden buildings are left out
+  depot?: boolean;
+  watchtower?: boolean;
+  protectedUntilRound?: number;
+  shieldedRound?: number;     // Brakka's shield, shown to everyone once revealed
+}
+
+// Another player as seen by this player. Enemy resources are secret;
+// an enemy hero's position is shown only where its governorate is visible.
+type PlayerSummary = Omit<Player, 'attack' | 'defence' | 'bonusTo' | 'heroAt'> & {
+  attack?: number;            // own and team mates only
+  defence?: number;
+  bonusTo?: Resource;
+  heroAt?: string;            // own, team mates, or a visible governorate
+};
+
+// A move as other players see it. Real moves and phantom armies look the same
+// unless the move is visible (watchtower, Veyra).
+interface SeenMove {
+  type: 'move';
+  path: string[];
+  size: ArmySize;             // a phantom army always shows as 'large'
+  units?: Units;              // visible moves only
+  withHero?: boolean;         // visible moves only
+  phantom?: true;             // visible moves only: it is a phantom army
+}
+
+type SeenOrder = Exclude<Order, { type: 'move' } | { type: 'phantom' }> | SeenMove;
+
+interface SeenOrders {
+  playerId: string;
+  round: number;
+  orders: SeenOrder[];
+}
+
+interface PlayerView {
+  playerId: string;
+  state: Omit<MatchState, 'governorates' | 'players' | 'seedSecret'> & {
+    governorates: Record<string, GovernorateView>;
+    players: PlayerSummary[];
+  };
+  myOrders?: PlayerOrders;    // the player's own orders this round
+  revealed?: { at: string; orders: SeenOrder[] }[];  // Veyra's spell: orders from 2 enemy governorates, before resolution, phantoms marked
+}
+```
+
+Other players' orders are never part of a `PlayerView` before the reveal, except what Veyra's spell reveals.
+
 ## Orders (sent during planning)
 
-Orders are secret: a player only ever sees their own until resolution.
+Orders are secret: a player only ever sees their own until the reveal.
 
 ```ts
 type Order =
   | { type: 'recruit';  at: string; unit: UnitType; count: number }
-  | { type: 'move';     from: string; to: string; units: Units; withHero?: boolean }
+  | { type: 'move';     path: string[]; units: Units; withHero?: boolean }  // path[0] = start; cavalry-only armies may take 2 steps
   | { type: 'build';    at: string; building: 'fort' | 'depot' | 'watchtower' }
   | { type: 'phantom';  from: string; to: string }
-  | { type: 'spell';    target?: string; targets?: string[] }
+  | { type: 'spell';    hero: HeroId; target?: string; targets?: string[]; move?: number }  // move: index of one of the player's own 'move' orders (Tivor)
   | { type: 'pact-offer';  to: string; payment?: { attack?: number; defence?: number } }
-  | { type: 'pact-accept'; from: string };
+  | { type: 'pact-accept'; from: string }
+  | { type: 'capital';  at: string }                          // first choice, or a new capital after losing one
+  | { type: 'bonus';    to: Resource }                        // changes Player.bonusTo
+  | { type: 'gift';     to: string; attack?: number; defence?: number }   // rebels only
+  | { type: 'rebel-recruit'; at: string; units: Units };      // rebels only, up to 5 units, in a former governorate
 
 interface PlayerOrders {
   playerId: string;
   round: number;
   orders: Order[];
 }
+
+// Sent during the 'reveal' step by a player whose Draxen spell was declared this round.
+interface Redirect {
+  playerId: string;
+  round: number;
+  move: number;               // index of one of the player's own 'move' orders
+  path: string[];             // the new path, same start
+}
 ```
 
 A `move` into a governorate the player does not own is an attack.
 
-## Resolution result (shown to everyone after planning)
+## Resolution result
 
 ```ts
+interface BattleSide {
+  player: string | null;      // null for a neutral garrison
+  strength: number;
+}
+
 interface Battle {
-  at: string;                 // governorate id
-  attacker: string;           // player id
-  defender: string | null;
-  attackerStrength: number;
-  defenderStrength: number;
+  kind: 'assault'             // an attack on a governorate
+      | 'crossed'             // two armies attacking each other across the same border meet on the way
+      | 'attackers';          // two attackers of the same governorate fight each other first
+  at: string;                 // governorate id; for 'crossed', one end of the border
+  from?: string;              // 'crossed' only: the other end of the border
+  sides: BattleSide[];
   winner: string | null;
-  losses: Record<string, Units>;  // player id -> units lost
+  losses: Record<string, Units>;  // player id -> units lost (a neutral garrison is not listed)
   captured: boolean;
 }
 
+type MatchEvent =
+  | { type: 'captured'; at: string; by: string; from: string | null }
+  | { type: 'capital-fell'; at: string; by: string; owner: string; taken: { attack: number; defence: number } }
+  | { type: 'hero-wounded'; player: string; untilRound: number }
+  | { type: 'region-completed'; region: RegionId; by: string }
+  | { type: 'upkeep-removed'; player: string; removed: Record<string, Units> }  // governorate id -> units removed
+  | { type: 'traitor'; player: string; untilRound: number }
+  | { type: 'pact-signed'; a: string; b: string; untilRound: number }
+  | { type: 'spell'; player: string; hero: HeroId }
+  | { type: 'became-rebel'; player: string }
+  | { type: 'rebel-returned'; player: string; at: string };
+
+// Engine and server only.
 interface RoundResult {
   round: number;
   revealedOrders: PlayerOrders[];
+  redirects: Redirect[];
   battles: Battle[];
+  events: MatchEvent[];       // in the order the UI should play them
   newState: MatchState;
+}
+
+// What each phone receives after resolution.
+interface RoundResultView {
+  round: number;
+  revealedOrders: SeenOrders[];   // phantoms shown as large moves, as in SeenMove
+  battles: Battle[];              // public: strengths and losses of armies that fought are shown to everyone
+  events: MatchEvent[];
+  view: PlayerView;               // viewFor(newState, playerId)
 }
 ```
 
-## Open questions on this format
+Battles are public: the armies that fought are seen by everyone at resolution, so their strengths and losses are not secret. Armies that did not fight stay hidden.
 
-- Do team matches need a separate `Team` object (shared capital, shared resources?), or is `Player.team` enough?
-- Should the engine be pure functions, `resolveRound(state, orders, rng) => RoundResult`, so the same code runs in the browser prototype and on the server?
+## Engine functions
+
+The engine is pure functions with no UI code, so the same code runs in the browser prototype, in tests and later on the server.
+
+```ts
+type Rng = () => number;      // seeded, returns 0 <= x < 1
+
+type GameMap = Record<string, Governorate>;   // data/governorates.json indexed by id
+
+function resolveRound(state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng, map: GameMap): RoundResult;
+function viewFor(state: MatchState, playerId: string): PlayerView;
+function resultViewFor(result: RoundResult, playerId: string): RoundResultView;
+```
+
+The same state, orders and seed always give the same result. The seed is `${matchId}:${round}:${seedSecret}`. The secret stops players computing the coming round's luck in advance and attacking only when it favours them. On the server it is generated when the match starts and never leaves the server; in the browser prototype a random secret per match is enough.
