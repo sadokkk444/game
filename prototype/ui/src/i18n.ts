@@ -1,5 +1,5 @@
 // Every player-facing text, in Arabic and English. Arabic is shown right to left.
-import type { HeroId, MoveError, Terrain, UnitType } from '@game/engine';
+import type { HeroId, OrderError, RegionId, Resource, Terrain, UnitType } from '@game/engine';
 
 export type Lang = 'ar' | 'en';
 
@@ -66,7 +66,7 @@ const STRINGS = T({
   winChanceNote: { ar: 'تقدير حسب الحجم الظاهر للجيش المدافع.', en: 'Estimated from the defending army’s visible size.' },
   done: { ar: 'انتهيت', en: "I'm done" },
   notYet: { ar: 'قريبًا', en: 'Coming soon' },
-  notYetHint: { ar: 'التجنيد والمباني (#5)، والتعاويذ والتحالفات (#6) تأتي مع المحرك.', en: 'Recruiting and buildings (#5), spells and pacts (#6) come with the engine.' },
+  notYetHint: { ar: 'التعاويذ والتحالفات وجيوش المتمردين تأتي مع المحرك (#6).', en: 'Spells, pacts and rebel armies come with the engine (#6).' },
   resources: { ar: 'هجوم {a} · دفاع {d}', en: 'Attack {a} · Defence {d}' },
   governoratesCount: { ar: '{n} ولايات', en: '{n} governorates' },
   points: { ar: '{n} نقاط', en: '{n} points' },
@@ -91,8 +91,23 @@ const STRINGS = T({
   neutral: { ar: 'محايدة', en: 'Neutral' },
   capital: { ar: 'عاصمة', en: 'Capital' },
   roundOf: { ar: 'الجولة {n}، حوالي {m} دقيقة متبقية', en: 'Round {n}, about {m} min left' },
+  income: { ar: 'نهاية الجولة: كل لاعب ربح +2 هجوم و+2 دفاع، والمجنَّدون أصبحوا جاهزين.', en: 'End of round: everyone earned +2 attack and +2 defence, and recruits are now ready.' },
   mapAttribution: { ar: '© مساهمو OpenStreetMap', en: '© OpenStreetMap contributors' },
   greaterTunis: { ar: 'تونس الكبرى', en: 'Greater Tunis' },
+  mapLegend: { ar: '★ عاصمة · ⚑ بطل · ▲ حصن · ◆ مخزن · ◉ برج مراقبة · ص/م/ك جيش صغير/متوسط/كبير', en: '★ capital · ⚑ hero · ▲ fort · ◆ depot · ◉ watchtower · S/M/L small/medium/large army' },
+  resourcesLeft: { ar: 'متبقٍّ بعد أوامرك: هجوم {a} · دفاع {d}', en: 'Left after your orders: attack {a} · defence {d}' },
+  bonusTo: { ar: 'المكافآت تذهب إلى:', en: 'Bonuses go to:' },
+  recruitHere: { ar: 'تجنيد هنا (جاهزون الجولة القادمة)', en: 'Recruit here (ready next round)' },
+  recruit: { ar: 'جنّد', en: 'Recruit' },
+  buildHere: { ar: 'بناء هنا', en: 'Build here' },
+  phantom: { ar: 'جيش وهمي بدل ذلك ({c} هجوم)', en: 'Send a phantom army instead ({c} attack)' },
+  phantomOrder: { ar: 'جيش وهمي', en: 'Phantom army' },
+  recruitOrder: { ar: 'تجنيد', en: 'Recruit' },
+  buildOrder: { ar: 'بناء', en: 'Build' },
+  bonusOrder: { ar: 'المكافآت إلى', en: 'Bonuses to' },
+  cost: { ar: '{n} {r}', en: '{n} {r}' },
+  evRegion: { ar: '{by} أكمل منطقة {region}', en: '{by} completed the {region} region' },
+  evUpkeep: { ar: '{player} لم يستطع دفع صيانة الجيش وخسر {units}', en: "{player} couldn't pay army upkeep and lost {units}" },
 });
 
 export type Key = keyof typeof STRINGS;
@@ -133,8 +148,29 @@ const SIZES: Record<'small' | 'medium' | 'large', Text> = {
 };
 export const sizeName = (s: 'small' | 'medium' | 'large') => SIZES[s][lang];
 
-// The engine returns codes (docs/data-format.md, MoveError); the UI shows them as text.
-const MOVE_ERRORS: Record<MoveError, Text> = {
+const RESOURCES: Record<Resource, Text> = { attack: { ar: 'هجوم', en: 'attack' }, defence: { ar: 'دفاع', en: 'defence' } };
+export const resourceName = (r: Resource) => RESOURCES[r][lang];
+
+const BUILDINGS: Record<'fort' | 'depot' | 'watchtower', Text> = {
+  fort: { ar: 'حصن', en: 'fort' },
+  depot: { ar: 'مخزن', en: 'depot' },
+  watchtower: { ar: 'برج مراقبة', en: 'watchtower' },
+};
+export const buildingName = (b: 'fort' | 'depot' | 'watchtower') => BUILDINGS[b][lang];
+
+const REGIONS: Record<RegionId, Text> = {
+  'greater-tunis': { ar: 'تونس الكبرى', en: 'Greater Tunis' },
+  'north-east': { ar: 'الشمال الشرقي', en: 'North-East' },
+  'north-west': { ar: 'الشمال الغربي', en: 'North-West' },
+  'centre-east': { ar: 'الوسط الشرقي', en: 'Centre-East' },
+  'centre-west': { ar: 'الوسط الغربي', en: 'Centre-West' },
+  'south-east': { ar: 'الجنوب الشرقي', en: 'South-East' },
+  'south-west': { ar: 'الجنوب الغربي', en: 'South-West' },
+};
+export const regionName = (r: RegionId) => REGIONS[r][lang];
+
+// The engine returns codes (docs/data-format.md, OrderError); the UI shows them as text.
+const ORDER_ERRORS: Record<OrderError, Text> = {
   'unknown-player': { ar: 'لاعب غير معروف.', en: 'Unknown player.' },
   'unknown-governorate': { ar: 'ولاية غير معروفة.', en: 'Unknown governorate.' },
   'path-length': { ar: 'الجيش يتحرك ولاية أو ولايتين فقط.', en: 'An army moves 1 or 2 governorates.' },
@@ -152,5 +188,13 @@ const MOVE_ERRORS: Record<MoveError, Text> = {
   'team-mate': { ar: 'التحرك إلى ولاية زميل غير متاح بعد.', en: "Moving into a team mate's governorate is not available yet." },
   'protected': { ar: 'هذه الولاية احتُلّت للتو ولا يمكن مهاجمتها هذه الجولة.', en: 'This governorate was just captured and cannot be attacked this round.' },
   'over-10-units': { ar: 'لا يمكن الهجوم على ولاية بأكثر من 10 وحدات.', en: 'At most 10 units can attack one governorate.' },
+  'not-owned': { ar: 'هذه الولاية ليست لك.', en: 'This governorate is not yours.' },
+  'rebel': { ar: 'المتمردون لا يستطيعون ذلك.', en: 'Rebels cannot do this.' },
+  'invalid-count': { ar: 'العدد يجب أن يكون 1 أو أكثر.', en: 'The number must be 1 or more.' },
+  'governorate-full': { ar: 'الولاية ممتلئة: 10 وحدات كحد أقصى مع المجنَّدين.', en: 'The governorate is full: 10 units at most, recruits included.' },
+  'not-enough-attack': { ar: 'موارد الهجوم غير كافية.', en: 'Not enough attack resources.' },
+  'not-enough-defence': { ar: 'موارد الدفاع غير كافية.', en: 'Not enough defence resources.' },
+  'building-exists': { ar: 'هذا المبنى موجود هنا مسبقًا.', en: 'This building is already here.' },
+  'fort-max': { ar: 'الحصن في أقصى مستوى (2).', en: 'The fort is at its maximum level (2).' },
 };
-export const moveErrorText = (code: MoveError) => MOVE_ERRORS[code]?.[lang] ?? code;
+export const orderErrorText = (code: OrderError) => ORDER_ERRORS[code]?.[lang] ?? code;

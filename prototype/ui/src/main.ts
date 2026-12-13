@@ -1,18 +1,19 @@
 // Browser prototype (issue #9): one phone passed between 2 to 6 players.
 // The engine decides everything; this file only shows screens and collects answers and orders.
-import type { Answer, Army, HeroId, MatchState, Order, Question, Units } from '@game/engine';
+import type { Answer, Army, Building, HeroId, MatchEvent, MatchState, Order, Question, Resource, UnitType, Units } from '@game/engine';
 import {
-  RuleError, START, TIMING, assaultWinChance, beginRoundQuestion, beginSplitQuestion, checkOrders, correctPlayers,
+  ECONOMY, RuleError, START, buildingCost, TIMING, assaultWinChance, beginRoundQuestion, beginSplitQuestion, checkOrders, correctPlayers,
   createMatch, createRng, emptyUnits, endRound, endRoundQuestion, endSplitQuestion, isGreatWar, leaderOf,
-  pickGovernorate, rankAnswers, resolveRound, roundSeed, standings, startWar, totalUnits, UNIT_TYPES,
+  pickGovernorate, rankAnswers, resolveRound, roundSeed, standings, startWar, totalUnits, UNIT_TYPES, viewFor,
 } from '@game/engine';
 import { GOVERNORATES, GOVERNORATE_LIST, QuestionDeck } from './data.ts';
-import { getLang, heroName, moveErrorText, setLang, sizeName, t, terrainName, unitName } from './i18n.ts';
-import { PLAYER_COLOURS, playerColour, renderMap, seenArmy } from './map.ts';
+import {
+  buildingName, getLang, heroName, orderErrorText, regionName, resourceName, setLang, sizeName, t, terrainName, unitName,
+} from './i18n.ts';
+import type { Fog } from './map.ts';
+import { PLAYER_COLOURS, playerColour, renderMap, seen, seenArmy } from './map.ts';
 import './style.css';
 
-// A viewer id no player has: the public view, where every army shows only as a size.
-const PUBLIC = '';
 const HEROES: HeroId[] = ['veyra', 'korrik', 'draxen', 'brakka', 'tivor', 'mirell'];
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -60,6 +61,12 @@ const chip = (id: string | null) => h('span', { class: 'chip', style: `backgroun
 function unitsText(u: Units): string {
   const parts = UNIT_TYPES.filter((k) => u[k] > 0).map((k) => `${u[k]} ${unitName(k)}`);
   return parts.length ? parts.join(getLang() === 'ar' ? '، ' : ', ') : '0';
+}
+
+function sumUnits(list: Units[]): Units {
+  const total = emptyUnits();
+  for (const u of list) for (const k of UNIT_TYPES) total[k] += u[k];
+  return total;
 }
 
 function answerText(q: Question): string {
@@ -231,7 +238,7 @@ function pickTurn(): void {
     h('h2', {}, t('winnerPicks', { name: nameOf(picker) })),
     renderMap({
       state: match,
-      viewer: null,
+      fog: { kind: 'all' },
       selectable: (id) => match.governorates[id]!.owner === null,
       onPick: (id) => {
         match = pickGovernorate(match, picker, id, clock);
@@ -264,7 +271,7 @@ function capitalTurn(): void {
       h('p', { class: 'muted' }, t('capitalHint')),
       renderMap({
         state: match,
-        viewer: p.id,
+        fog: { kind: 'player', view: viewFor(match, p.id, GOVERNORATES) },
         selectable: (id) => match.governorates[id]!.owner === p.id,
         selected: chosen ? [chosen] : [],
         onPick: (id) => { chosen = id; redraw(); },
@@ -308,18 +315,25 @@ function planningTurns(): void {
 // Midpoint of each size band, to estimate a hidden army (fog of war) for the win chance.
 const SIZE_GUESS = { small: 2, medium: 5, large: 8.5 } as const;
 
-function estimatedDefender(viewer: string, at: string): Army {
-  const gov = match.governorates[at]!;
-  const seen = seenArmy(match, viewer, at);
-  const units = !seen ? emptyUnits() : 'exact' in seen ? seen.exact : { ...emptyUnits(), infantry: SIZE_GUESS[seen.size] };
-  return { player: gov.owner, units };
+/** The defender as the attacker sees it: exact where visible, else a guess from the size. */
+function estimatedDefender(fog: Fog, at: string): { army: Army; fort: number } {
+  const v = seen(match, fog, at);
+  const units = v.units ?? (v.size ? { ...emptyUnits(), infantry: SIZE_GUESS[v.size] } : emptyUnits());
+  // A hidden fort is unknown; capitals are public and start with a level-1 fort.
+  const isCapital = match.players.some((p) => p.capital === at) || match.teams?.some((tm) => tm.capital === at);
+  return { army: { player: v.owner, units }, fort: v.fort ?? (isCapital ? 1 : 0) };
 }
+
+const BUILDINGS: Building[] = ['fort', 'depot', 'watchtower'];
 
 function planningScreen(playerId: string, orders: Order[], done: () => void): void {
   const me = match.players.find((p) => p.id === playerId)!;
+  const fog: Fog = { kind: 'player', view: viewFor(match, playerId, GOVERNORATES) };
   let path: string[] = [];
   let units: Units = emptyUnits();
   let withHero = false;
+  let recruitUnit: UnitType = 'infantry';
+  let recruitCount = 1;
 
   const sentFrom = (start: string): Units => {
     const sent = emptyUnits();
@@ -337,9 +351,30 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
     const mid = GOVERNORATES[start]!.neighbours.find((m) => owns(m) && GOVERNORATES[m]!.neighbours.includes(target));
     return mid ? [start, mid, target] : [start, target];
   };
+  // Resources the orders so far will spend (paid after the battles, docs/decisions.md).
+  const spent = () => {
+    let attack = 0, defence = 0;
+    for (const o of orders) {
+      if (o.type === 'recruit') attack += ECONOMY.unitCost[o.unit] * o.count;
+      if (o.type === 'phantom') attack += ECONOMY.phantomCost;
+      if (o.type === 'build') defence += buildingCost(me, o.at, o.building);
+    }
+    return { attack, defence };
+  };
+  const errorOf = (order: Order) => checkOrders(match, GOVERNORATES, playerId, [...orders, order]).at(-1) ?? null;
+  const addOrder = (order: Order) => { orders.push(order); path = []; units = emptyUnits(); withHero = false; recruitCount = 1; redraw(); };
+  const bonusTo = (): Resource => {
+    const o = orders.find((x) => x.type === 'bonus');
+    return o?.type === 'bonus' ? o.to : me.bonusTo;
+  };
+  const setBonus = (to: Resource) => {
+    const i = orders.findIndex((x) => x.type === 'bonus');
+    if (i >= 0) orders.splice(i, 1);
+    if (to !== me.bonusTo) orders.push({ type: 'bonus', to });
+    redraw();
+  };
 
-  const canStart = (id: string) => owns(id) && (totalUnits(match.governorates[id]!.units) > 0 || me.heroAt === id);
-  // First tap: the army's governorate. Second tap: the target (tap the start again to cancel).
+  // First tap: one of your governorates (army, recruits, buildings). Second tap: the target (tap the start again to cancel).
   const pick = (id: string) => {
     if (path.length === 1 && id !== path[0]) {
       path = pathTo(path[0]!, id);
@@ -351,27 +386,71 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
     redraw();
   };
 
+  const costText = (n: number, r: Resource) => t('cost', { n, r: resourceName(r) });
+
+  function recruitPanel(at: string): HTMLElement {
+    const order: Order = { type: 'recruit', at, unit: recruitUnit, count: recruitCount };
+    const error = errorOf(order);
+    const types = h('div', { class: 'row' }, ...UNIT_TYPES.map((k) =>
+      button(`${unitName(k)} (${ECONOMY.unitCost[k]})`, () => { recruitUnit = k; redraw(); }, k === recruitUnit ? 'small on' : 'small')));
+    const add = button(`${t('recruit')} · ${costText(ECONOMY.unitCost[recruitUnit] * recruitCount, 'attack')}`, () => addOrder(order), 'primary');
+    add.disabled = error !== null;
+    return h('div', { class: 'box' },
+      h('h4', {}, t('recruitHere')),
+      types,
+      h('div', { class: 'stepper' },
+        button('−', () => { recruitCount = Math.max(1, recruitCount - 1); redraw(); }, 'small'),
+        h('b', {}, String(recruitCount)),
+        button('+', () => { recruitCount = Math.min(10, recruitCount + 1); redraw(); }, 'small'),
+        add),
+      error ? h('p', { class: 'error' }, orderErrorText(error)) : null,
+    );
+  }
+
+  function buildPanel(at: string): HTMLElement {
+    const row = h('div', { class: 'row' });
+    const errors: string[] = [];
+    for (const b of BUILDINGS) {
+      const order: Order = { type: 'build', at, building: b };
+      const error = errorOf(order);
+      const btn = button(`${buildingName(b)} · ${costText(buildingCost(me, at, b), 'defence')}`, () => addOrder(order), 'small');
+      btn.disabled = error !== null;
+      if (error) { btn.title = orderErrorText(error); errors.push(`${buildingName(b)}: ${orderErrorText(error)}`); }
+      row.append(btn);
+    }
+    return h('div', { class: 'box' }, h('h4', {}, t('buildHere')), row,
+      errors.length ? h('p', { class: 'muted small' }, errors.join(' · ')) : null);
+  }
+
   show(() => {
     const lang = getLang();
+    const left = spent();
+    const resourceRow = h('div', { class: 'row' }, h('span', {}, t('bonusTo')),
+      ...(['attack', 'defence'] as Resource[]).map((r) => button(resourceName(r), () => setBonus(r), bonusTo() === r ? 'small on' : 'small')));
     const header = h('div', { class: 'status' },
       h('h2', {}, t('planningTitle', { name: me.name, n: match.round })),
       h('div', {}, chip(playerId), ' ', t('resources', { a: me.attack, d: me.defence }), ' · ',
         t('governoratesCount', { n: Object.values(match.governorates).filter((g) => g.owner === playerId).length }),
         ' · ', heroName(me.hero)),
+      h('div', { class: 'muted' }, t('resourcesLeft', { a: me.attack - left.attack, d: me.defence - left.defence })),
+      resourceRow,
       isGreatWar(match, clock) ? h('div', { class: 'great-war' }, t('greatWar')) : null,
     );
 
     const map = renderMap({
       state: match,
-      viewer: playerId,
+      fog,
       selected: path,
-      selectable: (id) => (path.length === 1 ? id === path[0] || reachable(path[0]!).includes(id) : canStart(id)),
+      selectable: (id) => (path.length === 1 ? id === path[0] || reachable(path[0]!).includes(id) : owns(id)),
       onPick: pick,
     });
 
     const panel = h('div', { class: 'panel' });
     if (path.length === 0) panel.append(h('p', { class: 'muted' }, t('planHint')));
-    if (path.length === 1) panel.append(h('p', {}, t('armyIn', { name: govName(path[0]!) })), h('p', { class: 'muted' }, t('planHint')));
+    if (path.length === 1) {
+      panel.append(h('p', {}, t('armyIn', { name: govName(path[0]!) })), h('p', { class: 'muted' }, t('planHint')));
+      if (!me.rebel) panel.append(recruitPanel(path[0]!), buildPanel(path[0]!));
+    }
     if (path.length >= 2) {
       const start = path[0]!;
       const target = path[path.length - 1]!;
@@ -379,14 +458,14 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
       const available = match.governorates[start]!.units;
       const sent = sentFrom(start);
       const order: Order = { type: 'move', path, units, ...(withHero ? { withHero: true } : {}) };
-      const error = checkOrders(match, GOVERNORATES, playerId, [...orders, order]).at(-1) ?? null;
+      const error = errorOf(order);
       const g = GOVERNORATES[target]!;
-      const seen = seenArmy(match, playerId, target);
+      const targetSeen = seenArmy(match, fog, target);
 
       panel.append(
         h('p', {}, h('strong', {}, attacking ? t('attack') : t('move')), ' ',
           `${t('from')} ${govName(start)}${path.length === 3 ? ` (${t('via')} ${govName(path[1]!)})` : ''} ${t('to')} ${govName(target)}`),
-        h('p', { class: 'muted' }, `${terrainName(g.terrain)} · ${nameOf(match.governorates[target]!.owner)}${seen ? ` · ${'exact' in seen ? unitsText(seen.exact) : sizeName(seen.size)}` : ''}`),
+        h('p', { class: 'muted' }, `${terrainName(g.terrain)} · ${nameOf(match.governorates[target]!.owner)}${targetSeen ? ` · ${'exact' in targetSeen ? unitsText(targetSeen.exact) : sizeName(targetSeen.size)}` : ''}`),
       );
       for (const k of UNIT_TYPES) {
         const max = available[k] - sent[k];
@@ -407,29 +486,43 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
       }
       if (attacking && error === null && (totalUnits(units) > 0 || withHero)) {
         const attacker: Army = { player: playerId, units, ...(withHero ? { hero: me.hero } : {}) };
-        const isCapital = match.players.some((p) => p.capital === target);
+        const defender = estimatedDefender(fog, target);
         const chance = assaultWinChance(attacker, {
-          at: target, terrain: g.terrain, fort: isCapital ? match.governorates[target]!.fort : 0,
-          defender: estimatedDefender(playerId, target), leader: leaderOf(match),
+          at: target, terrain: g.terrain, fort: defender.fort as 0 | 1 | 2, defender: defender.army, leader: leaderOf(match),
         });
         panel.append(h('p', { class: 'chance' }, t('winChance', { p: Math.round(chance * 100) })),
           h('p', { class: 'muted small' }, t('winChanceNote')));
       }
-      if (error && (totalUnits(units) > 0 || withHero)) panel.append(h('p', { class: 'error' }, moveErrorText(error)));
-      const add = button(t('addOrder'), () => { orders.push(order); path = []; units = emptyUnits(); withHero = false; redraw(); }, 'primary');
-      add.disabled = error !== null;
-      panel.append(h('div', { class: 'row' }, add, button(t('cancel'), () => { path = []; redraw(); })));
+      if (error && (totalUnits(units) > 0 || withHero)) panel.append(h('p', { class: 'error' }, orderErrorText(error)));
+      const add = button(t('addOrder'), () => addOrder(order), 'primary');
+      add.disabled = error !== null || (totalUnits(units) === 0 && !withHero);
+      const row = h('div', { class: 'row' }, add, button(t('cancel'), () => { path = []; redraw(); }));
+      // A phantom army: shows as a large army moving to a neighbour at the reveal, and nothing moves.
+      if (attacking && path.length === 2 && !me.rebel) {
+        const phantom: Order = { type: 'phantom', from: start, to: target };
+        const perr = errorOf(phantom);
+        const pb = button(t('phantom', { c: ECONOMY.phantomCost }), () => addOrder(phantom));
+        pb.disabled = perr !== null;
+        if (perr) pb.title = orderErrorText(perr);
+        row.append(pb);
+      }
+      panel.append(row);
     }
 
     const errors = checkOrders(match, GOVERNORATES, playerId, orders);
     const list = h('ol', { class: 'orders' });
     orders.forEach((o, i) => {
-      if (o.type !== 'move') return;
-      const target = o.path[o.path.length - 1]!;
       const err = errors[i] ?? null;
+      const text = o.type === 'move'
+        ? `${owns(o.path[o.path.length - 1]!) ? t('move') : t('attack')}: ${o.path.map(govName).join(' → ')} · ${unitsText(o.units)}${o.withHero ? ` + ${heroName(me.hero)}` : ''}`
+        : o.type === 'recruit' ? `${t('recruitOrder')}: ${govName(o.at)} · ${o.count} ${unitName(o.unit)}`
+        : o.type === 'build' ? `${t('buildOrder')}: ${govName(o.at)} · ${buildingName(o.building)}`
+        : o.type === 'phantom' ? `${t('phantomOrder')}: ${govName(o.from)} → ${govName(o.to)}`
+        : o.type === 'bonus' ? `${t('bonusOrder')} ${resourceName(o.to)}`
+        : o.type;
       list.append(h('li', {},
-        `${owns(target) ? t('move') : t('attack')}: ${o.path.map(govName).join(' → ')} · ${unitsText(o.units)}${o.withHero ? ` + ${heroName(me.hero)}` : ''}`,
-        err ? h('span', { class: 'error' }, ` ${moveErrorText(err)}`) : '',
+        text,
+        err ? h('span', { class: 'error' }, ` ${orderErrorText(err)}`) : '',
         button('✕', () => { orders.splice(i, 1); redraw(); }, 'small'),
       ));
     });
@@ -454,7 +547,9 @@ function resolve(orders: Record<string, Order[]>): void {
   const playerOrders = Object.entries(orders).map(([playerId, list]) => ({ playerId, round: match.round, orders: list }));
   const result = resolveRound(match, playerOrders, [], rng, GOVERNORATES);
   clock += TIMING.planningMs + TIMING.resolutionMs;
-  match = endRound(result.newState, clock);
+  const ended = endRound(result.newState, clock, GOVERNORATES);
+  match = ended.state;
+  const allEvents: MatchEvent[] = [...result.events, ...ended.events];
   const round = result.round;
 
   show(() => {
@@ -472,11 +567,13 @@ function resolve(orders: Record<string, Order[]>): void {
       ));
     }
     const events = h('ul', { class: 'events' });
-    for (const e of result.events) {
+    for (const e of allEvents) {
       const text = e.type === 'captured' ? t('evCaptured', { by: nameOf(e.by), at: govName(e.at) })
         : e.type === 'capital-fell' ? t('evCapitalFell', { owner: nameOf(e.owner), by: nameOf(e.by), a: e.taken.attack, d: e.taken.defence })
         : e.type === 'hero-wounded' ? t('evHeroWounded', { player: nameOf(e.player) })
         : e.type === 'became-rebel' ? t('evRebel', { player: nameOf(e.player) })
+        : e.type === 'region-completed' ? t('evRegion', { by: nameOf(e.by), region: regionName(e.region) })
+        : e.type === 'upkeep-removed' ? t('evUpkeep', { player: nameOf(e.player), units: unitsText(sumUnits(Object.values(e.removed))) })
         : e.type;
       events.append(h('li', {}, text));
     }
@@ -485,10 +582,11 @@ function resolve(orders: Record<string, Order[]>): void {
     return h('section', {},
       h('h2', {}, t('resolutionTitle', { n: round })),
       finished ? null : h('p', { class: 'muted' }, t('roundOf', { n: round, m: minutesLeft })),
+      h('p', { class: 'muted' }, t('income')),
       h('div', { class: 'split-view' },
-        renderMap({ state: match, viewer: PUBLIC }),
+        renderMap({ state: match, fog: { kind: 'public' } }),
         h('div', { class: 'side' },
-          result.events.length ? events : null,
+          allEvents.length ? events : null,
           result.battles.length ? battles : h('p', { class: 'muted' }, t('noBattles')),
           finished
             ? button(t('resultsTitle'), resultsScreen, 'primary')
@@ -507,7 +605,7 @@ function resultsScreen(): void {
     h('ol', { class: 'ranking' }, ...ranking.map((s) => h('li', {},
       chip(s.player), ` ${t('governoratesCount', { n: s.governorates })} · ${t('points', { n: s.controlPoints })}`))),
     tied.length ? h('p', { class: 'muted' }, t('tiedNote')) : null,
-    renderMap({ state: match, viewer: null }),
+    renderMap({ state: match, fog: { kind: 'all' } }),
     button(t('newMatch'), setupScreen, 'primary'),
   ));
 }
