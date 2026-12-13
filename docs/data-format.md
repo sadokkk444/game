@@ -127,6 +127,7 @@ interface MatchState {
   pacts: Pact[];
   split?: SplitState;         // during the split only
   currentQuestionId?: string; // during the split and the round question
+  seedSecret: string;         // random, chosen when the match starts; never sent to phones (see "Engine functions")
 }
 ```
 
@@ -145,29 +146,65 @@ interface Answer {
 
 ## Fog of war: what a phone receives
 
+`MatchState` and `RoundResult` exist only in the engine and on the server. Phones only ever receive a `PlayerView` and a `RoundResultView`.
+
+"Visible" below means: the player's own governorates, their team mates', and governorates revealed this round by one of the player's watchtowers (neighbouring governorates) or by Veyra's spell.
+
 ```ts
 type ArmySize = 'small' | 'medium' | 'large';   // 1-3, 4-6, 7-10 units
 
 interface GovernorateView {
   owner: string | null;
-  units?: Units;              // exact: own governorates, team mates, and governorates revealed by a watchtower or Veyra
+  units?: Units;              // exact, visible governorates only
   size?: ArmySize;            // estimate for every other governorate with an army
+  recruiting?: Units;         // own and team mates' governorates only: units ready next round
   fort?: 0 | 1 | 2;           // hidden buildings are left out
   depot?: boolean;
   watchtower?: boolean;
   protectedUntilRound?: number;
+  shieldedRound?: number;     // Brakka's shield, shown to everyone once revealed
+}
+
+// Another player as seen by this player. Enemy resources are secret;
+// an enemy hero's position is shown only where its governorate is visible.
+type PlayerSummary = Omit<Player, 'attack' | 'defence' | 'bonusTo' | 'heroAt'> & {
+  attack?: number;            // own and team mates only
+  defence?: number;
+  bonusTo?: Resource;
+  heroAt?: string;            // own, team mates, or a visible governorate
+};
+
+// A move as other players see it. Real moves and phantom armies look the same
+// unless the move is visible (watchtower, Veyra).
+interface SeenMove {
+  type: 'move';
+  path: string[];
+  size: ArmySize;             // a phantom army always shows as 'large'
+  units?: Units;              // visible moves only
+  withHero?: boolean;         // visible moves only
+  phantom?: true;             // visible moves only: it is a phantom army
+}
+
+type SeenOrder = Exclude<Order, { type: 'move' } | { type: 'phantom' }> | SeenMove;
+
+interface SeenOrders {
+  playerId: string;
+  round: number;
+  orders: SeenOrder[];
 }
 
 interface PlayerView {
   playerId: string;
-  state: Omit<MatchState, 'governorates'> & {
+  state: Omit<MatchState, 'governorates' | 'players' | 'seedSecret'> & {
     governorates: Record<string, GovernorateView>;
+    players: PlayerSummary[];
   };
   myOrders?: PlayerOrders;    // the player's own orders this round
+  revealed?: { at: string; orders: SeenOrder[] }[];  // Veyra's spell: orders from 2 enemy governorates, before resolution, phantoms marked
 }
 ```
 
-Other players' orders are never part of a `PlayerView` before the reveal.
+Other players' orders are never part of a `PlayerView` before the reveal, except what Veyra's spell reveals.
 
 ## Orders (sent during planning)
 
@@ -204,7 +241,7 @@ interface Redirect {
 
 A `move` into a governorate the player does not own is an attack.
 
-## Resolution result (shown to everyone after the reveal)
+## Resolution result
 
 ```ts
 interface BattleSide {
@@ -220,7 +257,7 @@ interface Battle {
   from?: string;              // 'crossed' only: the other end of the border
   sides: BattleSide[];
   winner: string | null;
-  losses: Record<string, Units>;  // player id -> units lost
+  losses: Record<string, Units>;  // player id -> units lost (a neutral garrison is not listed)
   captured: boolean;
 }
 
@@ -236,6 +273,7 @@ type MatchEvent =
   | { type: 'became-rebel'; player: string }
   | { type: 'rebel-returned'; player: string; at: string };
 
+// Engine and server only.
 interface RoundResult {
   round: number;
   revealedOrders: PlayerOrders[];
@@ -244,7 +282,18 @@ interface RoundResult {
   events: MatchEvent[];       // in the order the UI should play them
   newState: MatchState;
 }
+
+// What each phone receives after resolution.
+interface RoundResultView {
+  round: number;
+  revealedOrders: SeenOrders[];   // phantoms shown as large moves, as in SeenMove
+  battles: Battle[];              // public: strengths and losses of armies that fought are shown to everyone
+  events: MatchEvent[];
+  view: PlayerView;               // viewFor(newState, playerId)
+}
 ```
+
+Battles are public: the armies that fought are seen by everyone at resolution, so their strengths and losses are not secret. Armies that did not fight stay hidden.
 
 ## Engine functions
 
@@ -255,6 +304,7 @@ type Rng = () => number;      // seeded, returns 0 <= x < 1
 
 function resolveRound(state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng): RoundResult;
 function viewFor(state: MatchState, playerId: string): PlayerView;
+function resultViewFor(result: RoundResult, playerId: string): RoundResultView;
 ```
 
-The same state, orders and seed always give the same result. The seed comes from the match id and the round number.
+The same state, orders and seed always give the same result. The seed is `${matchId}:${round}:${seedSecret}`. The secret stops players computing the coming round's luck in advance and attacking only when it favours them. On the server it is generated when the match starts and never leaves the server; in the browser prototype a random secret per match is enough.

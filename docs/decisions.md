@@ -4,6 +4,10 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Fog of war: phones receive only `PlayerView` and `RoundResultView`; enemy resources are secret; an enemy hero's position is shown only where its army is visible | Found by @Yusf-afk in #13: the full state would reveal every army |
+| 2026-12-13 | Other players see every move, real or phantom, as a path and a size; a phantom always shows as 'large'. Only a watchtower or Veyra shows exact units and phantoms | The design says enemies see a phantom as a large army; real moves must look the same or phantoms are given away |
+| 2026-12-13 | Battles are public: strengths and losses of armies that fought are shown to everyone | The armies meet on the map at resolution |
+| 2026-12-13 | The round's luck seed includes a secret only the server knows | Otherwise players could compute the luck in advance (found by @Yusf-afk in #13) |
 | 2026-12-13 | Governorate borders: French Wikipedia governorate pages for now, to be confirmed on an official map; Béja–Le Kef and Ariana–Ben Arous are not neighbours | Wikipedia's "Géographie" sections name each governorate's neighbours |
 | 2026-12-13 | Work split: @sadokkk444 owns the rules engine, tests and server; @Yusf-afk owns map data, questions, prototype UI and art | Areas that touch as little as possible, joined by `docs/data-format.md` |
 | 2026-12-13 | Game languages are Arabic and English (French dropped) | Chosen by the team |
