@@ -1,0 +1,307 @@
+import { describe, expect, it } from 'vitest';
+import { TIMING, checkMove, createRng, endRound, leaderOf, ownedBy, resolveRound, standings } from '../src/index.ts';
+import type { MatchState, PlayerOrders } from '../src/index.ts';
+import { T0, map, move, noLuck, ordersOf, u, warState } from './helpers.ts';
+
+const resolve = (state: MatchState, orders: PlayerOrders[]) => resolveRound(state, orders, [], noLuck, map);
+const player = (state: MatchState, id: string) => state.players.find((p) => p.id === id)!;
+
+describe('a round with no orders', () => {
+  it('keeps every army in place, defending', () => {
+    const s = warState({ tunis: ['a', u(5)], sfax: ['b', u(3)] });
+    const r = resolve(s, []);
+    expect(r.newState.governorates).toEqual(s.governorates);
+    expect(r.battles).toEqual([]);
+    expect(r.events).toEqual([]);
+  });
+
+  it('moves to the resolution phase for about 20 seconds', () => {
+    const s = warState({ tunis: ['a', u(5)] });
+    const r = resolve(s, []);
+    expect(r.newState.phase).toBe('resolution');
+    expect(r.newState.phaseEndsAt).toBe(s.phaseEndsAt + TIMING.resolutionMs);
+    expect(r.round).toBe(1);
+  });
+
+  it('does not change the state it was given', () => {
+    const s = warState({ tunis: ['a', u(6)], sfax: ['b', u(2)], ariana: ['b', u(2)] });
+    const copy = JSON.parse(JSON.stringify(s));
+    resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6))])]);
+    expect(s).toEqual(copy);
+  });
+});
+
+describe('moving between own governorates', () => {
+  it('moves the units', () => {
+    const s = warState({ tunis: ['a', u(5)], manouba: ['a', u(2)] });
+    const g = resolve(s, [ordersOf('a', [move(['tunis', 'manouba'], u(3))])]).newState.governorates;
+    expect(g['tunis']!.units).toEqual(u(2));
+    expect(g['manouba']!.units).toEqual(u(5));
+  });
+
+  it('cancels a move that would bring more than 10 units', () => {
+    const s = warState({ tunis: ['a', u(5)], manouba: ['a', u(8)] });
+    const g = resolve(s, [ordersOf('a', [move(['tunis', 'manouba'], u(3))])]).newState.governorates;
+    expect(g['tunis']!.units).toEqual(u(5));
+    expect(g['manouba']!.units).toEqual(u(8));
+  });
+
+  it('the hero moves with the army', () => {
+    const s = warState({ tunis: ['a', u(5)], manouba: ['a', u(2)] });
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'manouba'], u(1), true)])]);
+    expect(player(r.newState, 'a').heroAt).toBe('manouba');
+  });
+});
+
+describe('checking moves', () => {
+  const s = warState({ tunis: ['a', u(3, 0, 2)], manouba: ['a', u(2)], zaghouan: ['a', u(0, 0, 2)], sfax: ['b', u(2)], ariana: ['b', u(2)] });
+  const check = (order: Parameters<typeof checkMove>[3], state = s) => checkMove(state, map, 'a', order);
+  const mv = (path: string[], units = u(1), withHero = false) =>
+    ({ type: 'move' as const, path, units, ...(withHero ? { withHero } : {}) });
+
+  it('allows a move to a neighbour', () => {
+    expect(check(mv(['tunis', 'ariana']))).toBeNull();
+  });
+
+  it('refuses a governorate that is not a neighbour', () => {
+    expect(check(mv(['tunis', 'sfax']))).toMatch(/not neighbours/);
+  });
+
+  it('refuses an army that does not start in the player\'s governorate', () => {
+    expect(check(mv(['ariana', 'tunis']))).toMatch(/your governorate/);
+  });
+
+  it('refuses more units than are ready there', () => {
+    expect(check(mv(['tunis', 'ariana'], u(4)))).toMatch(/not enough/);
+    expect(checkMove(s, map, 'a', mv(['tunis', 'ariana'], u(2)), { tunis: u(2) })).toMatch(/not enough/);
+  });
+
+  it('refuses a move with no units and no hero', () => {
+    expect(check(mv(['tunis', 'ariana'], u(0)))).toMatch(/no units/);
+    expect(check(mv(['tunis', 'ariana'], u(0), true))).toBeNull();
+  });
+
+  it('lets cavalry move 2 governorates through the player\'s own governorate', () => {
+    expect(check(mv(['tunis', 'manouba', 'beja'], u(0, 0, 2)))).toBeNull();
+  });
+
+  it('only cavalry move 2 governorates', () => {
+    expect(check(mv(['tunis', 'manouba', 'beja'], u(1, 0, 2)))).toMatch(/only cavalry/);
+  });
+
+  it('a 2-governorate move must pass through the player\'s own governorate', () => {
+    expect(check(mv(['tunis', 'ariana', 'bizerte'], u(0, 0, 2)))).toMatch(/your own governorate/);
+  });
+
+  it('cavalry move only 1 governorate in mountains or desert', () => {
+    expect(check(mv(['manouba', 'zaghouan', 'sousse'], u(0, 0, 0)))).not.toBeNull();
+    const t = warState({ manouba: ['a', u(0, 0, 3)], zaghouan: ['a', u(1)] });
+    expect(checkMove(t, map, 'a', mv(['manouba', 'zaghouan', 'sousse'], u(0, 0, 2)))).toMatch(/mountains or desert/);
+  });
+
+  it('refuses a governorate captured last round', () => {
+    const t = JSON.parse(JSON.stringify(s)) as MatchState;
+    t.governorates['ariana']!.protectedUntilRound = 1;
+    expect(check(mv(['tunis', 'ariana']), t)).toMatch(/just captured/);
+    t.round = 2;
+    expect(check(mv(['tunis', 'ariana']), t)).toBeNull();
+  });
+
+  it('the hero must be there and not wounded', () => {
+    expect(check(mv(['manouba', 'beja'], u(1), true))).toMatch(/not there/);
+    const t = JSON.parse(JSON.stringify(s)) as MatchState;
+    t.players[0]!.heroWoundedUntilRound = 1;
+    expect(check(mv(['tunis', 'ariana'], u(1), true), t)).toMatch(/wounded/);
+  });
+});
+
+describe('attacks', () => {
+  it('a winning attack captures the governorate, which is protected next round', () => {
+    const s = warState({ tunis: ['a', u(6)], sfax: ['b', u(2)], ariana: ['b', u(2)] });
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6))])]);
+    const ariana = r.newState.governorates['ariana']!;
+    expect(ariana.owner).toBe('a');
+    expect(ariana.units).toEqual(u(4));                  // 6 − round(6 × 2/6)
+    expect(ariana.protectedUntilRound).toBe(2);
+    expect(r.events).toContainEqual({ type: 'captured', at: 'ariana', by: 'a', from: 'b' });
+    expect(player(r.newState, 'a').formerGovernorates).toContain('ariana');
+  });
+
+  it('an order against a protected governorate is ignored', () => {
+    const s = warState({ tunis: ['a', u(6)], sfax: ['b', u(2)], ariana: ['b', u(2)] });
+    s.governorates['ariana']!.protectedUntilRound = 1;
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6))])]);
+    expect(r.battles).toEqual([]);
+    expect(r.newState.governorates['tunis']!.units).toEqual(u(6));
+  });
+
+  it('crossed attacks fight on the border, and the survivor goes on', () => {
+    const s = warState({ tunis: ['a', u(6)], sfax: ['b', u(2)], ariana: ['b', u(2)] });
+    const r = resolve(s, [
+      ordersOf('a', [move(['tunis', 'ariana'], u(6))]),
+      ordersOf('b', [move(['ariana', 'tunis'], u(2))]),
+    ]);
+    expect(r.battles.map((b) => b.kind)).toEqual(['crossed', 'assault']);
+    expect(r.newState.governorates['ariana']!.owner).toBe('a');   // left empty by b
+    expect(r.newState.governorates['ariana']!.units).toEqual(u(4));
+    expect(r.newState.governorates['tunis']!.owner).toBe('a');
+  });
+
+  it('double attack: the attackers fight each other first, in player order', () => {
+    const s = warState({ ariana: ['a', u(6)], sfax: ['b', u(2)], 'ben-arous': ['b', u(3)], tunis: ['c', u(2)] });
+    const r = resolve(s, [
+      ordersOf('b', [move(['ben-arous', 'tunis'], u(3))]),
+      ordersOf('a', [move(['ariana', 'tunis'], u(6))]),
+    ]);
+    expect(r.battles.map((b) => b.kind)).toEqual(['attackers', 'assault']);
+    expect(r.battles[0]!.sides.map((x) => x.player)).toEqual(['a', 'b']);
+    expect(r.newState.governorates['tunis']!.owner).toBe('a');
+    expect(r.newState.governorates['tunis']!.units).toEqual(u(1));
+  });
+
+  it('a governorate whose whole army left falls to any attack', () => {
+    const s = warState({ tunis: ['a', u(1)], sfax: ['b', u(2)], ariana: ['b', u(2)], bizerte: ['c', u(2)] });
+    const r = resolve(s, [
+      ordersOf('a', [move(['tunis', 'ariana'], u(1))]),
+      ordersOf('b', [move(['ariana', 'bizerte'], u(2))]),
+    ]);
+    expect(r.newState.governorates['ariana']!.owner).toBe('a');
+    expect(r.newState.governorates['ariana']!.units).toEqual(u(1));
+  });
+
+  it('two armies of one player against one governorate are merged', () => {
+    const s = warState({ tunis: ['a', u(3)], manouba: ['a', u(3)], sfax: ['b', u(2)], ariana: ['b', u(5)] });
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(3)), move(['manouba', 'ariana'], u(3))])]);
+    expect(r.battles).toHaveLength(1);
+    expect(r.battles[0]!.sides[0]!.strength).toBe(6);
+    expect(r.newState.governorates['ariana']!.owner).toBe('a');
+  });
+
+  it('merged armies cannot pass 10 units: the extra move is ignored', () => {
+    const s = warState({ tunis: ['a', u(6)], manouba: ['a', u(6)], sfax: ['b', u(2)], ariana: ['b', u(5)] });
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6)), move(['manouba', 'ariana'], u(6))])]);
+    expect(r.battles[0]!.sides[0]!.strength).toBe(6);
+    expect(r.newState.governorates['manouba']!.units).toEqual(u(6));
+  });
+
+  it('attacking the leader gives +10%', () => {
+    const s = warState({ tunis: ['a', u(5)], sfax: ['b', u(2)], bizerte: ['c', u(2)], ariana: ['c', u(5)] });
+    expect(leaderOf(s)).toBe('c');
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(5))])]);
+    expect(r.battles[0]!.sides[0]!.strength).toBeCloseTo(5.5);
+    expect(r.newState.governorates['ariana']!.owner).toBe('a');
+  });
+
+  it('ignores orders for another round', () => {
+    const s = warState({ tunis: ['a', u(6)], sfax: ['b', u(2)], ariana: ['b', u(2)] });
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6))], 2)]);
+    expect(r.battles).toEqual([]);
+    expect(r.revealedOrders).toEqual([]);
+  });
+
+  it('gives the same result for the same seed', () => {
+    const s = warState({ tunis: ['a', u(4, 1)], sfax: ['b', u(2)], ariana: ['b', u(3, 1)] });
+    const orders = [ordersOf('a', [move(['tunis', 'ariana'], u(4, 1))])];
+    expect(resolveRound(s, orders, [], createRng('x'), map)).toEqual(resolveRound(s, orders, [], createRng('x'), map));
+  });
+});
+
+describe('heroes', () => {
+  it('a hero whose army wins stays with it in the captured governorate', () => {
+    const s = warState({ tunis: ['a', u(6)], sfax: ['b', u(2)], ariana: ['b', u(2)] });
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(5), true)])]);
+    expect(player(r.newState, 'a').heroAt).toBe('ariana');
+  });
+
+  it('a hero whose army is defeated is wounded, goes back to the capital and misses a round', () => {
+    const s = warState({ tunis: ['a', u(2)], manouba: ['a', u(1)], sfax: ['b', u(2)], ariana: ['b', u(8)] });
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(1), true)])]);
+    const a = player(r.newState, 'a');
+    expect(a.heroAt).toBe('tunis');
+    expect(a.heroWoundedUntilRound).toBe(2);
+    expect(r.events).toContainEqual({ type: 'hero-wounded', player: 'a', untilRound: 2 });
+    const round2 = { ...r.newState, round: 2 };
+    expect(checkMove(round2, map, 'a', { type: 'move', path: ['tunis', 'manouba'], units: u(1), withHero: true })).toMatch(/wounded/);
+    const round3 = { ...r.newState, round: 3 };
+    expect(checkMove(round3, map, 'a', { type: 'move', path: ['tunis', 'manouba'], units: u(1), withHero: true })).toBeNull();
+  });
+
+  it('a defending hero counts as one infantry', () => {
+    const s = warState({ tunis: ['a', u(4)], sfax: ['b', u(2)], ariana: ['b', u(2)] });
+    player(s, 'b').heroAt = 'ariana';
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(4))])]);
+    expect(r.battles[0]!.sides[1]!.strength).toBe(3);
+  });
+});
+
+describe('capitals', () => {
+  it('when a capital falls the attacker takes half its owner\'s resources', () => {
+    const s = warState({ tunis: ['a', u(6)], ariana: ['b', u(1)], sfax: ['b', u(2)] });
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6))])]);
+    const [a, b] = [player(r.newState, 'a'), player(r.newState, 'b')];
+    expect([a.attack, a.defence]).toEqual([15, 15]);
+    expect([b.attack, b.defence]).toEqual([5, 5]);
+    expect(b.capital).toBeUndefined();
+    expect(r.events).toContainEqual({ type: 'capital-fell', at: 'ariana', by: 'a', owner: 'b', taken: { attack: 5, defence: 5 } });
+  });
+
+  it('the owner picks a new capital next round, without the free fort', () => {
+    const s = warState({ tunis: ['a', u(6)], ariana: ['b', u(1)], sfax: ['b', u(2)] });
+    const fallen = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6))])]).newState;
+    const round2: MatchState = { ...fallen, round: 2, phase: 'planning' };
+    const r = resolve(round2, [ordersOf('b', [{ type: 'capital', at: 'sfax' }], 2)]);
+    expect(player(r.newState, 'b').capital).toBe('sfax');
+    expect(r.newState.governorates['sfax']!.fort).toBe(0);
+  });
+});
+
+describe('rebels', () => {
+  it('a player who loses every governorate becomes a rebel', () => {
+    const s = warState({ tunis: ['a', u(6)], ariana: ['b', u(1)] });
+    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6))])]);
+    expect(player(r.newState, 'b').rebel).toBe(true);
+    expect(r.events).toContainEqual({ type: 'became-rebel', player: 'b' });
+  });
+});
+
+describe('end of the round', () => {
+  it('gives 1 control point per governorate', () => {
+    const s = warState({ tunis: ['a'], ariana: ['a'], sfax: ['b'] });
+    const e = endRound(s, T0 + 60_000);
+    expect(player(e, 'a').controlPoints).toBe(2);
+    expect(player(e, 'b').controlPoints).toBe(1);
+    expect(e.phase).toBe('round-end');
+  });
+
+  it('gives 2 control points per governorate in the Great War', () => {
+    const s = warState({ tunis: ['a'], ariana: ['a'], sfax: ['b'] });
+    const e = endRound(s, s.warEndsAt! - 60_000);
+    expect(player(e, 'a').controlPoints).toBe(4);
+  });
+
+  it('finishes the match after 20 minutes', () => {
+    const s = warState({ tunis: ['a'] });
+    expect(endRound(s, s.warEndsAt!).phase).toBe('finished');
+  });
+});
+
+describe('standings', () => {
+  it('most governorates first, then control points', () => {
+    const s = warState({ tunis: ['a'], ariana: ['a'], sfax: ['b'], gabes: ['b'] });
+    for (const id of Object.keys(s.governorates)) if (s.governorates[id]!.owner === 'c') s.governorates[id]!.owner = 'b';
+    s.governorates['tunis']!.owner = 'a';
+    player(s, 'a').controlPoints = 3;
+    const { ranking, tied } = standings(s);
+    expect(ranking[0]!.player).toBe('b');
+    expect(ranking.map((x) => x.governorates)).toEqual([ownedBy(s, 'b').length, 2, 0]);
+    expect(tied).toEqual([]);
+  });
+
+  it('lists the players still tied, who play a number question', () => {
+    const s = warState({ tunis: ['a'], sfax: ['b'] });
+    for (const id of Object.keys(s.governorates)) s.governorates[id]!.owner = null;
+    s.governorates['tunis']!.owner = 'a';
+    s.governorates['sfax']!.owner = 'b';
+    expect(standings(s).tied).toEqual(['a', 'b']);
+  });
+});

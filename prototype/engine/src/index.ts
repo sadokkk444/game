@@ -3,7 +3,10 @@
 export { createRng, roundSeed } from './rng.ts';
 export type { Rng } from './rng.ts';
 
-export type { Battle, BattleSide, HeroId, Terrain, UnitType, Units } from './types.ts';
+export type {
+  Answer, Battle, BattleSide, Governorate, GovernorateState, HeroId, MatchEvent, MatchState, Order, Phase,
+  Player, PlayerOrders, Question, Redirect, RegionId, Resource, RoundResult, Team, Terrain, Theme, UnitType, Units,
+} from './types.ts';
 export { UNIT_TYPES, emptyUnits, subtractUnits, totalUnits } from './units.ts';
 
 export {
@@ -16,3 +19,29 @@ export {
   winChance,
 } from './battle.ts';
 export type { Army, AssaultInput, AssaultResult, CrossedInput, CrossedResult, Stance } from './battle.ts';
+
+export {
+  ROUND_QUESTION,
+  RuleError,
+  START,
+  TIMING,
+  autoPick,
+  beginRoundQuestion,
+  beginSplitQuestion,
+  buildMap,
+  correctPlayers,
+  createMatch,
+  endRoundQuestion,
+  endSplitQuestion,
+  isCorrect,
+  isGreatWar,
+  isPhaseOver,
+  ownedBy,
+  pickGovernorate,
+  rankAnswers,
+  startWar,
+} from './match.ts';
+export type { GameMap, MatchSetup, PlayerSetup } from './match.ts';
+
+export { ARMY, checkMove, endRound, leaderOf, resolveRound, standings } from './round.ts';
+export type { Standing } from './round.ts';
