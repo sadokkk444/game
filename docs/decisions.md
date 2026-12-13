@@ -4,6 +4,10 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Recruits, buildings and phantom armies are paid and placed after the battles, in each player's order; an order in a governorate lost this round, or no longer affordable, is skipped and costs nothing. New buildings work from next round | Orders resolve together; a player should not pay for what the battles took away |
+| 2026-12-13 | End of round, in order: income (+2/+2, doubled in the Great War), then depots, complete regions and Mirell's +1 to the player's chosen resource; recruits become ready; upkeep; control points. Rebels get income too | One fixed order; the design says rebels keep earning resources |
+| 2026-12-13 | Upkeep counts all of a player's units; if they cannot pay, the cheapest units go first, from their largest stack of that type (map order on a tie) | "The cheapest units are removed first" needs a place to take them from; the largest stack hurts the front line least |
+| 2026-12-13 | A watchtower shows neighbouring governorates' units and buildings, but not their recruits. At the reveal, visibility is the player's view at the start of the round | Recruits are not on the map yet; orders were given in the start-of-round state |
 | 2026-12-13 | The engine returns codes (`MoveError`), never text; the UI turns each code into Arabic and English | All player-facing text lives in the UI in both languages (asked by @Yusf-afk in #18) |
 | 2026-12-13 | At the reveal, other players' bonus orders are never shown, and their recruit and build orders only in visible governorates | Otherwise the reveal gives away the secret bonus choice and hidden armies and buildings (found by @Yusf-afk in #13) |
 | 2026-12-13 | Split: with only one correct answer the winner takes both governorates; if nobody is right, a new question is asked for the same turn | The design names a runner-up but not what happens without one |
