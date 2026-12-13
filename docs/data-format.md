@@ -185,7 +185,14 @@ interface SeenMove {
   phantom?: true;             // visible moves only: it is a phantom army
 }
 
-type SeenOrder = Exclude<Order, { type: 'move' } | { type: 'phantom' }> | SeenMove;
+// Other players' orders as this player sees them at the reveal:
+// - moves and phantoms as SeenMove;
+// - recruit and build orders only in visible governorates (elsewhere they are left out,
+//   since armies and buildings there are hidden);
+// - bonus orders never (Player.bonusTo is secret).
+type SeenOrder =
+  | Exclude<Order, { type: 'move' } | { type: 'phantom' } | { type: 'bonus' }>
+  | SeenMove;
 
 interface SeenOrders {
   playerId: string;
@@ -307,6 +314,32 @@ type GameMap = Record<string, Governorate>;   // data/governorates.json indexed 
 function resolveRound(state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng, map: GameMap): RoundResult;
 function viewFor(state: MatchState, playerId: string): PlayerView;
 function resultViewFor(result: RoundResult, playerId: string): RoundResultView;
+
+// Planning checks. The engine returns codes, never text: the UI shows each code
+// as a message in Arabic and English.
+type MoveError =
+  | 'unknown-player'
+  | 'unknown-governorate'
+  | 'path-length'            // a move goes 1 or 2 governorates
+  | 'not-neighbour'
+  | 'not-your-governorate'   // the army must start in the player's governorate
+  | 'not-whole-units'
+  | 'no-units'               // no units and no hero
+  | 'not-enough-units'       // more than the ready units there
+  | 'hero-not-there'
+  | 'hero-wounded'
+  | 'hero-already-moving'    // the hero goes with one army only
+  | 'cavalry-only'           // only cavalry move 2 governorates
+  | 'path-not-own'           // a 2-governorate move passes through the player's own governorate
+  | 'cavalry-terrain'        // cavalry move 1 governorate in mountains or desert
+  | 'team-mate'              // moving into a team mate's governorate (not supported yet)
+  | 'protected'              // captured last round
+  | 'over-10-units';         // the player's armies attacking one governorate pass 10 units
+
+function checkMove(state: MatchState, map: GameMap, playerId: string, order: Order): MoveError | null;
+// All of a player's orders in order, as resolution sees them: one result per order (null for non-move orders).
+// An order with an error is ignored at resolution.
+function checkOrders(state: MatchState, map: GameMap, playerId: string, orders: Order[]): (MoveError | null)[];
 ```
 
 The same state, orders and seed always give the same result. The seed is `${matchId}:${round}:${seedSecret}`. The secret stops players computing the coming round's luck in advance and attacking only when it favours them. On the server it is generated when the match starts and never leaves the server; in the browser prototype a random secret per match is enough.
