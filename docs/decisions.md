@@ -4,6 +4,9 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Prototype map: governorate outlines from the OpenStreetMap boundaries, simplified once per shared border line (`data/build-map-shapes.mjs` → `data/map-shapes.json`), with an inset that zooms on Greater Tunis | Real shapes, neighbours share exactly the same line, and the four small Greater Tunis governorates can be tapped; ODbL attribution shown on the map |
+| 2026-12-13 | Pass-the-phone answers: each player's answer time is measured from when they see the question, so players answering one after another are compared fairly | On one phone the players cannot see the question at the same moment |
+| 2026-12-13 | Win chance before an attack is estimated from what the attacker can see: a hidden army counts as the middle of its size band (small 2, medium 5, large 8.5 infantry), and a fort counts only on a capital | An exact chance would reveal the defending army through the fog of war |
 | 2026-12-13 | The engine returns codes (`MoveError`), never text; the UI turns each code into Arabic and English | All player-facing text lives in the UI in both languages (asked by @Yusf-afk in #18) |
 | 2026-12-13 | At the reveal, other players' bonus orders are never shown, and their recruit and build orders only in visible governorates | Otherwise the reveal gives away the secret bonus choice and hidden armies and buildings (found by @Yusf-afk in #13) |
 | 2026-12-13 | Split: with only one correct answer the winner takes both governorates; if nobody is right, a new question is asked for the same turn | The design names a runner-up but not what happens without one |
