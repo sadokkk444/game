@@ -1,0 +1,19 @@
+{
+  "name": "game",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "prototype/engine",
+    "prototype/ui"
+  ],
+  "scripts": {
+    "test": "npm run test --workspace prototype/engine",
+    "typecheck": "npm run typecheck --workspaces",
+    "dev": "npm run dev --workspace prototype/ui",
+    "build": "npm run build --workspace prototype/ui",
+    "check:data": "node data/check-governorates.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
