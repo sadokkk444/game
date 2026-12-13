@@ -4,6 +4,13 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Battles: the winner always keeps at least one unit | Rounding the winner's losses left it with 0 units in most close fights (found by @Yusf-afk in #16), so captures were empty and a won defence left the governorate open |
+| 2026-12-13 | Battles, type advantage in mixed armies: each unit gets +50% times the share of the enemy army made of the type it beats | The design gives +50% "against the type it beats" but armies are mixed; this keeps the bonus smooth |
+| 2026-12-13 | Battles, equal strength: the defender wins (in a fight outside a governorate, the second army) | Strength is a real number, so ties are rare; the defender needs one rule |
+| 2026-12-13 | Battles, the winner's losses are rounded to whole units and spread over the unit types in proportion to their numbers | "In proportion to the loser's strength" needs whole units |
+| 2026-12-13 | Battles, the hero counts as one infantry everywhere, including for type advantage | One rule for the hero instead of special cases |
+| 2026-12-13 | Battles outside a governorate (crossed attacks, attackers fighting each other) use no fort and no terrain; Korrik's +20% applies there | The armies meet on the way, not in the governorate; both are attacking |
+| 2026-12-13 | Double attack with 3 or more attackers: they fight one after another in the order the round flow gives | The design only describes two attackers |
 | 2026-12-13 | Fog of war: phones receive only `PlayerView` and `RoundResultView`; enemy resources are secret; an enemy hero's position is shown only where its army is visible | Found by @Yusf-afk in #13: the full state would reveal every army |
 | 2026-12-13 | Other players see every move, real or phantom, as a path and a size; a phantom always shows as 'large'. Only a watchtower or Veyra shows exact units and phantoms | The design says enemies see a phantom as a large army; real moves must look the same or phantoms are given away |
 | 2026-12-13 | Battles are public: strengths and losses of armies that fought are shown to everyone | The armies meet on the map at resolution |

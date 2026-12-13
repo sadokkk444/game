@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-13 — Sadok (@sadokkk444), issue #4
+- Done: battles in `prototype/engine/src/battle.ts` with 39 tests: strength formula, type advantage, fort, terrain, Korrik, Brakka, Veyra's passive, traitor, leader bonus, luck, losses, capture, empty governorates, double and crossed attacks, wounded heroes, expected win chance.
+- Interpretations of the design are in `docs/decisions.md` (6 lines); please check them.
+- Not here: one-round protection and the order of battles go in the round flow (#3); spells go in #6.
+- For Yusf: the planning screen can call `assaultWinChance(attacker, target)` for the expected win chance.
+
 ## 2026-12-13 — Sadok (@sadokkk444), issues #1 and #2
 - Done: merged #11 and #12. PR #13 applies the agreed data format (#1). This PR sets up `prototype/` (#2): npm workspace, engine with a seeded RNG and Vitest, Vite UI placeholder.
 - Commands from the repo root: `npm install`, `npm test`, `npm run typecheck`, `npm run dev` (UI), `npm run check:data`.
