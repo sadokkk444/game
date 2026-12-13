@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-13 — Yusf (@Yusf-afk), issue #8
+- Done: first 100 questions in `data/questions/<theme>.json` (6 themes, 70 choice + 30 number), Arabic and English, each with a Wikipedia source. `node data/check-questions.mjs` checks them against the format.
+- Right answers are spread over the 4 positions (17/19/20/14).
+- Next: Sadok's PRs #13 (data format) and #14 (scaffold) to review, then #9 (prototype screens).
+- For Sadok: the engine can pick the round question from `data/questions/*.json`; `answer` is the option index for choice questions.
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #7
 - Done: `data/governorates.json` with the 24 governorates (Arabic and English names, region, terrain, 50 borders) and `data/check-governorates.mjs`, which checks the file (run `node data/check-governorates.mjs`).
 - Borders: 8 governorates checked against French Wikipedia; the other 16 are from memory and still need checking on an official map (list in PR for #7).
