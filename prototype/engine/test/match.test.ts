@@ -4,7 +4,7 @@ import {
   endSplitQuestion, isGreatWar, ownedBy, pickGovernorate, rankAnswers, startWar,
 } from '../src/index.ts';
 import type { Answer, MatchState } from '../src/index.ts';
-import { T0, choiceQuestion, governorates, newMatch, numberQuestion, u } from './helpers.ts';
+import { T0, choiceQuestion, governorates, map, newMatch, numberQuestion, u } from './helpers.ts';
 
 const answer = (playerId: string, value: number, receivedAt: number, questionId = 'q1'): Answer =>
   ({ playerId, questionId, value, receivedAt });
@@ -100,10 +100,20 @@ describe('the split', () => {
     expect(() => pickGovernorate(s, 'b', 'tunis', T0)).toThrow(RuleError);
   });
 
-  it('auto-picks the first free governorate when time runs out', () => {
+  it('auto-picks the first free governorate when the player owns none yet', () => {
     let s = endSplitQuestion(beginSplitQuestion(newMatch(), q, T0), q, [answer('a', 2, 100), answer('b', 2, 200)], T0);
-    s = autoPick(s, T0);
+    s = autoPick(s, T0, map);
     expect(s.governorates[governorates[0]!.id]!.owner).toBe('a');
+  });
+
+  it('auto-picks a free governorate next to the player\'s own land', () => {
+    let s = newMatch();
+    s.governorates['sfax']!.owner = 'a';
+    s = endSplitQuestion(beginSplitQuestion(s, q, T0), q, [answer('a', 2, 100), answer('b', 2, 200)], T0);
+    s = autoPick(s, T0, map);
+    const picked = Object.keys(s.governorates).find((id) => id !== 'sfax' && s.governorates[id]!.owner === 'a')!;
+    expect(map['sfax']!.neighbours).toContain(picked);
+    expect(picked).toBe(Object.keys(s.governorates).find((id) => map['sfax']!.neighbours.includes(id)));
   });
 
   it('after 12 questions every governorate is taken and the capital choice starts', () => {
@@ -112,7 +122,7 @@ describe('the split', () => {
       const qi = choiceQuestion(`q${i}`, 2);
       s = beginSplitQuestion(s, qi, T0);
       s = endSplitQuestion(s, qi, [answer('a', 2, 100, qi.id), answer(i % 2 ? 'b' : 'c', 2, 200, qi.id)], T0);
-      s = autoPick(autoPick(s, T0), T0);
+      s = autoPick(autoPick(s, T0, map), T0, map);
     }
     expect(Object.values(s.governorates).every((g) => g.owner !== null)).toBe(true);
     expect(s.phase).toBe('capital');
@@ -132,9 +142,10 @@ describe('capitals and the start of the war', () => {
   }
 
   it('reveals the capitals with a free level-1 fort and starts the 20-minute war', () => {
-    const s = startWar(afterSplit(), { a: 'kairouan', b: 'tunis' }, choiceQuestion(), T0);
+    const s = startWar(afterSplit(), { a: 'kairouan', b: 'tunis' }, choiceQuestion(), T0, map);
     const a = s.players.find((p) => p.id === 'a')!;
-    expect(a.capital).toBe(ownedBy(s, 'a').includes('kairouan') ? 'kairouan' : ownedBy(s, 'a')[0]);
+    expect(ownedBy(s, 'a')).toContain(a.capital);
+    if (ownedBy(s, 'a').includes('kairouan')) expect(a.capital).toBe('kairouan');
     expect(s.governorates[a.capital!]!.fort).toBe(1);
     expect(a.heroAt).toBe(a.capital);
     expect(s.warEndsAt).toBe(T0 + TIMING.warMs);
@@ -143,15 +154,18 @@ describe('capitals and the start of the war', () => {
     expect(s.phaseEndsAt).toBe(T0 + TIMING.questionMs);
   });
 
-  it('a missing or invalid choice falls back to the player\'s first governorate', () => {
-    const before = afterSplit();
-    const s = startWar(before, { a: ownedBy(before, 'b')[0]! }, choiceQuestion(), T0);
-    expect(s.players.find((p) => p.id === 'a')!.capital).toBe(ownedBy(before, 'a')[0]);
-    expect(s.players.find((p) => p.id === 'b')!.capital).toBe(ownedBy(before, 'b')[0]);
+  it('a missing or invalid choice falls back to the governorate with the most own neighbours', () => {
+    const before = newMatch();
+    for (const id of Object.keys(before.governorates)) before.governorates[id]!.owner = 'b';
+    for (const id of ['tunis', 'ariana', 'manouba', 'bizerte']) before.governorates[id]!.owner = 'a';
+    before.phase = 'capital';
+    delete before.split;
+    const s = startWar(before, { a: 'sfax' }, choiceQuestion(), T0, map);
+    expect(s.players.find((p) => p.id === 'a')!.capital).toBe('ariana');   // 3 own neighbours, like manouba; first in map order
   });
 
   it('a player who won no governorate starts as a rebel', () => {
-    const s = startWar(afterSplit(), {}, choiceQuestion(), T0);
+    const s = startWar(afterSplit(), {}, choiceQuestion(), T0, map);
     expect(s.players.find((p) => p.id === 'c')!.rebel).toBe(true);
   });
 
@@ -166,7 +180,7 @@ describe('capitals and the start of the war', () => {
     base.phase = 'capital';
     delete base.split;
     const bGov = ownedBy(base, 'b')[0]!;
-    const s = startWar(base, { b: bGov }, choiceQuestion(), T0);
+    const s = startWar(base, { b: bGov }, choiceQuestion(), T0, map);
     expect(s.teams![0]!.capital).toBe(bGov);
     expect(s.governorates[bGov]!.fort).toBe(1);
     expect(s.players.find((p) => p.id === 'a')!.heroAt).toBe(bGov);

@@ -43,5 +43,5 @@ export {
 } from './match.ts';
 export type { GameMap, MatchSetup, PlayerSetup } from './match.ts';
 
-export { ARMY, checkMove, endRound, leaderOf, resolveRound, standings } from './round.ts';
-export type { Standing } from './round.ts';
+export { ARMY, checkMove, checkOrders, endRound, leaderOf, resolveRound, standings } from './round.ts';
+export type { MoveError, Standing } from './round.ts';

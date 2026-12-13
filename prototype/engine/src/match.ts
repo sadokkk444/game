@@ -215,25 +215,44 @@ export function pickGovernorate(state: MatchState, playerId: string, governorate
   return next;
 }
 
-/** When the pick time runs out: the first free governorate in map order. */
-export function autoPick(state: MatchState, now: number): MatchState {
+/**
+ * When the pick time runs out: the first free governorate (in map order) that borders one the
+ * player already owns, so their land stays together; if there is none, the first free one.
+ */
+export function autoPick(state: MatchState, now: number, map: GameMap): MatchState {
   const playerId = state.split?.pickOrder[0];
   if (!playerId) throw new RuleError('nobody is picking');
-  const free = Object.keys(state.governorates).find((id) => state.governorates[id]!.owner === null);
-  if (!free) throw new RuleError('no free governorate');
-  return pickGovernorate(state, playerId, free, now);
+  const free = Object.keys(state.governorates).filter((id) => state.governorates[id]!.owner === null);
+  if (free.length === 0) throw new RuleError('no free governorate');
+  const owned = new Set(ownedBy(state, playerId));
+  const next = free.find((id) => map[id]?.neighbours.some((n) => owned.has(n))) ?? free[0]!;
+  return pickGovernorate(state, playerId, next, now);
+}
+
+/** A missed capital choice: the governorate with the most neighbours of the same owner; map order on a tie. */
+function defaultCapital(owned: string[], map: GameMap): string | undefined {
+  const mine = new Set(owned);
+  let best: string | undefined;
+  let bestCount = -1;
+  for (const id of owned) {
+    const count = map[id]?.neighbours.filter((n) => mine.has(n)).length ?? 0;
+    if (count > bestCount) { best = id; bestCount = count; }
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------- capitals and the war
 
 /**
  * Capitals are revealed together and get a free level-1 fort, then the 20-minute war starts
- * with the first round question. A missing or invalid choice falls back to the player's first
- * governorate in map order. In team mode each team has one capital: the choice of its first
+ * with the first round question. A missing or invalid choice falls back to the player's governorate
+ * with the most neighbours they own (map order on a tie). In team mode each team has one capital: the choice of its first
  * member (in `members` order) who chose a team governorate. A player with no governorate
  * after the split starts as a rebel.
  */
-export function startWar(state: MatchState, choices: Record<string, string>, firstQuestion: Question, now: number): MatchState {
+export function startWar(
+  state: MatchState, choices: Record<string, string>, firstQuestion: Question, now: number, map: GameMap,
+): MatchState {
   if (state.phase !== 'capital') throw new RuleError('not in the capital choice');
   const next = clone(state);
 
@@ -241,7 +260,7 @@ export function startWar(state: MatchState, choices: Record<string, string>, fir
     for (const team of next.teams) {
       const owned = team.members.flatMap((id) => ownedBy(next, id));
       const chosen = team.members.map((id) => choices[id]).find((c) => c !== undefined && owned.includes(c));
-      const capital = chosen ?? owned[0];
+      const capital = chosen ?? defaultCapital(owned, map);
       if (capital === undefined) continue;
       team.capital = capital;
       next.governorates[capital]!.fort = Math.max(next.governorates[capital]!.fort, 1) as 0 | 1 | 2;
@@ -251,7 +270,7 @@ export function startWar(state: MatchState, choices: Record<string, string>, fir
     for (const player of next.players) {
       const owned = ownedBy(next, player.id);
       const choice = choices[player.id];
-      const capital = choice !== undefined && owned.includes(choice) ? choice : owned[0];
+      const capital = choice !== undefined && owned.includes(choice) ? choice : defaultCapital(owned, map);
       if (capital === undefined) continue;
       player.capital = capital;
       player.heroAt = capital;
