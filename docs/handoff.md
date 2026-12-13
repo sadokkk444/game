@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-13 — Sadok (@sadokkk444), issues #1 and #2
+- Done: merged #11 and #12. PR #13 applies the agreed data format (#1). This PR sets up `prototype/` (#2): npm workspace, engine with a seeded RNG and Vitest, Vite UI placeholder.
+- Commands from the repo root: `npm install`, `npm test`, `npm run typecheck`, `npm run dev` (UI), `npm run check:data`.
+- Next: engine round flow (#3), once #13 is merged.
+- For Yusf: `prototype/ui/src/main.ts` is only a placeholder showing the UI can import the engine; replace it freely in #9.
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #7 finished
 - Done: borders compared with the OpenStreetMap governorate boundaries: our list now matches the map exactly (50 borders). Added Jendouba–Siliana and Siliana–Sidi Bouzid; removed Kairouan–Kasserine and Sfax–Gafsa, which don't touch. Terrain checked on Wikipedia, unchanged.
 - Next: issue #8, first 100 questions (PR #17).

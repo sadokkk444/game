@@ -4,6 +4,7 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Prototype stack: TypeScript in one npm workspace; `prototype/engine` (pure functions, Vitest tests) and `prototype/ui` (Vite) as separate packages; the UI imports only the engine's public API | The same engine code can run in Firebase Cloud Functions later; agreed in #2 |
 | 2026-12-13 | Governorate borders: taken from the OpenStreetMap governorate boundaries (admin level 4): two governorates are neighbours when they share a boundary line. 50 borders; the shortest are Jendouba–Siliana (7 km) and Ben Arous–Manouba (10 km). Not neighbours: Kairouan–Kasserine, Sfax–Gafsa, Béja–Le Kef, Ariana–Ben Arous. Terrain checked on each governorate's Wikipedia page | OpenStreetMap is a real map, measured, unlike Wikipedia texts that sometimes disagree |
 | 2026-12-13 | Work split: @sadokkk444 owns the rules engine, tests and server; @Yusf-afk owns map data, questions, prototype UI and art | Areas that touch as little as possible, joined by `docs/data-format.md` |
 | 2026-12-13 | Game languages are Arabic and English (French dropped) | Chosen by the team |
