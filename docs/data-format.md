@@ -302,7 +302,9 @@ The engine is pure functions with no UI code, so the same code runs in the brows
 ```ts
 type Rng = () => number;      // seeded, returns 0 <= x < 1
 
-function resolveRound(state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng): RoundResult;
+type GameMap = Record<string, Governorate>;   // data/governorates.json indexed by id
+
+function resolveRound(state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng, map: GameMap): RoundResult;
 function viewFor(state: MatchState, playerId: string): PlayerView;
 function resultViewFor(result: RoundResult, playerId: string): RoundResultView;
 ```
