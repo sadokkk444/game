@@ -4,6 +4,12 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Battles, type advantage in mixed armies: each unit gets +50% times the share of the enemy army made of the type it beats | The design gives +50% "against the type it beats" but armies are mixed; this keeps the bonus smooth |
+| 2026-12-13 | Battles, equal strength: the defender wins (in a fight outside a governorate, the second army) | Strength is a real number, so ties are rare; the defender needs one rule |
+| 2026-12-13 | Battles, the winner's losses are rounded to whole units and spread over the unit types in proportion to their numbers | "In proportion to the loser's strength" needs whole units |
+| 2026-12-13 | Battles, the hero counts as one infantry everywhere, including for type advantage | One rule for the hero instead of special cases |
+| 2026-12-13 | Battles outside a governorate (crossed attacks, attackers fighting each other) use no fort and no terrain; Korrik's +20% applies there | The armies meet on the way, not in the governorate; both are attacking |
+| 2026-12-13 | Double attack with 3 or more attackers: they fight one after another in the order the round flow gives | The design only describes two attackers |
 | 2026-12-13 | Prototype stack: TypeScript in one npm workspace; `prototype/engine` (pure functions, Vitest tests) and `prototype/ui` (Vite) as separate packages; the UI imports only the engine's public API | The same engine code can run in Firebase Cloud Functions later; agreed in #2 |
 | 2026-12-13 | Governorate borders: French Wikipedia governorate pages for now, to be confirmed on an official map; Béja–Le Kef and Ariana–Ben Arous are not neighbours | Wikipedia's "Géographie" sections name each governorate's neighbours |
 | 2026-12-13 | Work split: @sadokkk444 owns the rules engine, tests and server; @Yusf-afk owns map data, questions, prototype UI and art | Areas that touch as little as possible, joined by `docs/data-format.md` |
