@@ -17,6 +17,19 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf and friends, second playtest, browser prototype on `main` (Help panel and faster battles from #60, test D numbers from #65)
+
+Number of matches not noted.
+
+- **Overall:** the game feels cool now.
+- **Boring or slow:**
+  - Rounds feel different now (in the first playtest they felt the same).
+  - Battles are fast enough now.
+- **Unfair:** not noted this time.
+- **Confusing:** nothing. With the Help panel, giving orders and the map numbers were clear.
+- **Want to play again:** everyone wants to play again (first playtest: some yes, some no).
+- **Next:** defending is still weak in the simulator (defensive style 9–12%), so Yusf picked two rules for Sadok to try: Dig in (+8% defence) and Spoils of defence (#66).
+
 ## 2026-12-14 — Yusf and friends, 5 matches, browser prototype on `main` against 3 bots
 
 - **Boring or slow:**

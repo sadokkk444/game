@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), second playtest (#67)
+- Done: second playtest with friends on test D. Rounds feel different, orders and the map are clear, battles are fast enough, everyone wants to play again. Notes in `docs/playtests.md`.
+- Opened #66 for Sadok: Dig in (+8% defence) and Spoils of defence (defender gets half the cost of the attacker's lost units), to test in the simulator.
+- Next for Sadok: #66. Next for Yusf: add both rules to the "? Help" panel once #66 is merged.
+- #62 can be closed: its change was merged in #65.
+
 ## 2026-12-14 — Sadok (@sadokkk444), first tuning
 - Ran Yusf's tests A to D (1,000 matches, seeds s1 and s2); results on #62. D (Draxen +1, forts 35% / 70%) is best: heroes 20–30%, Draxen 28–30%, defensive 9–12%, 23 min.
 - This PR makes D the rule: engine, tests, `design-v0.5.md`, `decisions.md`, `simulation-report.md`. Builds on #64 (merge it first).
