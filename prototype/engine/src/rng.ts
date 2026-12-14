@@ -34,3 +34,17 @@ export function createRng(seed: string): Rng {
 export function roundSeed(matchId: string, round: number, seedSecret: string): string {
   return `${matchId}:${round}:${seedSecret}`;
 }
+
+/**
+ * A shuffled copy (Fisher-Yates). It always draws exactly `length - 1` numbers, so a seed gives the
+ * same result on every JavaScript engine. Never shuffle with `sort(() => rng() - 0.5)`: how often the
+ * sort compares, and so how many numbers it draws, differs between Node versions.
+ */
+export function shuffled<T>(list: readonly T[], rng: Rng): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}

@@ -1,7 +1,7 @@
 // The balancing simulator (stage 3): many seeded bot matches, then a report on match length,
 // who wins and why. Pure: the same options always give the same report.
 import { BOT_STYLES, type BotStyle } from './bot.ts';
-import { createRng, type Rng } from './rng.ts';
+import { createRng, shuffled } from './rng.ts';
 import { runMatch, type MatchRun } from './runner.ts';
 import type { Governorate, HeroId, Question } from './types.ts';
 
@@ -60,7 +60,7 @@ export function simulate(options: SimulationOptions): MatchSummary[] {
   const summaries: MatchSummary[] = [];
   for (let i = 0; i < options.matches; i++) {
     const players = counts[i % counts.length]!;
-    const heroes = shuffle([...HEROES], rng).slice(0, players);
+    const heroes = shuffled(HEROES, rng).slice(0, players);
     const seatStyles = heroes.map(() => styles[Math.floor(rng() * styles.length)]!);
     const seed = `${options.seed}-${i}`;
     const run = runMatch({ seed, heroes, styles: seatStyles, governorates: options.governorates, questions: options.questions });
@@ -278,14 +278,6 @@ function leadChanges(history: Record<string, number>[]): number {
     if (leader !== null) last = leader;
   }
   return changes;
-}
-
-function shuffle<T>(list: T[], rng: Rng): T[] {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [list[i], list[j]] = [list[j]!, list[i]!];
-  }
-  return list;
 }
 
 function mean(xs: number[]): number {

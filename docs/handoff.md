@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-14 — Sadok (@sadokkk444), #63 same seed everywhere
+- Fixed #63: the bot shuffled with `sort(() => rng() - 0.5)`, which draws a different count of random numbers on different Node versions. Now `shuffled()` (Fisher-Yates, in `rng.ts`) everywhere. Golden-seed tests catch it next time. 216 tests.
+- `docs/simulation-report.md` regenerated (the numbers moved a little; same conclusions).
+- Next: the tuning tests A to D for #62.
+
 ## 2026-12-14 — Sadok (@sadokkk444), stage 3 simulator
 - Done: #56 simulator. `npm run simulate -- --matches 1000` (options: `--seed`, `--players 2-6`, `--styles`, `--out`). Bots now have 3 styles: aggressive, balanced, defensive. 213 tests.
 - 1,000 matches (4 bots): 23.0 min each, no flags. Draxen wins 38% (fair 25%), Tivor 19%; aggressive bots 37%, defensive 7%. Seats are fair (23 to 27%). Report in `docs/simulation-report.md`.
