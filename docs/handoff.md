@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), Stage 4 starts (#76)
+- Merged #70 and #72, and wrote "Stage 3 done" on #71.
+- Server type chosen: a small Node server with WebSockets (`decisions.md`).
+- The phone ↔ server messages are in `data-format.md` ("Online play"), in their own PR for Yusf to approve before he builds the room screens.
+- Next: the server in `server/`: rooms with a code, then the match over the network, then matchmaking with bots, then reconnecting.
+
 ## 2026-12-15 — Yusf (@Yusf-afk), Stage 3 sign-off (#71)
 - We're happy with how the game plays: keeping Dig in + Spoils, no more defence rules for now (said on #66).
 - Ticked the 3 open Stage 3 boxes in `roadmap.md`. Opened #71 for the sign-off.

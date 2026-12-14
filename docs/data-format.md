@@ -395,3 +395,133 @@ function revealedFor(state: MatchState, orders: PlayerOrders[], playerId: string
 ```
 
 The same state, orders and seed always give the same result. The seed is `${matchId}:${round}:${seedSecret}`. The secret stops players computing the coming round's luck in advance and attacking only when it favours them. On the server it is generated when the match starts and never leaves the server; in the browser prototype a random secret per match is enough.
+
+## Online play: phone ↔ server messages
+
+Phones and the server talk over one **WebSocket** per phone. Every message is one JSON object with a `type`. The server is the only judge: it times every phase, checks every answer and order with the engine, and sends each phone only that player's `PlayerView`. A phone never computes the rules.
+
+### Rooms and players
+
+```ts
+type RoomCode = string;       // 4 characters from "ABCDEFGHJKMNPQRSTUVWXYZ23456789" (no 0/O, 1/I/L), e.g. "K7P2"; joining ignores case
+
+interface RoomPlayer {
+  id: string;                 // player id, the same in the match
+  name: string;               // 1 to 16 characters
+  hero?: HeroId;              // once picked
+  team?: string;              // team mode only
+  bot: boolean;               // a bot added by the server
+  connected: boolean;         // false while the phone is disconnected (bots are always true)
+}
+
+interface RoomView {
+  code: RoomCode;
+  mode: 'solo' | 'teams';
+  seats: number;              // 2 to 6, chosen at creation
+  host: string;               // player id: the only one who can start; passes to the next person if the host leaves
+  matchmaking: boolean;       // true for a room made by "find match"
+  startsAt?: number;          // matchmaking only: server time when the match starts with bots in the empty seats
+  players: RoomPlayer[];      // in the order they joined
+  started: boolean;
+}
+
+// A question as a phone receives it: no answer, margin or source.
+type QuestionView = Omit<Question, 'answer' | 'margin' | 'source'>;
+```
+
+### Phone → server
+
+```ts
+type ClientMessage =
+  // Before the match
+  | { type: 'create-room'; name: string; mode: 'solo' | 'teams'; seats: number }
+  | { type: 'join-room'; code: RoomCode; name: string }   // e.g. "join K7P2"
+  | { type: 'find-match'; name: string }                  // matchmaking with strangers
+  | { type: 'pick-hero'; hero: HeroId }
+  | { type: 'pick-team'; team: string }                   // team mode only
+  | { type: 'start-match' }                               // host only; bots fill the empty seats
+  | { type: 'leave-room' }
+  // During the match
+  | { type: 'answer'; questionId: string; value: number } // split and round questions; the server stamps the time
+  | { type: 'pick'; at: string }                          // split: the governorate picked
+  | { type: 'capital'; at: string }                       // secret capital choice
+  | { type: 'orders'; round: number; orders: Order[] }    // planning; may be sent again, the last one counts
+  | { type: 'redirect'; redirect: Redirect }              // Draxen's change of order, during 'reveal'
+  // Coming back
+  | { type: 'reconnect'; code: RoomCode; playerId: string; token: string };
+```
+
+### Server → phone
+
+Every server message also carries `now`, the server time in ms, so the phone can show timers against `phaseEndsAt` and `endsAt` even if its own clock is wrong.
+
+```ts
+type ServerMessage = { now: number } & (
+  // Rooms
+  | { type: 'joined'; code: RoomCode; playerId: string; token: string }   // after create, join, find match or reconnect
+  | { type: 'room'; room: RoomView }                      // the whole room, after every change
+  | { type: 'player-joined'; player: RoomPlayer }         // for a short notice; `room` follows
+  | { type: 'player-left'; playerId: string }             // left the room before the match
+  | { type: 'player-connection'; playerId: string; connected: boolean }   // during the match
+  // The match
+  | { type: 'match-started'; matchId: string; view: PlayerView }
+  | { type: 'question'; question: QuestionView; phase: 'split' | 'round'; endsAt: number }
+  | { type: 'question-result'; questionId: string; answer: number; correct: string[]; ranking: string[] }
+      // answer: the right answer; correct: player ids who answered right; ranking: split only, who picks first
+  | { type: 'view'; view: PlayerView }                    // after every change: picks, capitals, phase changes
+  | { type: 'orders-checked'; round: number; results: (OrderError | null)[] }   // reply to 'orders', one result per order
+  | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number }  // only when a Draxen spell was declared
+  | { type: 'round-result'; result: RoundResultView }
+  | { type: 'round-end'; events: MatchEvent[]; view: PlayerView }   // income and upkeep
+  | { type: 'match-over'; ranking: Standing[]; winner: string; tieBreak: boolean }
+  | { type: 'error'; code: ServerError }
+);
+
+interface Standing {
+  player: string;
+  governorates: number;
+  controlPoints: number;
+}
+
+// Codes, never text: the UI shows each one in Arabic and English.
+type ServerError =
+  | 'bad-message'             // not valid JSON, or an unknown type
+  | 'bad-name'                // empty, or over 16 characters
+  | 'bad-seats'               // seats outside 2 to 6
+  | 'room-not-found'
+  | 'room-full'
+  | 'match-started'           // joining a room whose match already started (use 'reconnect')
+  | 'hero-taken'
+  | 'team-mode-only'
+  | 'not-host'
+  | 'heroes-missing'          // starting before every person has picked a hero
+  | 'not-in-room'
+  | 'wrong-phase'             // e.g. orders outside planning, a pick outside the split
+  | 'not-your-turn'           // a split pick out of turn
+  | 'not-pickable'            // a governorate the player may not pick
+  | 'already-answered'        // the first answer counts
+  | 'bad-token';              // reconnect: unknown room, player or token
+```
+
+### How a match goes over the network
+
+1. **Room.**
+   - **Private room:** one phone sends `create-room`; friends send `join-room` with the code. Each phone gets `joined`, and every phone gets `room` (plus `player-joined`).
+   - **Heroes:** players send `pick-hero`. The host sends `start-match`; the server adds bots to the empty seats (they pick heroes no one took) and sends `match-started`.
+   - **Matchmaking:** `find-match` puts the player in a public room with up to 4 people. The match starts when it is full, or 30 seconds after the first person joined (`startsAt`). Bots fill the rest. These numbers are starting values.
+2. **Split.** For each question the server sends `question`, then `question-result` when it closes. The players in `ranking` pick in turn with `pick`. Every change is sent as `view`. A player who doesn't pick in time gets a governorate picked for them (`autoPick`).
+3. **Capital.** Everyone sends `capital` in secret; then `view` shows all capitals.
+4. **Each round.**
+   - `question` and `question-result`.
+   - **Planning:** players send `orders`, and the server replies `orders-checked` with the engine's checks.
+   - `reveal`, only when a Draxen spell was declared. The Draxen player may send `redirect`.
+   - `round-result`, then `round-end`.
+   - A player who sent no orders keeps every army in place, defending.
+5. **End.** `match-over` after the last round; the tie-break question, if any, comes first as a normal `question`.
+
+### Disconnecting and coming back
+
+- **What the phone keeps:** the phone saves `code`, `playerId` and `token` from `joined`. The `token` is a secret, so other players can't take the seat.
+- **Coming back:** if the connection drops, the phone sends `reconnect` with them. The server answers `joined`, `room`, and then everything needed to continue: the current `view`, plus the open `question` or `reveal` if one is running.
+- **While a player is away:** others see `player-connection` with `connected: false`. The match goes on: the player answers no questions and their armies stay in place, defending. Bots never play for them.
+- **Closing a room:** the server keeps a room for 10 minutes after its last person disconnects, then closes it.
