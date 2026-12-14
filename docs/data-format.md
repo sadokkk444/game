@@ -106,7 +106,15 @@ interface GovernorateState {
 interface Pact {
   a: string;                  // player id (team id in team mode)
   b: string;
-  untilRound: number;
+  untilRound: number;         // the last round the pact covers
+}
+
+// A pact offer made in one round; the other player can accept it in the next round only.
+interface PactOffer {
+  from: string;
+  to: string;
+  round: number;
+  payment?: { attack?: number; defence?: number };   // paid by `from` when the pact is signed
 }
 
 interface SplitState {
@@ -125,6 +133,7 @@ interface MatchState {
   teams?: Team[];             // team mode only
   governorates: Record<string, GovernorateState>;
   pacts: Pact[];
+  pactOffers?: PactOffer[];   // offers made last round, waiting for an answer this round
   split?: SplitState;         // during the split only
   currentQuestionId?: string; // during the split and the round question
   seedSecret: string;         // random, chosen when the match starts; never sent to phones (see "Engine functions")
@@ -185,7 +194,14 @@ interface SeenMove {
   phantom?: true;             // visible moves only: it is a phantom army
 }
 
-type SeenOrder = Exclude<Order, { type: 'move' } | { type: 'phantom' }> | SeenMove;
+// Other players' orders as this player sees them at the reveal:
+// - moves and phantoms as SeenMove;
+// - recruit and build orders only in visible governorates (elsewhere they are left out,
+//   since armies and buildings there are hidden);
+// - bonus orders never (Player.bonusTo is secret).
+type SeenOrder =
+  | Exclude<Order, { type: 'move' } | { type: 'phantom' } | { type: 'bonus' }>
+  | SeenMove;
 
 interface SeenOrders {
   playerId: string;
@@ -216,7 +232,9 @@ type Order =
   | { type: 'move';     path: string[]; units: Units; withHero?: boolean }  // path[0] = start; cavalry-only armies may take 2 steps
   | { type: 'build';    at: string; building: 'fort' | 'depot' | 'watchtower' }
   | { type: 'phantom';  from: string; to: string }
-  | { type: 'spell';    hero: HeroId; target?: string; targets?: string[]; move?: number }  // move: index of one of the player's own 'move' orders (Tivor)
+  | { type: 'spell';    hero: HeroId; target?: string; targets?: string[]; move?: number }
+  // targets: Veyra's 2 enemy governorates. target: Korrik's governorate, or Brakka's (where she stands).
+  // move: Tivor's attack, as its index in the player's order list.
   | { type: 'pact-offer';  to: string; payment?: { attack?: number; defence?: number } }
   | { type: 'pact-accept'; from: string }
   | { type: 'capital';  at: string }                          // first choice, or a new capital after losing one
@@ -234,7 +252,7 @@ interface PlayerOrders {
 interface Redirect {
   playerId: string;
   round: number;
-  move: number;               // index of one of the player's own 'move' orders
+  move: number;               // index, in the player's order list, of one of their own 'move' orders
   path: string[];             // the new path, same start
 }
 ```
@@ -305,8 +323,67 @@ type Rng = () => number;      // seeded, returns 0 <= x < 1
 type GameMap = Record<string, Governorate>;   // data/governorates.json indexed by id
 
 function resolveRound(state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng, map: GameMap): RoundResult;
-function viewFor(state: MatchState, playerId: string): PlayerView;
-function resultViewFor(result: RoundResult, playerId: string): RoundResultView;
+function viewFor(state: MatchState, playerId: string, map: GameMap, myOrders?: PlayerOrders): PlayerView;
+// `before` is the state the orders were given in: visibility at the reveal is the player's view then.
+function resultViewFor(result: RoundResult, before: MatchState, playerId: string, map: GameMap): RoundResultView;
+
+// Planning checks. The engine returns codes, never text: the UI shows each code
+// as a message in Arabic and English.
+type MoveError =
+  | 'unknown-player'
+  | 'unknown-governorate'
+  | 'path-length'            // a move goes 1 or 2 governorates
+  | 'not-neighbour'
+  | 'not-your-governorate'   // the army must start in the player's governorate
+  | 'not-whole-units'
+  | 'no-units'               // no units and no hero
+  | 'not-enough-units'       // more than the ready units there
+  | 'hero-not-there'
+  | 'hero-wounded'
+  | 'hero-already-moving'    // the hero goes with one army only
+  | 'cavalry-only'           // only cavalry move 2 governorates
+  | 'path-not-own'           // a 2-governorate move passes through the player's own governorate
+  | 'cavalry-terrain'        // cavalry move 1 governorate in mountains or desert
+  | 'team-mate'              // moving into a team mate's governorate (not supported yet)
+  | 'protected'              // captured last round
+  | 'over-10-units';         // the player's armies attacking one governorate pass 10 units
+
+// Errors for recruit, build and phantom orders.
+type OrderError =
+  | MoveError
+  | 'not-owned'              // the governorate is not the player's
+  | 'rebel'                  // rebels cannot do this
+  | 'invalid-count'          // a recruit count must be a whole number from 1
+  | 'governorate-full'       // units, recruits and arrivals would pass 10
+  | 'not-enough-attack'
+  | 'not-enough-defence'
+  | 'building-exists'        // one depot and one watchtower per governorate
+  | 'fort-max'               // forts stop at level 2
+  // spells, pacts, gifts and rebel armies
+  | 'not-rebel'              // gifts and rebel armies are for rebels only
+  | 'self'
+  | 'wrong-hero'             // a spell of another hero
+  | 'no-spells-left'         // 2 per match
+  | 'spell-cooldown'         // never two rounds in a row
+  | 'one-spell'              // one spell per round
+  | 'no-spell'               // Draxen's change of order without his spell this round
+  | 'bad-target'
+  | 'traitor'                // no new pact while the Traitor mark shows
+  | 'great-war'              // no new pacts in the last 3 minutes
+  | 'already-in-pact'
+  | 'no-offer'               // nothing to accept from that player
+  | 'not-former'             // a rebel army appears only in a governorate the player used to own
+  | 'rebel-army-max';        // one rebel army per round, up to 5 units
+
+function checkMove(state: MatchState, map: GameMap, playerId: string, order: Order): MoveError | null;
+// All of a player's orders in order, as resolution sees them: one result per order (null when allowed,
+// and for kinds of order not checked yet). Costs add up across orders. An order with an error is ignored
+// at resolution.
+function checkOrders(state: MatchState, map: GameMap, playerId: string, orders: Order[]): (OrderError | null)[];
+// Draxen's change of order, checked during the reveal step.
+function checkRedirect(state: MatchState, map: GameMap, orders: PlayerOrders, redirect: Redirect): OrderError | null;
+// Veyra's spell, during the reveal step: goes in that player's PlayerView.revealed (empty without a valid spell).
+function revealedFor(state: MatchState, orders: PlayerOrders[], playerId: string, map: GameMap): { at: string; orders: SeenOrder[] }[];
 ```
 
 The same state, orders and seed always give the same result. The seed is `${matchId}:${round}:${seedSecret}`. The secret stops players computing the coming round's luck in advance and attacking only when it favours them. On the server it is generated when the match starts and never leaves the server; in the browser prototype a random secret per match is enough.
