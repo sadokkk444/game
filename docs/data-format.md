@@ -64,7 +64,7 @@ type UnitType = 'infantry' | 'archer' | 'cavalry';
 type HeroId = 'veyra' | 'korrik' | 'draxen' | 'brakka' | 'tivor' | 'mirell';
 type Resource = 'attack' | 'defence';
 type Phase = 'lobby' | 'split' | 'capital' | 'question' | 'planning'
-           | 'reveal'         // orders shown; Draxen may change one army's order
+           | 'reveal'         // after planning, when a Draxen or Veyra spell was declared: see `reveal` below
            | 'resolution' | 'round-end' | 'finished';
 
 type Units = Record<UnitType, number>;
@@ -403,13 +403,18 @@ Phones and the server talk over one **WebSocket** per phone. Every message is on
 ### Rooms and players
 
 ```ts
+// Team ids in team mode: 'A' and 'B', plus 'C' only in a 6-seat room (2 vs 2 vs 2).
+// At the start, players who picked no team go to the smallest team in use ('A' or 'B', or 'C'
+// too if someone picked it). Team sizes are a starting rule; see the design's open questions.
+type TeamId = 'A' | 'B' | 'C';
+
 type RoomCode = string;       // 4 characters from "ABCDEFGHJKMNPQRSTUVWXYZ23456789" (no 0/O, 1/I/L), e.g. "K7P2"; joining ignores case
 
 interface RoomPlayer {
   id: string;                 // player id, the same in the match
   name: string;               // 1 to 16 characters
   hero?: HeroId;              // once picked
-  team?: string;              // team mode only
+  team?: TeamId;              // team mode only
   bot: boolean;               // a bot added by the server
   connected: boolean;         // false while the phone is disconnected (bots are always true)
 }
@@ -438,7 +443,7 @@ type ClientMessage =
   | { type: 'join-room'; code: RoomCode; name: string }   // e.g. "join K7P2"
   | { type: 'find-match'; name: string }                  // matchmaking with strangers
   | { type: 'pick-hero'; hero: HeroId }
-  | { type: 'pick-team'; team: string }                   // team mode only
+  | { type: 'pick-team'; team: TeamId }                   // team mode only; 'C' only in a 6-seat room
   | { type: 'start-match' }                               // host only; bots fill the empty seats
   | { type: 'leave-room' }
   // During the match
@@ -470,7 +475,7 @@ type ServerMessage = { now: number } & (
       // answer: the right answer; correct: player ids who answered right; ranking: split only, who picks first
   | { type: 'view'; view: PlayerView }                    // after every change: picks, capitals, phase changes
   | { type: 'orders-checked'; round: number; results: (OrderError | null)[] }   // reply to 'orders', one result per order
-  | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number }  // only when a Draxen spell was declared
+  | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number }  // when a Draxen or Veyra spell was declared; `orders` is empty without a Draxen spell
   | { type: 'round-result'; result: RoundResultView }
   | { type: 'round-end'; events: MatchEvent[]; view: PlayerView }   // income and upkeep
   | { type: 'match-over'; ranking: Standing[]; winner: string; tieBreak: boolean }
@@ -493,6 +498,7 @@ type ServerError =
   | 'match-started'           // joining a room whose match already started (use 'reconnect')
   | 'hero-taken'
   | 'team-mode-only'
+  | 'bad-team'                // not 'A' or 'B' (or 'C' in a 6-seat room)
   | 'not-host'
   | 'heroes-missing'          // starting before every person has picked a hero
   | 'not-in-room'
@@ -515,7 +521,10 @@ type ServerError =
 4. **Each round.**
    - `question` and `question-result`.
    - **Planning:** players send `orders`, and the server replies `orders-checked` with the engine's checks.
-   - `reveal`, only when a Draxen spell was declared. The Draxen player may send `redirect`.
+   - `reveal`, only when a valid Draxen or Veyra spell was declared this round (`TIMING.revealMs`, 10 s):
+     - **Draxen spell declared:** every player gets everyone's orders as they see them (`reveal.orders`), and the Draxen player may send `redirect`.
+     - **Veyra spell declared:** the Veyra player's `view` has `revealed`, the orders of her two chosen enemy governorates.
+     - **Veyra without Draxen:** `reveal.orders` is empty for everyone. Only the Veyra player learns something, through `revealed`.
    - `round-result`, then `round-end`.
    - A player who sent no orders keeps every army in place, defending.
 5. **End.** `match-over` after the last round; the tie-break question, if any, comes first as a normal `question`.
