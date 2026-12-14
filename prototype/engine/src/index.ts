@@ -59,8 +59,11 @@ export {
 } from './friends.ts';
 export type { FriendError } from './friends.ts';
 
-export { BOT, botAnswer, botCapital, botOrders, botPick } from './bot.ts';
-export type { BotAnswer, BotLevel } from './bot.ts';
+export { BOT, BOT_STYLES, STYLE, botAnswer, botCapital, botOrders, botPick } from './bot.ts';
+export type { BotAnswer, BotLevel, BotStyle } from './bot.ts';
 
 export { RUNNER, runMatch } from './runner.ts';
 export type { MatchRun, RunnerSetup } from './runner.ts';
+
+export { HEROES, SIMULATION, buildReport, flagsFor, formatReport, simulate, summarize } from './simulate.ts';
+export type { GroupStats, MatchSummary, SeatSummary, SimulationOptions, SimulationReport } from './simulate.ts';

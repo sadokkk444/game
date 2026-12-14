@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-14 — Sadok (@sadokkk444), stage 3 simulator
+- Done: #56 simulator. `npm run simulate -- --matches 1000` (options: `--seed`, `--players 2-6`, `--styles`, `--out`). Bots now have 3 styles: aggressive, balanced, defensive. 213 tests.
+- 1,000 matches (4 bots): 23.0 min each, no flags. Draxen wins 38% (fair 25%), Tivor 19%; aggressive bots 37%, defensive 7%. Seats are fair (23 to 27%). Report in `docs/simulation-report.md`.
+- Next: friends' playtests (both), then tune: Draxen's +2 per capture and the defensive style are the first suspects.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), Stage 2 polish
 - Done: Sadok's notes from #49 and #52: the war is 20 minutes by default; the English list of names uses an English comma; spell, traitor, pact and rebel-return events have Arabic and English text; headings and bot and default player names follow a language switch; coo-0016 says "in US and UK measures".
 - Ticked my 4 Stage 2 boxes in `roadmap.md`.

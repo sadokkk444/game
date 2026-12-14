@@ -1,10 +1,10 @@
 // A headless match: bots in every seat, from the split to the results, with no UI.
 // Pure and seeded: the same setup and seed always play the same match. In stage 3 it becomes
 // the balancing simulator (1,000 matches).
-import { botAnswer, botCapital, botOrders, botPick, type BotLevel } from './bot.ts';
+import { botAnswer, botCapital, botOrders, botPick, type BotLevel, type BotStyle } from './bot.ts';
 import {
   TIMING, beginRoundQuestion, beginSplitQuestion, createMatch, endRoundQuestion, endSplitQuestion,
-  buildMap, pickGovernorate, questionMs, rankAnswers, startWar,
+  buildMap, isGreatWar, ownedBy, pickGovernorate, questionMs, rankAnswers, startWar,
 } from './match.ts';
 import { createRng, roundSeed, type Rng } from './rng.ts';
 import { endRound, resolveRound, standings, type Standing } from './round.ts';
@@ -24,6 +24,7 @@ export interface RunnerSetup {
   governorates: Governorate[];
   questions: Question[];
   level?: BotLevel;
+  styles?: BotStyle[];      // one per bot; 'balanced' when left out
 }
 
 export interface MatchRun {
@@ -33,7 +34,11 @@ export interface MatchRun {
   rounds: number;
   gameMs: number;           // match time from the first split question to the end of the war
   splitQuestions: number;
+  afterSplit: Record<string, number>;          // governorates each bot held when the war started
+  history: Record<string, number>[];           // governorates each bot held after each round
+  greatWarFromRound: number | null;            // the first round that ended in the Great War
   events: MatchEvent[];
+  eventsByRound: MatchEvent[][];               // index 0 is round 1
   state: MatchState;        // the finished match
 }
 
@@ -88,6 +93,11 @@ export function runMatch(setup: RunnerSetup): MatchRun {
   }
   now += RUNNER.capitalMs;
   const events: MatchEvent[] = [];
+  const eventsByRound: MatchEvent[][] = [];
+  const history: Record<string, number>[] = [];
+  const count = () => Object.fromEntries(ids.map((id) => [id, ownedBy(state, id).length]));
+  const afterSplit = count();
+  let greatWarFromRound: number | null = null;
   let question = deck();
   state = startWar(state, choices, question, now, map);
 
@@ -99,15 +109,17 @@ export function runMatch(setup: RunnerSetup): MatchRun {
     state = endRoundQuestion(state, question, answers, now);
     // Secret planning, then resolution.
     const orders: PlayerOrders[] = ids.map((playerId) => ({
-      playerId, round: state.round, orders: botOrders(state, playerId, map, rng, level),
+      playerId, round: state.round, orders: botOrders(state, playerId, map, rng, level, setup.styles?.[ids.indexOf(playerId)] ?? 'balanced'),
     }));
     now += TIMING.planningMs;
     const result = resolveRound(state, orders, [], createRng(roundSeed(state.matchId, state.round, state.seedSecret)), map);
-    events.push(...result.events);
     now += TIMING.resolutionMs;
+    if (greatWarFromRound === null && isGreatWar(result.newState, now)) greatWarFromRound = state.round;
     const ended = endRound(result.newState, now, map);
-    events.push(...ended.events);
+    eventsByRound.push([...result.events, ...ended.events]);
+    events.push(...result.events, ...ended.events);
     state = ended.state;
+    history.push(count());
     if (state.phase === 'finished') break;
     question = deck();
     state = beginRoundQuestion(state, question, now);
@@ -129,7 +141,7 @@ export function runMatch(setup: RunnerSetup): MatchRun {
 
   return {
     winner, ranking, tieBreak: tied.length > 0, rounds: state.round,
-    gameMs: now - RUNNER.startAt, splitQuestions, events, state,
+    gameMs: now - RUNNER.startAt, splitQuestions, afterSplit, history, greatWarFromRound, events, eventsByRound, state,
   };
 }
 

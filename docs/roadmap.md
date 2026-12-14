@@ -55,7 +55,7 @@ Done when: one person can play a full 15 to 25 minute match against 3 bots in th
 
 Goal: the numbers feel right. Still no art.
 
-- [ ] Sadok: a simulator that runs 1,000 bot matches and reports match length, who wins and why.
+- [x] Sadok: a simulator that runs 1,000 bot matches and reports match length, who wins and why. `npm run simulate` (#56); report in `docs/simulation-report.md`.
 - [ ] Both: 5 test matches with friends (pass the laptop is fine here). Write what was boring, unfair or confusing in `docs/playtests.md`.
 - [ ] Both: change numbers until matches last 15 to 25 minutes and no strategy or hero wins much more than the others.
 - [ ] Every number change is in `design-v0.5.md` and `decisions.md`.
