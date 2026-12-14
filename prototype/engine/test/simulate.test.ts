@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEROES, botOrders, buildReport, createRng, flagsFor, formatReport, runMatch, simulate } from '../src/index.ts';
+import { HEROES, botOrders, buildReport, createRng, flagsFor, formatReport, runMatch, shuffled, simulate } from '../src/index.ts';
 import type { HeroId, MatchSummary, Question, SeatSummary } from '../src/index.ts';
 import cooking from '../../../data/questions/cooking.json';
 import culture from '../../../data/questions/culture.json';
@@ -121,5 +121,43 @@ describe('the report', () => {
   it('reads as Markdown with every table', () => {
     const text = formatReport(buildReport(simulate({ matches: 4, seed: 'f', governorates, questions })));
     for (const part of ['## Flags', '## Match length', '| Hero |', '| Style |', '| Seat |', '## Why']) expect(text).toContain(part);
+  });
+});
+
+describe('the same seed gives the same numbers on every computer', () => {
+  // Golden values. If this test fails after a rule or bot change, regenerate them on purpose.
+  // If it fails on another computer or Node version with no change, something draws random
+  // numbers in an engine-dependent way (for example `sort(() => rng() - 0.5)`): see #63.
+  it('one fixed match', () => {
+    const r = runMatch({
+      seed: 'golden', heroes: ['veyra', 'korrik', 'draxen', 'brakka'], styles: ['aggressive', 'balanced', 'defensive', 'balanced'],
+      governorates, questions,
+    });
+    expect(r.winner).toBe('bot3');
+    expect(r.gameMs).toBe(1_388_982);
+    expect(r.events.filter((e) => e.type === 'captured')).toHaveLength(58);
+    expect(r.ranking.map((s) => [s.player, s.governorates, s.controlPoints])).toEqual([
+      ['bot3', 13, 173], ['bot1', 6, 138], ['bot4', 3, 133], ['bot2', 2, 60],
+    ]);
+  });
+
+  it('20 simulated matches', () => {
+    const r = buildReport(simulate({ matches: 20, seed: 'golden', governorates, questions }));
+    expect(r.byHero.map((g) => [g.key, g.wins])).toEqual([
+      ['korrik', 6], ['draxen', 5], ['tivor', 4], ['mirell', 4], ['veyra', 1], ['brakka', 0],
+    ]);
+  });
+});
+
+describe('shuffled', () => {
+  it('keeps every item, leaves the list alone, and draws length - 1 numbers', () => {
+    let draws = 0;
+    const base = createRng('sh');
+    const rng = () => { draws++; return base(); };
+    const list = ['a', 'b', 'c', 'd', 'e'];
+    const out = shuffled(list, rng);
+    expect([...out].sort()).toEqual(list);
+    expect(list).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(draws).toBe(4);
   });
 });

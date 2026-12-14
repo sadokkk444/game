@@ -5,7 +5,7 @@ import { assaultWinChance, type Army } from './battle.ts';
 import { ECONOMY } from './economy.ts';
 import { isAlly } from './friends.ts';
 import { findPlayer, ownedBy, pickableGovernorates, type GameMap } from './match.ts';
-import type { Rng } from './rng.ts';
+import { shuffled, type Rng } from './rng.ts';
 import { checkOrders, leaderOf } from './round.ts';
 import type { ArmySize, GovernorateView, MatchState, Order, Question, Units } from './types.ts';
 import { emptyUnits, totalUnits } from './units.ts';
@@ -104,7 +104,7 @@ export function botOrders(
 
   // 1. Attacks: from each border governorate, the best target it is likely to win; each target once.
   const targeted = new Set<string>();
-  for (const from of border.sort(() => rng() - 0.5)) {
+  for (const from of shuffled(border, rng)) {
     const here = state.governorates[from]!.units;
     const units = sendable(here, cfg.keepHome);
     if (totalUnits(units) === 0) continue;
@@ -145,7 +145,7 @@ export function botOrders(
   }
 
   // 4. Forts with the defence resource: the capital first, then the most threatened border governorate.
-  const fortAt = [...(me.capital ? [me.capital] : []), ...border.sort((a, b) => enemyNeighbours(b).length - enemyNeighbours(a).length)];
+  const fortAt = [...(me.capital ? [me.capital] : []), ...[...border].sort((a, b) => enemyNeighbours(b).length - enemyNeighbours(a).length)];
   for (const at of fortAt) tryAdd({ type: 'build', at, building: 'fort' });
 
   // 5. The round bonus goes where the style wants it.

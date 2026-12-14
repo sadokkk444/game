@@ -6,7 +6,7 @@ import {
   TIMING, beginRoundQuestion, beginSplitQuestion, createMatch, endRoundQuestion, endSplitQuestion,
   buildMap, isGreatWar, ownedBy, pickGovernorate, questionMs, rankAnswers, startWar,
 } from './match.ts';
-import { createRng, roundSeed, type Rng } from './rng.ts';
+import { createRng, roundSeed, shuffled, type Rng } from './rng.ts';
 import { endRound, resolveRound, standings, type Standing } from './round.ts';
 import type { Answer, Governorate, HeroId, MatchEvent, MatchState, PlayerOrders, Question } from './types.ts';
 
@@ -151,11 +151,7 @@ function questionDeck(questions: Question[], rng: Rng): () => Question {
   let pile: Question[] = [];
   return () => {
     if (pile.length === 0) {
-      pile = [...questions];
-      for (let i = pile.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        [pile[i], pile[j]] = [pile[j]!, pile[i]!];
-      }
+      pile = shuffled(questions, rng);
     }
     return pile.pop()!;
   };
