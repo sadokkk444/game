@@ -1,0 +1,12 @@
+[
+  {"id":"sci-0041","theme":"science","kind":"true-false","text":{"ar":"ينتقل الصوت أسرع من الضوء.","en":"Sound travels faster than light."},"answer":0,"source":"https://en.wikipedia.org/wiki/Speed_of_sound"},
+  {"id":"sci-0042","theme":"science","kind":"true-false","text":{"ar":"الخفافيش من الثدييات.","en":"Bats are mammals."},"answer":1,"source":"https://en.wikipedia.org/wiki/Bat"},
+  {"id":"sci-0043","theme":"science","kind":"true-false","text":{"ar":"للقمر ضوء خاص به.","en":"The Moon has its own light."},"answer":0,"source":"https://en.wikipedia.org/wiki/Moon"},
+  {"id":"sci-0044","theme":"science","kind":"true-false","text":{"ar":"يتكوّن الألماس من الكربون.","en":"Diamonds are made of carbon."},"answer":1,"source":"https://en.wikipedia.org/wiki/Diamond"},
+  {"id":"sci-0045","theme":"science","kind":"true-false","text":{"ar":"العناكب من الحشرات.","en":"Spiders are insects."},"answer":0,"source":"https://en.wikipedia.org/wiki/Spider"},
+  {"id":"sci-0046","theme":"science","kind":"true-false","text":{"ar":"الزهرة هو أسخن كوكب في المجموعة الشمسية.","en":"Venus is the hottest planet in the Solar System."},"answer":1,"source":"https://en.wikipedia.org/wiki/Venus"},
+  {"id":"sci-0047","theme":"science","kind":"true-false","text":{"ar":"للإنسان ثلاث رئات.","en":"Humans have three lungs."},"answer":0,"source":"https://en.wikipedia.org/wiki/Lung"},
+  {"id":"sci-0048","theme":"science","kind":"true-false","text":{"ar":"يتكوّن الماء من الهيدروجين والأكسجين.","en":"Water is made of hydrogen and oxygen."},"answer":1,"source":"https://en.wikipedia.org/wiki/Water"},
+  {"id":"sci-0049","theme":"science","kind":"true-false","text":{"ar":"تطلق النباتات الأكسجين أثناء التمثيل الضوئي.","en":"Plants release oxygen during photosynthesis."},"answer":1,"source":"https://en.wikipedia.org/wiki/Photosynthesis"},
+  {"id":"sci-0050","theme":"science","kind":"true-false","text":{"ar":"الأرض هي أكبر كوكب في المجموعة الشمسية.","en":"The Earth is the largest planet in the Solar System."},"answer":0,"source":"https://en.wikipedia.org/wiki/Earth"}
+]

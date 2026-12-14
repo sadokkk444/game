@@ -1,0 +1,12 @@
+[
+  {"id":"coo-0041","theme":"cooking","kind":"true-false","text":{"ar":"يمكن أن يبقى العسل صالحًا للأكل لمدة طويلة جدًا دون أن يفسد.","en":"Honey can stay edible for a very long time without going bad."},"answer":1,"source":"https://en.wikipedia.org/wiki/Honey"},
+  {"id":"coo-0042","theme":"cooking","kind":"true-false","text":{"ar":"الطماطم فاكهة من الناحية النباتية.","en":"Tomatoes are fruits in botany."},"answer":1,"source":"https://en.wikipedia.org/wiki/Tomato"},
+  {"id":"coo-0043","theme":"cooking","kind":"true-false","text":{"ar":"تُصنع المعكرونة تقليديًا من دقيق الأرز.","en":"Pasta is traditionally made from rice flour."},"answer":0,"source":"https://en.wikipedia.org/wiki/Pasta"},
+  {"id":"coo-0044","theme":"cooking","kind":"true-false","text":{"ar":"الزعفران من أغلى التوابل في العالم.","en":"Saffron is one of the most expensive spices in the world."},"answer":1,"source":"https://en.wikipedia.org/wiki/Saffron"},
+  {"id":"coo-0045","theme":"cooking","kind":"true-false","text":{"ar":"ينمو الفول السوداني على الأشجار.","en":"Peanuts grow on trees."},"answer":0,"source":"https://en.wikipedia.org/wiki/Peanut"},
+  {"id":"coo-0046","theme":"cooking","kind":"true-false","text":{"ar":"تأتي الفانيليا من نبتة من فصيلة الأوركيد.","en":"Vanilla comes from an orchid."},"answer":1,"source":"https://en.wikipedia.org/wiki/Vanilla"},
+  {"id":"coo-0047","theme":"cooking","kind":"true-false","text":{"ar":"تحتوي السوشي دائمًا على السمك النيء.","en":"Sushi always contains raw fish."},"answer":0,"source":"https://en.wikipedia.org/wiki/Sushi"},
+  {"id":"coo-0048","theme":"cooking","kind":"true-false","text":{"ar":"البيض البني أكثر فائدة للصحة من البيض الأبيض.","en":"Brown eggs are healthier than white eggs."},"answer":0,"source":"https://en.wikipedia.org/wiki/Egg_as_food"},
+  {"id":"coo-0049","theme":"cooking","kind":"true-false","text":{"ar":"موطن الكاجو الأصلي هو أمريكا الجنوبية.","en":"Cashew nuts come originally from South America."},"answer":1,"source":"https://en.wikipedia.org/wiki/Cashew"},
+  {"id":"coo-0050","theme":"cooking","kind":"true-false","text":{"ar":"شاي النعناع هو المشروب الوطني لليابان.","en":"Mint tea is the national drink of Japan."},"answer":0,"source":"https://en.wikipedia.org/wiki/Japanese_tea"}
+]
