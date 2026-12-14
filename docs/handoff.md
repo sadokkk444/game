@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), server: matchmaking (#76)
+- `find-match` works: the oldest public room with a free seat, or a new one; it starts by itself at 4 people or 30 s after the first, with bots in the empty seats and heroes for people who picked none. 36 server tests.
+- Builds on #79 (which builds on #77): merge #77, then #79, then this.
+- Next: hosting the server on the internet for the 4-phone test.
+
 ## 2026-12-15 — Sadok (@sadokkk444), server: rooms and the match online (#76)
 - New `server/` package: a Node WebSocket server (`npm run server`, port 8080) that runs the engine. Rooms with a code, heroes, start with bots, the whole match timed by the server, Draxen's reveal step, reconnecting with a token. 26 tests, some over real WebSockets.
 - Builds on the data-format PR #77 (merge it first).
