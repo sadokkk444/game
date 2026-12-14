@@ -32,6 +32,7 @@ export interface Governorate {
   name: { ar: string; en: string };
   region: RegionId;
   terrain: Terrain;
+  value: 1 | 2 | 3;           // wealth from real population: sets attack income and the recruit limit
   neighbours: string[];
 }
 
@@ -40,7 +41,7 @@ export type Theme = 'history' | 'geography' | 'sport' | 'cooking' | 'culture' | 
 export interface Question {
   id: string;
   theme: Theme;
-  kind: 'choice' | 'number';
+  kind: 'choice' | 'number' | 'true-false';
   text: { ar: string; en: string };
   options?: { ar: string[]; en: string[] };
   answer: number;

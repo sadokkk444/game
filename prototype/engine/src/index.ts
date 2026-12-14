@@ -26,7 +26,7 @@ export {
   RuleError,
   START,
   TIMING,
-  autoPick,
+  autoPick, pickableGovernorates, questionMs,
   beginRoundQuestion,
   beginSplitQuestion,
   buildMap,
@@ -48,7 +48,7 @@ export { ARMY, checkMove, checkOrders, checkRedirect, endRound, leaderOf, resolv
 export type { MoveError, OrderError, Standing } from './round.ts';
 
 export {
-  ECONOMY, applyEconomyOrders, buildingCost, checkEconomyOrder, completedRegions, emptyQueue, endRoundEconomy, payUpkeep,
+  ECONOMY, applyEconomyOrders, attackIncome, buildingCost, checkEconomyOrder, completedRegions, emptyQueue, endRoundEconomy, payUpkeep,
 } from './economy.ts';
 export type { Building, EconomyError, Queued } from './economy.ts';
 
@@ -58,3 +58,9 @@ export {
   FRIENDS, canSign, checkFriendOrder, isAlly, isTraitor, noNewPacts, pactBetween, unitsCost,
 } from './friends.ts';
 export type { FriendError } from './friends.ts';
+
+export { BOT, botAnswer, botCapital, botOrders, botPick } from './bot.ts';
+export type { BotAnswer, BotLevel } from './bot.ts';
+
+export { RUNNER, runMatch } from './runner.ts';
+export type { MatchRun, RunnerSetup } from './runner.ts';

@@ -13,6 +13,30 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), issue #45 (questions)
+- Done: 240 choice and number questions (40 per theme): 42 Tunisia-focused questions replaced with general ones (8 world-famous ones kept: Carthage, Hannibal, Punic Wars, Ibn Khaldun, El Jem, Tatooine, the capital, couscous), and 140 new. Right answers 45/45/45/45 over the 4 positions.
+- 60 true or false questions (10 per theme, 30 true / 30 false) are in a second PR, to merge after #42 and the engine part (#41 in #43).
+- Every source page checked on Wikipedia; uncertain facts checked against the article text.
+- Next for Yusf: #46, the landscape prototype.
+
+## 2026-12-14 — Yusf (@Yusf-afk), issue #46 (landscape prototype vs bots)
+- Done: the browser prototype is now one player against Sadok's easy bots (#50), in landscape: map in the middle, money and troops top left, round, war time and the 40 s planning timer top centre, ranking right, hero portrait and spell button bottom left, the order panel on the right.
+- Orders by dragging from your governorate to the target (tap to recruit or build); the move panel shows the win chance. Spells for every hero except Draxen (his needs the reveal step). Battles play on the map: armies march, losses fly up, captured governorates change colour. Governorate values shown on the map. True or false questions have two buttons.
+- Friends can still join on the same phone (pass-the-phone) next to the bots.
+- Built on #50 (and #48): merge #47, #48, #50, then this.
+
+## 2026-12-14 — Sadok (@sadokkk444), stage 2 (bots)
+- Done: #44 easy bots (`botAnswer`, `botPick`, `botCapital`, `botOrders`) and `runMatch`, a headless match with bots in every seat. 200 tests.
+- 100 matches with 4 bots: 23.4 game minutes on average, about 18 rounds and 50 captures, no stuck phase. Wins by hero: Korrik 35, Draxen 33, Brakka 19, Veyra 13 (a first hint for stage 3).
+- For Yusf: for the 3 bot seats, call `botAnswer` for questions, `botPick` in the split, `botCapital`, and `botOrders` in planning. They are pure and seeded.
+- Next: merge #47, #48, then this; stage 3 turns `runMatch` into the 1,000-match simulator.
+
+## 2026-12-14 — Sadok (@sadokkk444), stage 2
+- Done: merged #42 (true or false). #43 engine: true or false (8 s), split picks must touch your land, round +2 with no fastest bonus, attack income 1 + values ÷ 2, recruit limit = value, upkeep 1 per 5, unique heroes. 184 tests.
+- New: `pickGovernorate` takes the map (5th argument); `pickableGovernorates` lists what a player may pick; `questionMs` gives each question's time; `attackIncome`.
+- For Yusf: the UI needs `map` in its `pickGovernorate` call and the `recruit-limit` message (#47) on this branch before merge.
+- Next: #44, the bots and the full-match runner.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), issue #40 (Stage 2 starts)
 - Done: true or false questions in the data format (`kind: 'true-false'`, `answer` 1 or 0, no options) and in `check-questions.mjs`. Roadmap: Stage 1 ticked, current stage set to 2.
 - For Sadok: please approve (data format change). The engine part is issue #41: `'true-false'` checked like `'choice'`, 8 s timer.
