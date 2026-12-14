@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-15 — Yusf (@Yusf-afk), Stage 3 sign-off (#71)
+- We're happy with how the game plays: keeping Dig in + Spoils, no more defence rules for now (said on #66).
+- Ticked the 3 open Stage 3 boxes in `roadmap.md`. Opened #71 for the sign-off.
+- Needs Sadok: merge #70, then this PR. Then we both write "Stage 3 done" on #71.
+- Next: Stage 4 (online play). Yusf starts the 300 new questions; we agree on the room messages in `data-format.md` before the screens.
+
 ## 2026-12-15 — Yusf (@Yusf-afk), UI for the defence rules (#66)
 - Approved and merged #69 (data format). On #70's branch: the `spoils` event text (English + Arabic) and a "Defending" section in the Help panel for Dig in and Spoils. Type check, 235 tests and build pass.
 - Next: Sadok merges #70; then we decide together how to give defence resources more uses.
