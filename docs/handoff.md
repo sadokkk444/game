@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Sadok (@sadokkk444), stage 1
+- Done: merged #19, #20, #21, #22, then #33, #35, #25 (design v0.5) and #31 (governorate values). Conflicts in handoff/decisions fixed by keeping both sides.
+- Decided: the rules engine runs on the server only; the Unity app holds no rules (this PR).
+- Waiting: #23 needs the 14 new error messages in `prototype/ui/src/i18n.ts` (asked on #23), then I merge it.
+- Next: when stage 1 is done, stage 2 engine work (value-based income, recruit limit, upkeep 1 per 5, adjacent split picks, unique heroes, +2 round reward, bots).
+
 ## 2026-12-13 — Sadok (@sadokkk444), issue #6
 - Done: spells, pacts and betrayal, rebels, no new pacts in the Great War (`prototype/engine/src/friends.ts`, plugged into `resolveRound`). 176 tests. Draxen: `checkRedirect`; Veyra: `revealedFor` for `PlayerView.revealed`.
 - 8 rule choices in `docs/decisions.md`; please check them. Data format additions are in #19.

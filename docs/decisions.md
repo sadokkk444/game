@@ -4,6 +4,7 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | The rules engine runs on the server only (TypeScript on Node, in Firebase Cloud Functions or a small Node server). The Unity app sends orders and shows what the server sends (each player's `viewFor`); it holds no game rules. Every match needs the internet, bots included. A C# port is possible after release, once the rules stop changing | One copy of the rules and its tests; secret orders never reach other phones; the design is online-only anyway (rooms, matchmaking, bots); a rule change needs no app update. A JavaScript runtime in Unity is heavy and fragile on iOS |
 | 2026-12-13 | Spells: one per round; not while the hero is wounded or the player is a rebel; Draxen's spell counts even if he changes nothing | "Misses one round" includes the spell; rebels have no hero on the map |
 | 2026-12-13 | Brakka's shield covers the governorate where she stands; attacks aimed at it are cancelled and stay home (a rebel army costs nothing) | "Cannot be captured" with no battle avoids deciding where a winning attacker goes |
 | 2026-12-13 | Tivor's spell destroys the fort level even if his attack fails. Korrik's 3 infantry are ready next round, like recruits, and only as many as fit under 10. Mirell's spell brings back half (rounded down) of each unit type lost that round, at her capital, strongest first, up to 10 | Each spell needed a place and a moment |
