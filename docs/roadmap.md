@@ -44,10 +44,10 @@ Sadok (engine):
 
 Yusf (data and UI):
 - [x] Data format: add true or false questions (own PR, Sadok approves): #40.
-- [ ] 300 general-knowledge questions in Arabic and English (4-choice, number, true or false), each with a source. `check-questions` passes.
-- [ ] Prototype in landscape: drag from your governorate to the target, troop panel, win chance shown.
-- [ ] HUD: money and troops, timer, ranking, hero and spell button.
-- [ ] Battles shown on the map (armies move, numbers, colour change).
+- [x] 300 general-knowledge questions in Arabic and English (4-choice, number, true or false), each with a source. `check-questions` passes. #49, #51
+- [x] Prototype in landscape: drag from your governorate to the target, troop panel, win chance shown. #52
+- [x] HUD: money and troops, timer, ranking, hero and spell button. #52
+- [x] Battles shown on the map (armies move, numbers, colour change). #52
 
 Done when: one person can play a full 15 to 25 minute match against 3 bots in the browser with no crash and no stuck screen, 5 times in a row.
 

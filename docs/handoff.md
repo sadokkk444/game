@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), Stage 2 polish
+- Done: Sadok's notes from #49 and #52: the war is 20 minutes by default; the English list of names uses an English comma; spell, traitor, pact and rebel-return events have Arabic and English text; headings and bot and default player names follow a language switch; coo-0016 says "in US and UK measures".
+- Ticked my 4 Stage 2 boxes in `roadmap.md`.
+- Stage 2 test: 5 matches in a row with the 20-minute war against 3 bots, 15 rounds each, the player giving its own orders: no error, no stuck screen (details on #52).
+- Next: both say "Stage 2 done"; then Stage 3.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), issue #45 (questions)
 - Done: 240 choice and number questions (40 per theme): 42 Tunisia-focused questions replaced with general ones (8 world-famous ones kept: Carthage, Hannibal, Punic Wars, Ibn Khaldun, El Jem, Tatooine, the capital, couscous), and 140 new. Right answers 45/45/45/45 over the 4 positions.
 - 60 true or false questions (10 per theme, 30 true / 30 false) are in a second PR, to merge after #42 and the engine part (#41 in #43).
