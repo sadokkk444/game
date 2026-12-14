@@ -19,6 +19,28 @@ Format:
 - Needs Sadok: the 2 golden-seed tests in `simulate.test.ts` change with the bigger question bank. Please regenerate them on this branch.
 - Next for Yusf: the room screens, once we agree on the phone ↔ server messages in `data-format.md`.
 
+## 2026-12-15 — Sadok (@sadokkk444), server: ready for Render (#76)
+- Hosting chosen: Render, Frankfurt, free plan to start (decision logged). `render.yaml` and `docs/hosting.md` added; the server now answers `GET /health` and stops cleanly on SIGTERM.
+- Builds on #80 (merge order #77, #79, #80, then this).
+- Next: Sadok creates the Render account and the Blueprint after the merges, then posts the `wss://` address on #76 for Yusf.
+
+## 2026-12-15 — Sadok (@sadokkk444), server: matchmaking (#76)
+- `find-match` works: the oldest public room with a free seat, or a new one; it starts by itself at 4 people or 30 s after the first, with bots in the empty seats and heroes for people who picked none. 36 server tests.
+- Builds on #79 (which builds on #77): merge #77, then #79, then this.
+- Next: hosting the server on the internet for the 4-phone test.
+
+## 2026-12-15 — Sadok (@sadokkk444), server: rooms and the match online (#76)
+- New `server/` package: a Node WebSocket server (`npm run server`, port 8080) that runs the engine. Rooms with a code, heroes, start with bots, the whole match timed by the server, Draxen's reveal step, reconnecting with a token. 26 tests, some over real WebSockets.
+- Builds on the data-format PR #77 (merge it first).
+- Next: matchmaking (`find-match` is refused for now), then hosting for the 4-phone test.
+- Question for Yusf: Veyra's spell only shows its orders when there is a reveal step, i.e. when a Draxen spell was declared. Should every Veyra spell open a reveal step too?
+
+## 2026-12-15 — Sadok (@sadokkk444), Stage 4 starts (#76)
+- Merged #70 and #72, and wrote "Stage 3 done" on #71.
+- Server type chosen: a small Node server with WebSockets (`decisions.md`).
+- The phone ↔ server messages are in `data-format.md` ("Online play"), in their own PR for Yusf to approve before he builds the room screens.
+- Next: the server in `server/`: rooms with a code, then the match over the network, then matchmaking with bots, then reconnecting.
+
 ## 2026-12-15 — Yusf (@Yusf-afk), Stage 3 sign-off (#71)
 - We're happy with how the game plays: keeping Dig in + Spoils, no more defence rules for now (said on #66).
 - Ticked the 3 open Stage 3 boxes in `roadmap.md`. Opened #71 for the sign-off.

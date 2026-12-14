@@ -4,15 +4,17 @@
   "type": "module",
   "workspaces": [
     "prototype/engine",
-    "prototype/ui"
+    "prototype/ui",
+    "server"
   ],
   "scripts": {
-    "test": "npm run test --workspace prototype/engine",
+    "test": "npm run test --workspace prototype/engine && npm run test --workspace server",
     "typecheck": "npm run typecheck --workspaces",
     "dev": "npm run dev --workspace prototype/ui",
     "build": "npm run build --workspace prototype/ui",
     "check:data": "node data/check-governorates.mjs",
-    "simulate": "npm run simulate --workspace prototype/engine --"
+    "simulate": "npm run simulate --workspace prototype/engine --",
+    "server": "npm run start --workspace server"
   },
   "engines": {
     "node": ">=20"
