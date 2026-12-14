@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), issue #24
+- Done: `docs/design-v0.5-proposal.md`: question duels in battles, capital walls, governorate value (income and recruiting), growth, morale, alliances, home-ground questions, quick and campaign modes. Heroes and spells unchanged. Nothing in code changes.
+- Next: wait for Sadok's answer; then data format PR (`value` for governorates, `governorate` for questions) and new issues.
+- For Sadok: please read the proposal and answer the open questions at the end. Each part can be accepted or refused on its own. The open PRs (#19 to #23) should still be merged first.
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #8
 - Done: first 100 questions in `data/questions/<theme>.json` (6 themes, 70 choice + 30 number), Arabic and English, each with a Wikipedia source. `node data/check-questions.mjs` checks them against the format.
 - Right answers are spread over the 4 positions (17/19/20/14).
