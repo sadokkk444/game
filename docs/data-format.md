@@ -363,6 +363,7 @@ type OrderError =
   | 'not-enough-defence'
   | 'building-exists'        // one depot and one watchtower per governorate
   | 'fort-max'               // forts stop at level 2
+  | 'recruit-limit'          // at most the governorate's value (1-3) in units recruited per round; Korrik's free infantry don't count
   // spells, pacts, gifts and rebel armies
   | 'not-rebel'              // gifts and rebel armies are for rebels only
   | 'self'

@@ -210,5 +210,6 @@ const ORDER_ERRORS: Record<OrderError, Text> = {
   'no-offer': { ar: 'لا يوجد عرض من هذا اللاعب لقبوله.', en: 'There is no offer from this player to accept.' },
   'not-former': { ar: 'جيش المتمردين يظهر فقط في ولاية كانت لك.', en: 'A rebel army can only appear in a governorate you used to own.' },
   'rebel-army-max': { ar: 'جيش متمرد واحد في كل جولة، 5 وحدات كحد أقصى.', en: 'One rebel army per round, 5 units at most.' },
+  'recruit-limit': { ar: 'لا تجنّد هذه الولاية في كل جولة أكثر من قيمتها (من 1 إلى 3).', en: 'This governorate can recruit only its value in units each round (1 to 3).' },
 };
 export const orderErrorText = (code: OrderError) => ORDER_ERRORS[code]?.[lang] ?? code;
