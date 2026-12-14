@@ -13,6 +13,17 @@ Format:
 
 ---
 
+## 2026-12-14 (night) — Yusf (@Yusf-afk), issues #24, #34
+- Done: `docs/design-v0.5.md`, the full rules from Yusf's answers (#32). It replaces the v0.5 proposal in this PR (#25): duels, walls, morale, growth, alliances and home-ground questions are out; governorate value, adjacent split picks, true or false questions, +2 round reward, landscape, realistic fantasy, real-terrain map are in.
+- `docs/roadmap.md` (#34): 8 stages, the next one starts only when the current one is 100% done. We are in stage 1.
+- For Sadok: merge order #33 → #35 → #25. Please answer the open point on how Unity runs the TypeScript engine.
+
+## 2026-12-14 — Yusf (@Yusf-afk), issue #32
+- Done: Yusf answered every design question (war, questions, phone, graphics, heroes, online). Answers are in `docs/yusf-design-answers.md`; map look examples in `art/map/map-style-examples.html`.
+- Big changes: landscape phone, realistic fantasy art (not anime), real-terrain map, questions only for the map split and round resources (no duels, no walls), general knowledge only.
+- For Sadok: please read the doc and comment on the PR. It affects #25 (v0.5 proposal). #28 and #29 (Tunisia questions) are closed by Yusf's choice.
+- Next: once agreed, update the design doc in one PR.
+
 ## 2026-12-14 (evening) — Yusf (@Yusf-afk), issues #24, #26, #27, #30
 - Reviewed and approved #23 (4 small points in the review: the main one is that a pact can fail silently if the offerer can't pay at signing).
 - #28: data format, optional `governorate` field for questions (needs your approval). #29: 120 home-ground questions, 5 per governorate, built on #28.

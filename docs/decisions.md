@@ -4,6 +4,16 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | v0.5 (`docs/design-v0.5.md`) replaces v0.4 as the design. Question duels, capital walls, morale, value growth, alliances, home-ground questions and campaign mode from the v0.5 proposal are not taken | Yusf's design interview (#32): strategy war first, questions only for the split and round resources |
+| 2026-12-14 | Split: after your first pick, a pick must touch your land; if no free neighbour, any free governorate | Countries grow in one piece (Yusf, #32) |
+| 2026-12-14 | Round question reward +2 (was +3), no bonus for the fastest | Yusf wants questions to give only a small edge (#32) |
+| 2026-12-14 | New question format: true or false, 8 s (starting value); data format change in its own PR in stage 2 | Picked by Yusf (#32) |
+| 2026-12-14 | Questions are general knowledge, not Tunisia-focused. PRs #28 and #29 (governorate questions) closed | Yusf (#32) |
+| 2026-12-14 | Governorate value 1 to 3 from the 2024 census: attack income = 1 + (sum of values ÷ 2), recruit at most the value per governorate per round, upkeep 1 per 5 units (was 1 per 10) | "Rich governorates give more" (Yusf, #32); upkeep rises with income |
+| 2026-12-14 | Two players cannot pick the same hero | Heroes are tracked by name in the engine (found in the #23 review) |
+| 2026-12-14 | Phone in landscape, realistic fantasy art (replaces anime), real-terrain map (replaces the raised board), epic orchestral music | Yusf (#32), map style chosen from 3 examples |
+| 2026-12-14 | Play modes: private rooms, matchmaking, bots; no pass-the-phone mode in the app | Yusf (#32) |
+| 2026-12-14 | Build in stages (`docs/roadmap.md`): the next stage starts only when every box of the current one is ticked and both said "done" | Yusf (#34) |
 | 2026-12-13 | Split: with only one correct answer the winner takes both governorates; if nobody is right, a new question is asked for the same turn | The design names a runner-up but not what happens without one |
 | 2026-12-13 | Timers not given in the design (starting values): 10 s to pick a governorate in the split, 20 s for the capital choice, 10 s reveal step only when a Draxen spell was declared. A missed pick or capital choice takes the player's first free or owned governorate in map order | The phases need an end, and a fixed default keeps them deterministic |
 | 2026-12-13 | Cavalry 2-governorate move: the army is only cavalry (the hero may come), the middle governorate is the player's own, and none of the 3 governorates is mountains or desert | Turns "moves 2 governorates" and the terrain limits into one checkable rule |
