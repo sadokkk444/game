@@ -9,6 +9,7 @@ import type {
 export const TIMING = {
   splitChoiceMs: 10_000,     // split question, multiple choice
   splitNumberMs: 15_000,     // split question, number
+  trueFalseMs: 8_000,        // true or false, in the split and the round
   splitPickMs: 10_000,       // time to pick a governorate on the map
   capitalMs: 20_000,         // secret capital choice
   questionMs: 15_000,        // round question
@@ -28,7 +29,14 @@ export const START = {
   maxPlayers: 6,
 } as const;
 
-export const ROUND_QUESTION = { reward: 3, fastestBonus: 1 } as const;
+export const ROUND_QUESTION = { reward: 2 } as const;
+
+/** How long a question stays open: 8 s for true or false; otherwise 10 s (choice) or 15 s (number) in the split, 15 s in the round. */
+export function questionMs(question: Question, phase: 'split' | 'round'): number {
+  if (question.kind === 'true-false') return TIMING.trueFalseMs;
+  if (phase === 'round') return TIMING.questionMs;
+  return question.kind === 'choice' ? TIMING.splitChoiceMs : TIMING.splitNumberMs;
+}
 
 /** Thrown when an action breaks the rules (picking out of turn, a governorate already taken...). */
 export class RuleError extends Error {}
@@ -79,6 +87,7 @@ export function createMatch(setup: MatchSetup): MatchState {
     throw new RuleError(`a match needs ${START.minPlayers} to ${START.maxPlayers} players, not ${count}`);
   }
   if (new Set(setup.players.map((p) => p.id)).size !== count) throw new RuleError('player ids must be unique');
+  if (new Set(setup.players.map((p) => p.hero)).size !== count) throw new RuleError('two players cannot pick the same hero');
 
   const players: Player[] = setup.players.map((p) => ({
     id: p.id,
@@ -134,18 +143,18 @@ function firstAnswers(question: Question, answers: Answer[]): Answer[] {
 
 /** Whether an answer counts as correct in the round question. */
 export function isCorrect(question: Question, value: number): boolean {
-  if (question.kind === 'choice') return value === question.answer;
+  if (question.kind !== 'number') return value === question.answer;
   return Math.abs(value - question.answer) <= (question.margin ?? 0);
 }
 
 /**
  * Ranking for a split question:
- * - multiple choice: correct answers only, fastest first;
+ * - multiple choice and true or false: correct answers only, fastest first;
  * - number: everyone, closest first, then fastest.
  */
 export function rankAnswers(question: Question, answers: Answer[]): string[] {
   const list = firstAnswers(question, answers);
-  if (question.kind === 'choice') {
+  if (question.kind !== 'number') {
     return list.filter((a) => a.value === question.answer).map((a) => a.playerId);
   }
   return list
@@ -160,7 +169,7 @@ export function beginSplitQuestion(state: MatchState, question: Question, now: n
   if (state.split.pickOrder.length > 0) throw new RuleError('governorates are still being picked');
   const next = clone(state);
   next.currentQuestionId = question.id;
-  next.phaseEndsAt = now + (question.kind === 'choice' ? TIMING.splitChoiceMs : TIMING.splitNumberMs);
+  next.phaseEndsAt = now + questionMs(question, 'split');
   return next;
 }
 
@@ -187,12 +196,29 @@ export function endSplitQuestion(state: MatchState, question: Question, answers:
   return next;
 }
 
-export function pickGovernorate(state: MatchState, playerId: string, governorateId: string, now: number): MatchState {
+/**
+ * The free governorates a player may pick in the split: any free one for their first pick;
+ * after that, free ones that touch their land, or any free one if none does.
+ */
+export function pickableGovernorates(state: MatchState, playerId: string, map: GameMap): string[] {
+  const free = Object.keys(state.governorates).filter((id) => state.governorates[id]!.owner === null);
+  const owned = new Set(ownedBy(state, playerId));
+  if (owned.size === 0) return free;
+  const touching = free.filter((id) => map[id]?.neighbours.some((n) => owned.has(n)));
+  return touching.length > 0 ? touching : free;
+}
+
+export function pickGovernorate(
+  state: MatchState, playerId: string, governorateId: string, now: number, map: GameMap,
+): MatchState {
   if (state.phase !== 'split' || !state.split) throw new RuleError('not in the split');
   if (state.split.pickOrder[0] !== playerId) throw new RuleError(`it is not ${playerId}'s turn to pick`);
   const gov = state.governorates[governorateId];
   if (!gov) throw new RuleError(`unknown governorate ${governorateId}`);
   if (gov.owner !== null) throw new RuleError(`${governorateId} is already taken`);
+  if (!pickableGovernorates(state, playerId, map).includes(governorateId)) {
+    throw new RuleError(`${governorateId} does not touch ${playerId}'s land`);
+  }
 
   const next = clone(state);
   const split = next.split!;
@@ -215,18 +241,13 @@ export function pickGovernorate(state: MatchState, playerId: string, governorate
   return next;
 }
 
-/**
- * When the pick time runs out: the first free governorate (in map order) that borders one the
- * player already owns, so their land stays together; if there is none, the first free one.
- */
+/** When the pick time runs out: the first governorate (in map order) the player may pick. */
 export function autoPick(state: MatchState, now: number, map: GameMap): MatchState {
   const playerId = state.split?.pickOrder[0];
   if (!playerId) throw new RuleError('nobody is picking');
-  const free = Object.keys(state.governorates).filter((id) => state.governorates[id]!.owner === null);
-  if (free.length === 0) throw new RuleError('no free governorate');
-  const owned = new Set(ownedBy(state, playerId));
-  const next = free.find((id) => map[id]?.neighbours.some((n) => owned.has(n))) ?? free[0]!;
-  return pickGovernorate(state, playerId, next, now);
+  const next = pickableGovernorates(state, playerId, map)[0];
+  if (next === undefined) throw new RuleError('no free governorate');
+  return pickGovernorate(state, playerId, next, now, map);
 }
 
 /** A missed capital choice: the governorate with the most neighbours of the same owner; map order on a tie. */
@@ -295,7 +316,7 @@ export function beginRoundQuestion(state: MatchState, question: Question, now: n
   next.round += 1;
   next.phase = 'question';
   next.currentQuestionId = question.id;
-  next.phaseEndsAt = now + TIMING.questionMs;
+  next.phaseEndsAt = now + questionMs(question, 'round');
   return next;
 }
 
@@ -305,17 +326,17 @@ export function correctPlayers(question: Question, answers: Answer[]): string[] 
 }
 
 /**
- * End of the round question: each correct answer gives +3 to the player's chosen resource,
- * the fastest correct answer +1 more. Rebels answer too. Then planning starts (40 s).
+ * End of the round question: each correct answer gives +2 to the player's chosen resource,
+ * with no bonus for the fastest. Rebels answer too. Then planning starts (40 s).
  */
 export function endRoundQuestion(state: MatchState, question: Question, answers: Answer[], now: number): MatchState {
   if (state.phase !== 'question') throw new RuleError('no round question in progress');
   const next = clone(state);
   const correct = correctPlayers(question, answers).filter((id) => next.players.some((p) => p.id === id));
-  correct.forEach((id, index) => {
+  for (const id of correct) {
     const player = findPlayer(next, id);
-    player[player.bonusTo] += ROUND_QUESTION.reward + (index === 0 ? ROUND_QUESTION.fastestBonus : 0);
-  });
+    player[player.bonusTo] += ROUND_QUESTION.reward;
+  }
   delete next.currentQuestionId;
   next.phase = 'planning';
   next.phaseEndsAt = now + TIMING.planningMs;

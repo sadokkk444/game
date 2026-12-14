@@ -26,7 +26,7 @@ export {
   RuleError,
   START,
   TIMING,
-  autoPick,
+  autoPick, pickableGovernorates, questionMs,
   beginRoundQuestion,
   beginSplitQuestion,
   buildMap,
@@ -48,7 +48,7 @@ export { ARMY, checkMove, checkOrders, checkRedirect, endRound, leaderOf, resolv
 export type { MoveError, OrderError, Standing } from './round.ts';
 
 export {
-  ECONOMY, applyEconomyOrders, buildingCost, checkEconomyOrder, completedRegions, emptyQueue, endRoundEconomy, payUpkeep,
+  ECONOMY, applyEconomyOrders, attackIncome, buildingCost, checkEconomyOrder, completedRegions, emptyQueue, endRoundEconomy, payUpkeep,
 } from './economy.ts';
 export type { Building, EconomyError, Queued } from './economy.ts';
 

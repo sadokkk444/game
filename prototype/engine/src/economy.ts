@@ -7,10 +7,11 @@ import { UNIT_TYPES, totalUnits } from './units.ts';
 
 /** Starting values from the design. Change them here, in the design and in docs/decisions.md together. */
 export const ECONOMY = {
-  income: { attack: 2, defence: 2 },
+  // Attack income: base + (sum of the values of the player's governorates ÷ valueDivisor, rounded down).
+  income: { attackBase: 1, valueDivisor: 2, defence: 2 },
   unitCost: { infantry: 1, archer: 2, cavalry: 3 } as Readonly<Units>,
   phantomCost: 2,
-  upkeepPerUnits: 10,                   // 1 attack per 10 units, each round
+  upkeepPerUnits: 5,                    // 1 attack per 5 units, each round
   buildingCost: { fort: 4, depot: 4, watchtower: 3 },
   fortMax: 2,
   depotBonus: 1,
@@ -25,7 +26,8 @@ export type Building = 'fort' | 'depot' | 'watchtower';
 
 export type EconomyError =
   | 'not-owned' | 'rebel' | 'invalid-count' | 'governorate-full' | 'not-enough-attack'
-  | 'not-enough-defence' | 'building-exists' | 'fort-max' | 'unknown-governorate' | 'not-neighbour';
+  | 'not-enough-defence' | 'building-exists' | 'fort-max' | 'unknown-governorate' | 'not-neighbour'
+  | 'recruit-limit';
 
 /** Building in the governorate where Tivor stands costs 1 less. */
 export function buildingCost(player: Player, at: string, building: Building): number {
@@ -40,10 +42,11 @@ export interface Queued {
   recruits: Record<string, number>;          // governorate -> units queued
   forts: Record<string, number>;             // governorate -> fort levels queued
   buildings: Set<string>;                    // `${governorate}:${building}` queued
+  recruited: Record<string, number>;         // governorate -> units recruited this round (Korrik's not counted)
 }
 
 export function emptyQueue(): Queued {
-  return { attack: 0, defence: 0, recruits: {}, forts: {}, buildings: new Set() };
+  return { attack: 0, defence: 0, recruits: {}, forts: {}, buildings: new Set(), recruited: {} };
 }
 
 type EconomyOrder = Extract<Order, { type: 'recruit' } | { type: 'build' } | { type: 'phantom' }>;
@@ -69,10 +72,15 @@ export function checkEconomyOrder(
     if (!Number.isInteger(order.count) || order.count < 1) return 'invalid-count';
     const already = totalUnits(gov.units) + totalUnits(gov.recruiting) + (queued.recruits[order.at] ?? 0);
     if (already + order.count > ECONOMY.maxUnitsPerGovernorate) return 'governorate-full';
+    // At most the governorate's value in units per round. During planning nothing is recruiting yet;
+    // at resolution, `recruiting` holds this round's earlier recruits there.
+    const recruitedHere = totalUnits(gov.recruiting) + (queued.recruited[order.at] ?? 0);
+    if (recruitedHere + order.count > (map[order.at]?.value ?? 0)) return 'recruit-limit';
     const cost = ECONOMY.unitCost[order.unit] * order.count;
     if (queued.attack + cost > player.attack) return 'not-enough-attack';
     queued.attack += cost;
     queued.recruits[order.at] = (queued.recruits[order.at] ?? 0) + order.count;
+    queued.recruited[order.at] = (queued.recruited[order.at] ?? 0) + order.count;
     return null;
   }
 
@@ -188,9 +196,15 @@ export function payUpkeep(state: MatchState, playerId: string): Record<string, U
   return removed;
 }
 
+/** Attack income each round: 1 + (sum of the values of the player's governorates ÷ 2, rounded down). */
+export function attackIncome(state: MatchState, map: GameMap, playerId: string): number {
+  const values = ownedBy(state, playerId).reduce((sum, id) => sum + (map[id]?.value ?? 0), 0);
+  return ECONOMY.income.attackBase + Math.floor(values / ECONOMY.income.valueDivisor);
+}
+
 /**
  * Gains at the end of the round, for every player (rebels too, for income):
- * income +2/+2 (doubled in the Great War), +1 per depot, region bonuses (+3 for a 4-governorate
+ * attack income from governorate values and +2 defence (both doubled in the Great War), +1 per depot, region bonuses (+3 for a 4-governorate
  * region, +2 for a 3-governorate region) and Mirell's +1, all "of the player's choice" going to
  * `bonusTo`; then recruits become ready and upkeep is paid.
  */
@@ -200,7 +214,7 @@ export function endRoundEconomy(state: MatchState, map: GameMap, now: number): M
   const regions = completedRegions(state, map);
 
   for (const player of state.players) {
-    player.attack += ECONOMY.income.attack * factor;
+    player.attack += attackIncome(state, map, player.id) * factor;
     player.defence += ECONOMY.income.defence * factor;
     let bonus = 0;
     for (const id of ownedBy(state, player.id)) if (state.governorates[id]!.depot) bonus += ECONOMY.depotBonus;
