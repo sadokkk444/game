@@ -18,6 +18,7 @@ export const BATTLE = {
   brakkaDefence: 0.3,
   traitorPenalty: -0.1,
   leaderBonus: 0.1,         // attacking a governorate owned by the leader
+  digIn: 0.08,              // defenders whose army stayed home last round (#66)
   luckMin: 0.9,
   luckMax: 1.1,
 } as const;
@@ -40,6 +41,7 @@ export interface Stance {
   terrain?: Terrain;        // the attacked governorate's terrain (assault only)
   fort?: number;            // the defender's fort level after Veyra's passive (assault only)
   attacksLeader?: boolean;  // the army is attacking a governorate owned by the leader
+  dugIn?: boolean;          // defender only: dug in (no units left and no attack from there last round)
 }
 
 /** The hero alone counts as one infantry. */
@@ -79,6 +81,7 @@ export function armyStrength(army: Army, enemy: Army, stance: Stance): number {
     multiplier += BATTLE.fortBonus[fort] ?? 0;
     if (stance.terrain === 'mountains') multiplier += BATTLE.mountainsDefence;
     if (army.hero === 'brakka') multiplier += BATTLE.brakkaDefence;
+    if (stance.dugIn) multiplier += BATTLE.digIn;
   } else {
     if (stance.role === 'attacker' && stance.terrain === 'desert') multiplier += BATTLE.desertAttack;
     if (army.hero === 'korrik') multiplier += BATTLE.korrikAttack;
@@ -172,6 +175,7 @@ export interface AssaultInput {
   // two armies of the same player attacking the same governorate into one army first (max 10 units).
   attackers: Army[];
   leader?: string | null;   // the player with the most governorates at the start of the round
+  dugIn?: boolean;          // the defenders are dug in (GovernorateState.dugInRound is this round)
 }
 
 export interface AssaultResult {
@@ -219,7 +223,7 @@ export function resolveAssault(input: AssaultInput, rng: Rng): AssaultResult {
   const attacksLeader = input.leader != null && input.defender.player === input.leader;
   const fort = attacker.hero === 'veyra' ? Math.max(0, input.fort - 1) : input.fort;
   const attackStance: Stance = { role: 'attacker', terrain: input.terrain, attacksLeader };
-  const defenceStance: Stance = { role: 'defender', terrain: input.terrain, fort };
+  const defenceStance: Stance = { role: 'defender', terrain: input.terrain, fort, dugIn: input.dugIn === true };
 
   // An empty governorate falls to any attack.
   if (isEmpty(input.defender) && attacker.player !== null) {
@@ -318,6 +322,6 @@ export function assaultWinChance(attacker: Army, input: Omit<AssaultInput, 'atta
   const attacksLeader = input.leader != null && input.defender.player === input.leader;
   const fort = attacker.hero === 'veyra' ? Math.max(0, input.fort - 1) : input.fort;
   const a = armyStrength(attacker, input.defender, { role: 'attacker', terrain: input.terrain, attacksLeader });
-  const d = armyStrength(input.defender, attacker, { role: 'defender', terrain: input.terrain, fort });
+  const d = armyStrength(input.defender, attacker, { role: 'defender', terrain: input.terrain, fort, dugIn: input.dugIn === true });
   return winChance(a, d);
 }

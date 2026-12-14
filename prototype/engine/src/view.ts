@@ -51,6 +51,7 @@ export function viewFor(state: MatchState, playerId: string, map: GameMap, myOrd
       view.fort = gov.fort;
       view.depot = gov.depot;
       view.watchtower = gov.watchtower;
+      if (gov.dugInRound !== undefined) view.dugInRound = gov.dugInRound;
       if (sameSide(state, playerId, gov.owner)) view.recruiting = { ...gov.recruiting };
     } else if (totalUnits(gov.units) > 0) {
       view.size = armySize(totalUnits(gov.units));

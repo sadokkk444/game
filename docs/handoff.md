@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), defence rules (#66)
+- Merged #68, closed #62. Added Dig in (+8%) and Spoils of defence to the engine, with tests (235 pass). Data-format change in its own PR, merge it first.
+- Simulator, seeds s1 and s2: defensive 9–12% → 11–14%. A braver defensive bot barely helps; putting its bonus into attack instead brings it to 20–28%. Defence resources pile up unspent (about 33 at the end).
+- Needs Yusf: the UI's event list must handle the new `spoils` event (English + Arabic), or `npm run typecheck` fails. Then the Help panel text.
+- Next: decide together how to give defence more uses.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), second playtest (#67)
 - Done: second playtest with friends on test D. Rounds feel different, orders and the map are clear, battles are fast enough, everyone wants to play again. Notes in `docs/playtests.md`.
 - Opened #66 for Sadok: Dig in (+8% defence) and Spoils of defence (defender gets half the cost of the attacker's lost units), to test in the simulator.

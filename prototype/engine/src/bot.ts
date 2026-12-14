@@ -117,6 +117,7 @@ export function botOrders(
       if (!seen) continue;
       const chance = assaultWinChance(attacker, {
         at: to, terrain: map[to]!.terrain, fort: guessFort(state, seen, to), defender: guessArmy(seen), leader,
+        dugIn: seen.dugInRound === state.round,             // known only where the bot can see
       });
       const worth = chance + (map[to]!.value ?? 0) * 0.02;
       if (chance >= cfg.attackFrom && (!best || worth > best.chance)) best = { to, chance: worth };
