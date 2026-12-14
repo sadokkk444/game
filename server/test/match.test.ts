@@ -30,12 +30,13 @@ const lastView = (p: Phone): PlayerView => {
 };
 
 /** Makes a phone play like a person: right answers, its picks, a capital, one recruit a round. */
-function playWell(p: Phone): void {
+function playWell(p: Phone, answerIf: (n: number) => boolean = () => true): void {
   const me = p.last('joined')!.playerId;
   const original = p.send.bind(p);
+  let asked = 0;
   p.send = (m) => {
     original(m);
-    if (m.type === 'question') {
+    if (m.type === 'question' && answerIf(asked++)) {
       p.say({ type: 'answer', questionId: m.question.id, value: answerOf.get(m.question.id)! });
     }
     if (m.type === 'view' && m.view.state.phase === 'split' && m.view.state.split?.pickOrder[0] === me) {
@@ -148,7 +149,7 @@ describe('actions out of turn', () => {
 });
 
 describe('the reveal step (Draxen)', () => {
-  it('comes when a Draxen spell was declared; his change of order is checked', () => {
+  it('comes when a Draxen spell was declared: everyone\'s orders are shown, his change of order is checked', () => {
     const { phones, clock } = started(['draxen'], 2);
     const [p] = phones as [Phone];
     playWell(p);                                   // so p1 wins land in the split; its orders are replaced below
@@ -176,6 +177,39 @@ describe('the reveal step (Draxen)', () => {
     expect(p.last('round-result')).toBeUndefined();
     clock.advance(TIMING.revealMs);
     expect(p.last('round-result')!.result.round).toBe(v.state.round);
+  });
+});
+
+describe('the reveal step (Veyra)', () => {
+  it('a Veyra spell alone opens it: only her player sees her two governorates, nobody gets everyone\'s orders', () => {
+    const { phones, clock } = started(['veyra', 'korrik'], 2);
+    const [a, b] = phones as [Phone, Phone];
+    playWell(a, (n) => n % 2 === 0);              // a answers every other question, so b wins some splits too
+    playWell(b);                                   // b's orders are a recruit, no spell
+    clock.runUntil(() => a.last('view')?.view.state.phase === 'planning' && b.last('orders-checked') !== undefined);
+    const v = lastView(a);
+    a.inbox.length = 0;
+    const enemy = Object.keys(v.state.governorates).filter((id) => v.state.governorates[id]!.owner === 'p2');
+    a.say({ type: 'orders', round: v.state.round, orders: [{ type: 'spell', hero: 'veyra', targets: [enemy[0]!, enemy[1]!] }] });
+    expect(a.last('orders-checked')!.results).toEqual([null]);
+    clock.runUntil(() => a.last('reveal') !== undefined);
+    expect(a.last('reveal')!.orders).toEqual([]);
+    expect(b.last('reveal')!.orders).toEqual([]);
+    const seen = a.last('view')!.view;
+    expect(seen.state.phase).toBe('reveal');
+    expect(seen.revealed?.map((r) => r.at).sort()).toEqual([enemy[0], enemy[1]].sort());
+    expect(b.last('view')!.view.revealed).toBeUndefined();
+    a.say({ type: 'redirect', redirect: { playerId: 'p1', round: v.state.round, move: 0, path: [enemy[0]!, enemy[1]!] } });
+    expect(a.errors()).toEqual(['bad-redirect']);
+    clock.advance(TIMING.revealMs);
+    expect(a.last('round-result')!.result.round).toBe(v.state.round);
+  });
+
+  it('a round with no Draxen or Veyra spell has no reveal step', () => {
+    const { phones, clock } = started(['veyra', 'korrik'], 2);
+    const [a] = phones as [Phone];
+    clock.runUntil(() => a.last('round-result') !== undefined);
+    expect(a.all('reveal')).toHaveLength(0);
   });
 });
 

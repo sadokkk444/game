@@ -14,7 +14,7 @@ export const TIMING = {
   capitalMs: 20_000,         // secret capital choice
   questionMs: 15_000,        // round question
   planningMs: 40_000,
-  revealMs: 10_000,          // only when a Draxen spell was declared
+  revealMs: 10_000,          // only when a Draxen or Veyra spell was declared
   resolutionMs: 20_000,
   warMs: 20 * 60_000,
   greatWarMs: 3 * 60_000,    // the last 3 minutes

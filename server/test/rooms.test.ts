@@ -134,6 +134,35 @@ describe('heroes, leaving and starting', () => {
     expect(host.last('question')!.phase).toBe('split');
   });
 
+  it('team ids are A and B, and C only in a 6-seat room', () => {
+    const s = setup();
+    const four = s.phone();
+    four.say({ type: 'create-room', name: 'Sadok', mode: 'teams', seats: 4 });
+    four.say({ type: 'pick-team', team: 'Z' });
+    four.say({ type: 'pick-team', team: 'a' });
+    four.say({ type: 'pick-team', team: 'C' });
+    four.say({ type: 'pick-team', team: 'B' });
+    expect(four.errors()).toEqual(['bad-team', 'bad-team', 'bad-team']);
+    expect(four.last('room')!.room.players[0]!.team).toBe('B');
+    const six = s.phone();
+    six.say({ type: 'create-room', name: 'Yusf', mode: 'teams', seats: 6 });
+    six.say({ type: 'pick-team', team: 'C' });
+    expect(six.errors()).toEqual([]);
+  });
+
+  it('6 seats: 3 vs 3 by default, 2 vs 2 vs 2 once someone picks C', () => {
+    for (const [pick, sizes] of [['A', [3, 3, 0]], ['C', [2, 2, 2]]] as const) {
+      const s = setup();
+      const host = s.phone();
+      host.say({ type: 'create-room', name: 'Sadok', mode: 'teams', seats: 6 });
+      host.say({ type: 'pick-team', team: pick });
+      host.say({ type: 'pick-hero', hero: 'veyra' });
+      host.say({ type: 'start-match' });
+      const teams = host.last('room')!.room.players.map((p) => p.team);
+      expect((['A', 'B', 'C'] as const).map((t) => teams.filter((x) => x === t).length)).toEqual(sizes);
+    }
+  });
+
   it('team mode: players without a team go to the smaller of A and B', () => {
     const s = setup();
     const host = s.phone();
