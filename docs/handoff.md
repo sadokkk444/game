@@ -13,6 +13,10 @@ Format:
 
 ---
 
+## 2026-12-15 — Yusf (@Yusf-afk), UI for the defence rules (#66)
+- Approved and merged #69 (data format). On #70's branch: the `spoils` event text (English + Arabic) and a "Defending" section in the Help panel for Dig in and Spoils. Type check, 235 tests and build pass.
+- Next: Sadok merges #70; then we decide together how to give defence resources more uses.
+
 ## 2026-12-15 — Sadok (@sadokkk444), defence rules (#66)
 - Merged #68, closed #62. Added Dig in (+8%) and Spoils of defence to the engine, with tests (235 pass). Data-format change in its own PR, merge it first.
 - Simulator, seeds s1 and s2: defensive 9–12% → 11–14%. A braver defensive bot barely helps; putting its bonus into attack instead brings it to 20–28%. Defence resources pile up unspent (about 33 at the end).
