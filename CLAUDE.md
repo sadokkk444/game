@@ -4,9 +4,9 @@ Instructions for every Claude session working in this repository. Two people bui
 
 ## The project
 
-A mobile strategy and quiz game for 2 to 6 friends on a 3D map of Tunisia's 24 governorates. Players win governorates with questions, then command armies and heroes with secret, simultaneous orders. Languages: Arabic and English.
+A mobile strategy and quiz game for 2 to 6 friends on a 3D map of Tunisia's 24 governorates, played with the phone in landscape. Players win governorates with questions, then command armies and heroes with secret, simultaneous orders. Languages: Arabic and English.
 
-- Full design: `docs/design-v0.4.md` (source of truth for the rules).
+- Full design: `docs/design-v0.5.md` (source of truth for the rules; `docs/design-v0.4.md` is the previous version).
 - Shared data format: `docs/data-format.md`.
 - Decisions log: `docs/decisions.md`.
 - Session notes between the two teams: `docs/handoff.md`.
@@ -33,10 +33,10 @@ Do not change files in the other person's area. If you need something there, ope
 
 - Never commit to `main` directly. One branch per issue: `feature/<issue-number>-<short-name>`, for example `feature/4-battle-formula`.
 - Open a pull request that says `Closes #<issue-number>`, explains what changed and why, and lists anything the other side must know.
-- The other person reviews and merges. Review each other's PRs against `docs/design-v0.4.md` and `docs/data-format.md`.
+- The other person reviews and merges. Review each other's PRs against `docs/design-v0.5.md` and `docs/data-format.md`.
 - Every rule in the engine gets an automated test.
 - Every player-facing text exists in both Arabic and English. Arabic is shown right to left.
-- Numbers in the design (costs, percentages, timings) are starting values. When one changes, update `docs/design-v0.4.md` and add a line to `docs/decisions.md` in the same PR.
+- Numbers in the design (costs, percentages, timings) are starting values. When one changes, update `docs/design-v0.5.md` and add a line to `docs/decisions.md` in the same PR.
 
 ## Changing the shared data format
 

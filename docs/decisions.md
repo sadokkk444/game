@@ -4,6 +4,16 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | v0.5 (`docs/design-v0.5.md`) replaces v0.4 as the design. Question duels, capital walls, morale, value growth, alliances, home-ground questions and campaign mode from the v0.5 proposal are not taken | Yusf's design interview (#32): strategy war first, questions only for the split and round resources |
+| 2026-12-14 | Split: after your first pick, a pick must touch your land; if no free neighbour, any free governorate | Countries grow in one piece (Yusf, #32) |
+| 2026-12-14 | Round question reward +2 (was +3), no bonus for the fastest | Yusf wants questions to give only a small edge (#32) |
+| 2026-12-14 | New question format: true or false, 8 s (starting value); data format change in its own PR in stage 2 | Picked by Yusf (#32) |
+| 2026-12-14 | Questions are general knowledge, not Tunisia-focused. PRs #28 and #29 (governorate questions) closed | Yusf (#32) |
+| 2026-12-14 | Governorate value 1 to 3 from the 2024 census: attack income = 1 + (sum of values ÷ 2), recruit at most the value per governorate per round, upkeep 1 per 5 units (was 1 per 10) | "Rich governorates give more" (Yusf, #32); upkeep rises with income |
+| 2026-12-14 | Two players cannot pick the same hero | Heroes are tracked by name in the engine (found in the #23 review) |
+| 2026-12-14 | Phone in landscape, realistic fantasy art (replaces anime), real-terrain map (replaces the raised board), epic orchestral music | Yusf (#32), map style chosen from 3 examples |
+| 2026-12-14 | Play modes: private rooms, matchmaking, bots; no pass-the-phone mode in the app | Yusf (#32) |
+| 2026-12-14 | Build in stages (`docs/roadmap.md`): the next stage starts only when every box of the current one is ticked and both said "done" | Yusf (#34) |
 | 2026-12-13 | Prototype map: governorate outlines from the OpenStreetMap boundaries, simplified once per shared border line (`data/build-map-shapes.mjs` → `data/map-shapes.json`), with an inset that zooms on Greater Tunis | Real shapes, neighbours share exactly the same line, and the four small Greater Tunis governorates can be tapped; ODbL attribution shown on the map |
 | 2026-12-13 | Pass-the-phone answers: each player's answer time is measured from when they see the question, so players answering one after another are compared fairly | On one phone the players cannot see the question at the same moment |
 | 2026-12-13 | Win chance before an attack is estimated from what the attacker can see: a hidden army counts as the middle of its size band (small 2, medium 5, large 8.5 infantry), and a fort counts where the attacker sees it; a hidden capital counts its free level-1 fort | An exact chance would reveal the defending army through the fog of war |

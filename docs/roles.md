@@ -33,7 +33,7 @@ The two parts meet in one place: [`docs/data-format.md`](data-format.md). Sadok'
 | Area | How |
 | --- | --- |
 | Data format | Both agree on [`docs/data-format.md`](data-format.md); any change needs both to approve |
-| Design and decisions | Both keep [`docs/design-v0.4.md`](design-v0.4.md) and [`docs/decisions.md`](decisions.md) up to date |
+| Design and decisions | Both keep [`docs/design-v0.5.md`](design-v0.5.md) and [`docs/decisions.md`](decisions.md) up to date |
 | Test matches | Both organise matches with friends and collect what felt wrong |
 | Release | Both: final balancing, then the Android and iOS versions |
 
@@ -42,7 +42,7 @@ The two parts meet in one place: [`docs/data-format.md`](data-format.md). Sadok'
 Every pull request is reviewed by the other person before it is merged.
 
 - **Sadok reviews Yusf's work**: data matches the format, the UI shows the engine's state correctly, and he is the second reader for question translations.
-- **Yusf reviews Sadok's work**: the engine follows the design, and the numbers match `docs/design-v0.4.md`.
+- **Yusf reviews Sadok's work**: the engine follows the design, and the numbers match `docs/design-v0.5.md`.
 
 ## Development stages
 
