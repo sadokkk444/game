@@ -6,6 +6,7 @@ import type {
   ArmySize, GovernorateView, MatchState, Order, PlayerOrders, PlayerSummary, PlayerView, RoundResult,
   RoundResultView, SeenOrder, SeenOrders,
 } from './types.ts';
+import { checkOrders } from './round.ts';
 import { totalUnits } from './units.ts';
 
 /** Small 1-3, medium 4-6, large 7-10. */
@@ -118,6 +119,11 @@ function seenOrder(order: Order, visible: Set<string>): SeenOrder | null {
  */
 export function resultViewFor(result: RoundResult, before: MatchState, playerId: string, map: GameMap): RoundResultView {
   const visible = visibleGovernorates(before, map, playerId);
+  // Veyra's spell, cast this round: her two targets are visible too.
+  if (result.events.some((e) => e.type === 'spell' && e.player === playerId && e.hero === 'veyra')) {
+    const mine = result.revealedOrders.find((po) => po.playerId === playerId);
+    for (const o of mine?.orders ?? []) if (o.type === 'spell' && o.hero === 'veyra') o.targets?.forEach((id) => visible.add(id));
+  }
   const revealedOrders: SeenOrders[] = result.revealedOrders.map((po) => ({
     playerId: po.playerId,
     round: po.round,
@@ -137,4 +143,41 @@ export function resultViewFor(result: RoundResult, before: MatchState, playerId:
     events: result.events,
     view: viewFor(result.newState, playerId, map),
   };
+}
+
+/** Another player's orders that start in governorate `at`, shown exactly (phantoms marked). */
+function ordersAt(order: Order, at: string): SeenOrder[] {
+  switch (order.type) {
+    case 'move':
+      if (order.path[0] !== at) return [];
+      return [{
+        type: 'move', path: [...order.path], size: armySize(Math.max(1, totalUnits(order.units))), units: { ...order.units },
+        ...(order.withHero ? { withHero: true } : {}),
+      }];
+    case 'phantom':
+      return order.from === at ? [{ type: 'move', path: [order.from, order.to], size: 'large', phantom: true }] : [];
+    case 'recruit':
+    case 'build':
+    case 'rebel-recruit':
+      return order.at === at ? [order] : [];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Veyra's spell: during the reveal step, before resolution, the orders of the two enemy
+ * governorates she named, phantom armies marked. Empty unless `playerId` cast a valid Veyra
+ * spell this round. The server puts the result in that player's `PlayerView.revealed`.
+ */
+export function revealedFor(
+  state: MatchState, orders: PlayerOrders[], playerId: string, map: GameMap,
+): { at: string; orders: SeenOrder[] }[] {
+  const mine = orders.find((po) => po.playerId === playerId && po.round === state.round);
+  if (!mine) return [];
+  const results = checkOrders(state, map, playerId, mine.orders);
+  const spell = mine.orders.find((o, i) => o.type === 'spell' && o.hero === 'veyra' && results[i] === null);
+  if (spell?.type !== 'spell') return [];
+  const others = orders.filter((po) => po.playerId !== playerId && po.round === state.round);
+  return (spell.targets ?? []).map((at) => ({ at, orders: others.flatMap((po) => po.orders.flatMap((o) => ordersAt(o, at))) }));
 }

@@ -1,19 +1,22 @@
 // The war round: moving armies, battles and the end of the round.
 // docs/design-v0.4.md, "The round", "Army and battles", "Capital", "Endgame and balance".
-// Resources, buildings and recruiting are added in #5; spells, pacts and rebels in #6.
 import { resolveAssault, resolveCrossed } from './battle.ts';
 import {
   ECONOMY, applyEconomyOrders, checkEconomyOrder, completedRegions, emptyQueue, endRoundEconomy, isEconomyOrder,
 } from './economy.ts';
 import type { EconomyError } from './economy.ts';
+import {
+  FRIENDS, canSign, checkFriendOrder, emptyFriendQueue, isFriendOrder, pactBetween, unitsCost,
+} from './friends.ts';
+import type { FriendError, SpellOrder } from './friends.ts';
 import type { Army } from './battle.ts';
 import { TIMING, clone, findPlayer, isGreatWar, ownedBy } from './match.ts';
 import type { GameMap } from './match.ts';
 import type { Rng } from './rng.ts';
 import type {
-  Battle, MatchEvent, MatchState, Order, Player, PlayerOrders, Redirect, RoundResult, Units,
+  Battle, MatchEvent, MatchState, Order, PactOffer, Player, PlayerOrders, Redirect, RoundResult, Units,
 } from './types.ts';
-import { emptyUnits, totalUnits } from './units.ts';
+import { UNIT_TYPES, emptyUnits, totalUnits } from './units.ts';
 
 export const ARMY = { maxUnitsPerGovernorate: 10 } as const;
 
@@ -35,7 +38,7 @@ export type MoveError =
   | 'protected' | 'over-10-units';
 
 /** Why any order is refused: moves, recruits, buildings and phantom armies. */
-export type OrderError = MoveError | EconomyError;
+export type OrderError = MoveError | EconomyError | FriendError;
 
 /**
  * Checks one move order against the state at the start of the round.
@@ -101,11 +104,17 @@ export function checkOrders(state: MatchState, map: GameMap, playerId: string, o
   const sent: Record<string, Units> = {};
   const toTarget: Record<string, number> = {};
   const queued = emptyQueue();
+  const fq = emptyFriendQueue();
   let heroUsed = false;
-  return orders.map((order) => {
+  const known = state.players.some((p) => p.id === playerId);
+  const results = orders.map((order): OrderError | null => {
     if (isEconomyOrder(order)) {
-      if (!state.players.some((p) => p.id === playerId)) return 'unknown-player';
+      if (!known) return 'unknown-player';
       return checkEconomyOrder(state, map, playerId, order, queued);
+    }
+    if (isFriendOrder(order)) {
+      if (!known) return 'unknown-player';
+      return checkFriendOrder(state, map, playerId, order, queued, fq);
     }
     if (order.type !== 'move') return null;
     if (order.withHero && heroUsed) return 'hero-already-moving';
@@ -122,6 +131,31 @@ export function checkOrders(state: MatchState, map: GameMap, playerId: string, o
     if (order.withHero) heroUsed = true;
     return null;
   });
+
+  // Tivor's spell names one of the player's own valid attacks, by its index in the list.
+  orders.forEach((order, i) => {
+    if (order.type !== 'spell' || order.hero !== 'tivor' || results[i] !== null) return;
+    const target = orders[order.move!];
+    if (target?.type !== 'move' || results[order.move!] !== null
+      || state.governorates[target.path[target.path.length - 1]!]!.owner === playerId) results[i] = 'bad-target';
+  });
+  return results;
+}
+
+/**
+ * Checks Draxen's change of order at the reveal: the player declared a valid Draxen spell this
+ * round, `move` is one of their valid move orders (its index in the list), and the new path has
+ * the same start and is a valid move with the rest of their orders.
+ */
+export function checkRedirect(state: MatchState, map: GameMap, orders: PlayerOrders, redirect: Redirect): OrderError | null {
+  if (redirect.playerId !== orders.playerId || redirect.round !== state.round) return 'bad-target';
+  const before = checkOrders(state, map, orders.playerId, orders.orders);
+  if (!orders.orders.some((o, i) => o.type === 'spell' && o.hero === 'draxen' && before[i] === null)) return 'no-spell';
+  const original = orders.orders[redirect.move];
+  if (original?.type !== 'move' || before[redirect.move] !== null) return 'bad-target';
+  if (redirect.path[0] !== original.path[0]) return 'bad-target';
+  const changed = orders.orders.map((o, i) => (i === redirect.move ? { ...original, path: [...redirect.path] } : o));
+  return checkOrders(state, map, orders.playerId, changed)[redirect.move] ?? null;
 }
 
 /** The leader: the player with strictly the most governorates at the start of the round; nobody on a tie. */
@@ -138,6 +172,7 @@ interface Move {
   path: string[];
   units: Units;
   withHero: boolean;
+  rebel?: true;             // a rebel army: it appears where it attacks and leaves nowhere
 }
 
 const from = (m: Move) => m.path[m.path.length - 2]!;
@@ -151,18 +186,26 @@ function addUnits(a: Units, b: Units): Units {
  * Resolves a round after planning: all orders are revealed and resolve together.
  *
  * Order of resolution:
- * 1. New capitals for players who lost theirs (no free fort).
- * 2. Valid moves leave their governorates. Invalid orders are ignored; a player who sent
- *    no orders keeps every army in place, defending.
+ * 1. New capitals for players who lost theirs (no free fort), and bonus choices.
+ *    Spells are cast: Brakka's shield is placed; Draxen's change of order (a Redirect) replaces one move.
+ * 2. Valid moves leave their governorates; rebel armies are paid and appear. Invalid orders are
+ *    ignored; a player who sent no orders keeps every army in place, defending. A move or rebel
+ *    army aimed at a shielded governorate is cancelled and stays home (a rebel army costs nothing).
+ *    An attack on a pact partner makes the attacker a traitor (after the battles).
  * 3. Moves into the player's own governorates arrive and defend there. A move that would bring
  *    more than 10 units is cancelled.
  * 4. Crossed attacks fight on the border; the survivor goes on.
  * 5. Attacks on each governorate, in governorate order: several armies of one player are merged
  *    (at most 10 units together; a move over that is ignored); attackers are taken in player id order.
+ *    Tivor's spell first destroys one fort level there. A rebel who captures a governorate is a
+ *    normal player again, with it as capital. Then half of Mirell's fallen units come back at her capital.
  * 6. Recruits, buildings and phantom armies are paid and placed in governorates still owned
  *    (an order that no longer fits is skipped and costs nothing); new units are ready next round.
+ *    Korrik's 3 free infantry join the recruits; rebels' gifts are paid.
  * 7. Regions completed this round are announced.
- * 8. Wounded heroes go back to the capital; players with no governorate become rebels.
+ * 8. Pacts: betrayals are marked, then accepted offers (and offers both players made to each other)
+ *    are signed and paid; this round's other offers wait for an answer next round; ended pacts go.
+ * 9. Wounded heroes go back to the capital; players with no governorate become rebels.
  * Draxen gains +2 of the player's choice for each governorate he captures.
  */
 export function resolveRound(
@@ -190,16 +233,57 @@ export function resolveRound(
     }
   }
 
-  // 2. Valid moves leave.
+  // Every player's orders, checked once against the start of the round; Draxen's change applied.
+  const spells = new Map<string, SpellOrder>();
+  const finalOrders = new Map<string, Order[]>();
+  const applied: Redirect[] = [];
+  for (const po of revealed) {
+    const results = checkOrders(next, map, po.playerId, po.orders);
+    const spell = po.orders.find((o, i): o is SpellOrder => o.type === 'spell' && results[i] === null);
+    if (spell) spells.set(po.playerId, spell);
+    let list = po.orders;
+    const redirect = redirects.find((r) => r.playerId === po.playerId && r.round === round);
+    if (spell?.hero === 'draxen' && redirect && checkRedirect(next, map, po, redirect) === null) {
+      list = list.map((o, i) => (i === redirect.move && o.type === 'move' ? { ...o, path: [...redirect.path] } : o));
+      applied.push(redirect);
+    }
+    finalOrders.set(po.playerId, list);
+  }
+  const checked = new Map([...finalOrders].map(([id, list]) => [id, checkOrders(next, map, id, list)] as const));
+  for (const [playerId, spell] of [...spells].sort(([x], [y]) => (x < y ? -1 : 1))) {
+    const player = findPlayer(next, playerId);
+    player.spellsUsed += 1;
+    player.lastSpellRound = round;
+    events.push({ type: 'spell', player: playerId, hero: spell.hero });
+    if (spell.hero === 'brakka') next.governorates[spell.target!]!.shieldedRound = round;
+  }
+  const shielded = (at: string, playerId: string) =>
+    next.governorates[at]!.shieldedRound === round && next.governorates[at]!.owner !== playerId;
+
+  // 2. Valid moves leave; rebel armies appear.
   const moves: Move[] = [];
-  for (const { playerId, orders: list } of revealed) {
-    const results = checkOrders(next, map, playerId, list);
+  const traitors = new Map<string, string[]>();          // traitor -> partners attacked
+  for (const [playerId, list] of finalOrders) {
+    const results = checked.get(playerId)!;
     list.forEach((order, i) => {
-      if (order.type !== 'move' || results[i] !== null) return;
-      moves.push({ player: playerId, path: [...order.path], units: { ...order.units }, withHero: order.withHero === true });
+      if (results[i] !== null) return;
+      let m: Move;
+      if (order.type === 'move') {
+        m = { player: playerId, path: [...order.path], units: { ...order.units }, withHero: order.withHero === true };
+      } else if (order.type === 'rebel-recruit') {
+        m = { player: playerId, path: [order.at, order.at], units: { ...order.units }, withHero: false, rebel: true };
+      } else return;
+      const owner = state.governorates[to(m)]!.owner;
+      if (owner !== null && owner !== playerId && pactBetween(state.pacts, playerId, owner, round)) {
+        traitors.set(playerId, [...(traitors.get(playerId) ?? []), owner]);
+      }
+      if (shielded(to(m), playerId)) return;
+      if (m.rebel) findPlayer(next, playerId).attack -= unitsCost(m.units);
+      moves.push(m);
     });
   }
   for (const m of moves) {
+    if (m.rebel) continue;
     const start = next.governorates[m.path[0]!]!;
     start.units = {
       infantry: start.units.infantry - m.units.infantry,
@@ -252,9 +336,19 @@ export function resolveRound(
   const remaining = [...attacks.filter((m) => !done.has(m)), ...goingOn];
 
   // 5. Attacks on each governorate.
+  const tivorAt = new Map<string, string>();               // governorate -> Tivor's player
+  for (const [playerId, spell] of spells) {
+    if (spell.hero !== 'tivor') continue;
+    const m = finalOrders.get(playerId)![spell.move!];
+    if (m?.type === 'move') tivorAt.set(m.path[m.path.length - 1]!, playerId);
+  }
   const targets = [...new Set(remaining.map(to))].sort();
   for (const at of targets) {
     const gov = next.governorates[at]!;
+    const tivor = tivorAt.get(at);
+    if (tivor !== undefined && remaining.some((m) => to(m) === at && m.player === tivor)) {
+      gov.fort = Math.max(0, gov.fort - 1) as 0 | 1 | 2;
+    }
     const byPlayer = new Map<string, Move>();
     for (const m of remaining.filter((x) => to(x) === at)) {
       const merged = byPlayer.get(m.player);
@@ -290,6 +384,12 @@ export function resolveRound(
     if (winner.hero === 'draxen') winner[winner.bonusTo] += ECONOMY.draxenConquest;
     if (result.garrison.hero !== undefined) winner.heroAt = at;
     events.push({ type: 'captured', at, by: winner.id, from: ownerId });
+    if (winner.rebel) {
+      winner.rebel = false;
+      winner.capital = at;
+      winner.heroAt = at;
+      events.push({ type: 'rebel-returned', player: winner.id, at });
+    }
 
     if (owner && owner.capital === at) {
       const taken = { attack: Math.floor(owner.attack / 2), defence: Math.floor(owner.defence / 2) };
@@ -302,8 +402,50 @@ export function resolveRound(
     }
   }
 
+  // Mirell: half of her fallen units this round come back at her capital.
+  for (const [playerId, spell] of spells) {
+    if (spell.hero !== 'mirell') continue;
+    const player = findPlayer(next, playerId);
+    const capital = player.capital === undefined ? undefined : next.governorates[player.capital];
+    if (!capital || capital.owner !== playerId) continue;
+    const fallen = emptyUnits();
+    for (const b of battles) {
+      const lost = b.losses[playerId];
+      if (lost) for (const type of UNIT_TYPES) fallen[type] += lost[type];
+    }
+    let room = ECONOMY.maxUnitsPerGovernorate - totalUnits(capital.units) - totalUnits(capital.recruiting);
+    const back = emptyUnits();
+    for (const type of [...UNIT_TYPES].reverse()) {          // the strongest units first
+      back[type] = Math.max(0, Math.min(Math.floor(fallen[type] / 2), room));
+      room -= back[type];
+    }
+    capital.units = addUnits(capital.units, back);
+  }
+
   // 6. Recruits, buildings and phantom armies, in governorates still owned after the battles.
-  applyEconomyOrders(next, map, revealed);
+  const economyOrders = revealed.map((po) => ({ playerId: po.playerId, orders: finalOrders.get(po.playerId)! }));
+  applyEconomyOrders(next, map, economyOrders);
+  for (const [playerId, spell] of spells) {
+    if (spell.hero !== 'korrik') continue;
+    const gov = next.governorates[spell.target!]!;
+    if (gov.owner !== playerId) continue;
+    const room = ECONOMY.maxUnitsPerGovernorate - totalUnits(gov.units) - totalUnits(gov.recruiting);
+    gov.recruiting = { ...gov.recruiting, infantry: gov.recruiting.infantry + Math.max(0, Math.min(FRIENDS.korrikRecruits, room)) };
+  }
+  for (const [playerId, list] of finalOrders) {
+    const results = checked.get(playerId)!;
+    list.forEach((order, i) => {
+      if (order.type !== 'gift' || results[i] !== null) return;
+      const giver = findPlayer(next, playerId);
+      const attack = Math.min(order.attack ?? 0, giver.attack);
+      const defence = Math.min(order.defence ?? 0, giver.defence);
+      giver.attack -= attack;
+      giver.defence -= defence;
+      const to2 = findPlayer(next, order.to);
+      to2.attack += attack;
+      to2.defence += defence;
+    });
+  }
 
   // 7. Regions completed this round.
   const regionsBefore = completedRegions(state, map);
@@ -313,7 +455,54 @@ export function resolveRound(
     }
   }
 
-  // 8. Wounded heroes and rebels.
+  // 8. Pacts.
+  for (const [traitorId, partners] of [...traitors].sort(([x], [y]) => (x < y ? -1 : 1))) {
+    const traitor = findPlayer(next, traitorId);
+    traitor.traitorUntilRound = round + FRIENDS.traitorRounds;
+    traitor.weakenedUntilRound = round + FRIENDS.weakenedRounds;
+    next.pacts = next.pacts.filter((p) => !partners.some((b) => p === pactBetween(next.pacts, traitorId, b, round)));
+    events.push({ type: 'traitor', player: traitorId, untilRound: traitor.traitorUntilRound });
+  }
+  const greatWar = isGreatWar(state, state.phaseEndsAt);
+  const offers: PactOffer[] = [];
+  const accepted: PactOffer[] = [];
+  for (const [playerId, list] of finalOrders) {
+    const results = checked.get(playerId)!;
+    list.forEach((order, i) => {
+      if (results[i] !== null) return;
+      if (order.type === 'pact-offer') {
+        offers.push({ from: playerId, to: order.to, round, ...(order.payment ? { payment: { ...order.payment } } : {}) });
+      } else if (order.type === 'pact-accept') {
+        const offer = (state.pactOffers ?? []).find((o) => o.from === order.from && o.to === playerId);
+        if (offer) accepted.push(offer);
+      }
+    });
+  }
+  const mutual = offers.filter((o) => offers.some((x) => x.from === o.to && x.to === o.from));
+  const sign = (pair: PactOffer[]) => {
+    const a = findPlayer(next, pair[0]!.from);
+    const b = findPlayer(next, pair[0]!.to);
+    if (canSign(next.pacts, round + 1, greatWar, a, b) !== null) return;
+    if (pair.some((o) => (o.payment?.attack ?? 0) > findPlayer(next, o.from).attack
+      || (o.payment?.defence ?? 0) > findPlayer(next, o.from).defence)) return;
+    for (const o of pair) {
+      const payer = findPlayer(next, o.from);
+      const payee = findPlayer(next, o.to);
+      payer.attack -= o.payment?.attack ?? 0;
+      payer.defence -= o.payment?.defence ?? 0;
+      payee.attack += o.payment?.attack ?? 0;
+      payee.defence += o.payment?.defence ?? 0;
+    }
+    const pact = { a: a.id, b: b.id, untilRound: round + FRIENDS.pactRounds };
+    next.pacts.push(pact);
+    events.push({ type: 'pact-signed', ...pact });
+  };
+  for (const offer of accepted) sign([offer]);
+  for (const offer of mutual) if (offer.from < offer.to) sign([offer, mutual.find((x) => x.from === offer.to && x.to === offer.from)!]);
+  next.pactOffers = offers.filter((o) => !mutual.includes(o));
+  next.pacts = next.pacts.filter((p) => p.untilRound > round);
+
+  // 9. Wounded heroes and rebels.
   for (const id of [...wounded].sort()) {
     const player = findPlayer(next, id);
     player.heroWoundedUntilRound = round + 1;
@@ -332,11 +521,13 @@ export function resolveRound(
       player.rebel = true;
       delete player.capital;
       delete player.heroAt;
+      next.pacts = next.pacts.filter((p) => p.a !== player.id && p.b !== player.id);
+      next.pactOffers = (next.pactOffers ?? []).filter((o) => o.from !== player.id && o.to !== player.id);
       events.push({ type: 'became-rebel', player: player.id });
     }
   }
 
-  return { round, revealedOrders: revealed, redirects, battles, events, newState: next };
+  return { round, revealedOrders: revealed, redirects: applied, battles, events, newState: next };
 }
 
 /**

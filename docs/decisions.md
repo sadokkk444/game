@@ -4,6 +4,14 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-13 | Spells: one per round; not while the hero is wounded or the player is a rebel; Draxen's spell counts even if he changes nothing | "Misses one round" includes the spell; rebels have no hero on the map |
+| 2026-12-13 | Brakka's shield covers the governorate where she stands; attacks aimed at it are cancelled and stay home (a rebel army costs nothing) | "Cannot be captured" with no battle avoids deciding where a winning attacker goes |
+| 2026-12-13 | Tivor's spell destroys the fort level even if his attack fails. Korrik's 3 infantry are ready next round, like recruits, and only as many as fit under 10. Mirell's spell brings back half (rounded down) of each unit type lost that round, at her capital, strongest first, up to 10 | Each spell needed a place and a moment |
+| 2026-12-13 | Draxen's change of order keeps the army's start and units, must be a valid move, and is ignored otherwise | A new order would let him see everything and plan from scratch |
+| 2026-12-13 | Pacts: an offer is accepted the next round (or both players offer each other in the same round); it is signed after the battles, covers the next 3 rounds, and its payment is made then, if the offerer can still pay | Orders are secret and simultaneous, so an answer can only come the round after |
+| 2026-12-13 | Betrayal: any valid attack order on a pact partner's governorate, even one stopped by a shield. The Traitor mark (3 rounds) and the -10% (2 rounds) start next round, and that pact ends. Neither a traitor nor a rebel can sign a pact; a player who becomes a rebel loses their pacts | The attack and the pact are revealed together, so the penalty cannot weaken the attack itself |
+| 2026-12-13 | Rebels: one rebel army per round, up to 5 units at the normal unit costs, paid when it appears; it attacks its former governorate that same round | "Appears ... and attack with it" in the design |
+| 2026-12-13 | No new pacts in the Great War means: when the round's planning ends within the last 3 minutes | The engine needs one moment to decide |
 | 2026-12-14 | v0.5 (`docs/design-v0.5.md`) replaces v0.4 as the design. Question duels, capital walls, morale, value growth, alliances, home-ground questions and campaign mode from the v0.5 proposal are not taken | Yusf's design interview (#32): strategy war first, questions only for the split and round resources |
 | 2026-12-14 | Split: after your first pick, a pick must touch your land; if no free neighbour, any free governorate | Countries grow in one piece (Yusf, #32) |
 | 2026-12-14 | Round question reward +2 (was +3), no bonus for the fastest | Yusf wants questions to give only a small edge (#32) |

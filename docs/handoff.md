@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-13 — Sadok (@sadokkk444), issue #6
+- Done: spells, pacts and betrayal, rebels, no new pacts in the Great War (`prototype/engine/src/friends.ts`, plugged into `resolveRound`). 176 tests. Draxen: `checkRedirect`; Veyra: `revealedFor` for `PlayerView.revealed`.
+- 8 rule choices in `docs/decisions.md`; please check them. Data format additions are in #19.
+- Not done: pacts between teams in team mode (with your "team leader" idea).
+- Waiting: your reviews of #19, #20, #21 and this PR; merge order #19 → #20 → #21 → this one.
+
 ## 2026-12-14 (night) — Yusf (@Yusf-afk), issues #24, #34
 - Done: `docs/design-v0.5.md`, the full rules from Yusf's answers (#32). It replaces the v0.5 proposal in this PR (#25): duels, walls, morale, growth, alliances and home-ground questions are out; governorate value, adjacent split picks, true or false questions, +2 round reward, landscape, realistic fantasy, real-terrain map are in.
 - `docs/roadmap.md` (#34): 8 stages, the next one starts only when the current one is 100% done. We are in stage 1.
