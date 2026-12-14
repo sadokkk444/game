@@ -19,6 +19,30 @@ Format:
 - Not done: pacts between teams in team mode (with your "team leader" idea).
 - Waiting: your reviews of #19, #20, #21 and this PR; merge order #19 → #20 → #21 → this one.
 
+## 2026-12-14 (night) — Yusf (@Yusf-afk), issues #24, #34
+- Done: `docs/design-v0.5.md`, the full rules from Yusf's answers (#32). It replaces the v0.5 proposal in this PR (#25): duels, walls, morale, growth, alliances and home-ground questions are out; governorate value, adjacent split picks, true or false questions, +2 round reward, landscape, realistic fantasy, real-terrain map are in.
+- `docs/roadmap.md` (#34): 8 stages, the next one starts only when the current one is 100% done. We are in stage 1.
+- For Sadok: merge order #33 → #35 → #25. Please answer the open point on how Unity runs the TypeScript engine.
+
+## 2026-12-14 — Yusf (@Yusf-afk), issue #32
+- Done: Yusf answered every design question (war, questions, phone, graphics, heroes, online). Answers are in `docs/yusf-design-answers.md`; map look examples in `art/map/map-style-examples.html`.
+- Big changes: landscape phone, realistic fantasy art (not anime), real-terrain map, questions only for the map split and round resources (no duels, no walls), general knowledge only.
+- For Sadok: please read the doc and comment on the PR. It affects #25 (v0.5 proposal). #28 and #29 (Tunisia questions) are closed by Yusf's choice.
+- Next: once agreed, update the design doc in one PR.
+
+## 2026-12-14 (evening) — Yusf (@Yusf-afk), issues #24, #26, #27, #30
+- Reviewed and approved #23 (4 small points in the review: the main one is that a pact can fail silently if the offerer can't pay at signing).
+- #28: data format, optional `governorate` field for questions (needs your approval). #29: 120 home-ground questions, 5 per governorate, built on #28.
+- #31 (draft): governorate `value` 1-3 from the 2024 census, for the v0.5 proposal. Merge only if you agree with that part of #25; otherwise close it.
+- #25 updated: Monastir is value 3 (599,769 people), and it links #28, #29, #31.
+- Next for Yusf: Veyra and the other heroes (#10, character design).
+- For Sadok, in order: merge #19 → #20 → #21 → #22 → #23; review #28 then #29; read #25 and answer its open questions.
+
+## 2026-12-14 — Yusf (@Yusf-afk), issue #24
+- Done: `docs/design-v0.5-proposal.md`: question duels in battles, capital walls, governorate value (income and recruiting), growth, morale, alliances, home-ground questions, quick and campaign modes. Heroes and spells unchanged. Nothing in code changes.
+- Next: wait for Sadok's answer; then data format PR (`value` for governorates, `governorate` for questions) and new issues.
+- For Sadok: please read the proposal and answer the open questions at the end. Each part can be accepted or refused on its own. The open PRs (#19 to #23) should still be merged first.
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #9 (first part)
 - Done: browser prototype in `prototype/ui/`, one phone passed between 2 to 6 players, Arabic (right to left) and English: setup, the split with questions, capitals, the round question, planning (moves and attacks with the estimated win chance and the engine's error codes), round results and the final ranking. Map drawn from OpenStreetMap outlines (`data/map-shapes.json`).
 - Run it: `npm install`, then `npm run dev`, and open http://localhost:5173.
