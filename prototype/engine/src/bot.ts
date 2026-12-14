@@ -12,16 +12,23 @@ import { emptyUnits, totalUnits } from './units.ts';
 import { viewFor } from './view.ts';
 
 export type BotLevel = 'easy';
+/** How a bot plays: when it attacks, what it leaves home, and where its round bonus goes. */
+export type BotStyle = 'aggressive' | 'balanced' | 'defensive';
+export const BOT_STYLES: readonly BotStyle[] = ['aggressive', 'balanced', 'defensive'];
 
 export const BOT = {
   easy: {
     accuracy: 0.6,          // chance to answer a question right
     minAnswerMs: 1_500,     // answers come between this and 80% of the question's time
-    attackFrom: 0.65,       // attacks only with at least this win chance
-    keepHome: 1,            // units left behind in a governorate it attacks from
     spellChance: 0.3,       // chance to cast a spell in a round when one is allowed
     acceptPactChance: 0.5,  // chance to accept a pact offer
   },
+} as const;
+
+export const STYLE = {
+  aggressive: { attackFrom: 0.5, keepHome: 0, bonusTo: 'attack' },
+  balanced: { attackFrom: 0.65, keepHome: 1, bonusTo: 'attack' },
+  defensive: { attackFrom: 0.8, keepHome: 2, bonusTo: 'defence' },   // fewer, safer attacks; more forts
 } as const;
 
 /** What the UI shows for an army size it cannot count: the same guess the UI uses. */
@@ -74,8 +81,10 @@ export function botCapital(state: MatchState, playerId: string, map: GameMap): s
 }
 
 /** Planning orders for a bot: attacks it is likely to win, recruits, forts, sometimes a spell, and pacts it accepts. */
-export function botOrders(state: MatchState, playerId: string, map: GameMap, rng: Rng, level: BotLevel = 'easy'): Order[] {
-  const cfg = BOT[level];
+export function botOrders(
+  state: MatchState, playerId: string, map: GameMap, rng: Rng, level: BotLevel = 'easy', style: BotStyle = 'balanced',
+): Order[] {
+  const cfg = { ...BOT[level], ...STYLE[style] };
   const me = findPlayer(state, playerId);
   if (me.rebel) return [];
   const view = viewFor(state, playerId, map);
@@ -139,7 +148,10 @@ export function botOrders(state: MatchState, playerId: string, map: GameMap, rng
   const fortAt = [...(me.capital ? [me.capital] : []), ...border.sort((a, b) => enemyNeighbours(b).length - enemyNeighbours(a).length)];
   for (const at of fortAt) tryAdd({ type: 'build', at, building: 'fort' });
 
-  // 5. Pact offers made to it last round: accepted half of the time.
+  // 5. The round bonus goes where the style wants it.
+  if (me.bonusTo !== cfg.bonusTo) tryAdd({ type: 'bonus', to: cfg.bonusTo });
+
+  // 6. Pact offers made to it last round: accepted half of the time.
   for (const offer of state.pactOffers ?? []) {
     if (offer.to === playerId && rng() < cfg.acceptPactChance) tryAdd({ type: 'pact-accept', from: offer.from });
   }

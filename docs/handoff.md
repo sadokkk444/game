@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-14 — Sadok (@sadokkk444), stage 3 simulator
+- Done: #56 simulator. `npm run simulate -- --matches 1000` (options: `--seed`, `--players 2-6`, `--styles`, `--out`). Bots now have 3 styles: aggressive, balanced, defensive. 213 tests.
+- 1,000 matches (4 bots): 23.0 min each, no flags. Draxen wins 38% (fair 25%), Tivor 19%; aggressive bots 37%, defensive 7%. Seats are fair (23 to 27%). Report in `docs/simulation-report.md`.
+- Next: friends' playtests (both), then tune: Draxen's +2 per capture and the defensive style are the first suspects.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), #59 help, legend and faster battles
 - Done, from the first playtest: a help panel (how to give orders + what the map shows), opened by itself on your first planning screen and later with the ? Help button; the planning timer waits while it is open. Battles are about 40% faster (2.3 s instead of 3.5 s) and have a Skip button.
 - Next: play again with friends and add a new entry to `docs/playtests.md`.

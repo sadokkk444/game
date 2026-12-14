@@ -11,7 +11,8 @@
     "typecheck": "npm run typecheck --workspaces",
     "dev": "npm run dev --workspace prototype/ui",
     "build": "npm run build --workspace prototype/ui",
-    "check:data": "node data/check-governorates.mjs"
+    "check:data": "node data/check-governorates.mjs",
+    "simulate": "npm run simulate --workspace prototype/engine --"
   },
   "engines": {
     "node": ">=20"
