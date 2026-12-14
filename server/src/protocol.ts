@@ -1,0 +1,166 @@
+// The phone ↔ server messages: docs/data-format.md, "Online play: phone ↔ server messages".
+import type {
+  HeroId, MatchEvent, Order, OrderError, PlayerView, Question, Redirect, RoundResultView, SeenOrders, Standing,
+} from '@game/engine';
+
+export type RoomCode = string;
+
+export interface RoomPlayer {
+  id: string;
+  name: string;
+  hero?: HeroId;
+  team?: string;
+  bot: boolean;
+  connected: boolean;
+}
+
+export interface RoomView {
+  code: RoomCode;
+  mode: 'solo' | 'teams';
+  seats: number;
+  host: string;
+  matchmaking: boolean;
+  startsAt?: number;
+  players: RoomPlayer[];
+  started: boolean;
+}
+
+export type QuestionView = Omit<Question, 'answer' | 'margin' | 'source'>;
+
+export type ClientMessage =
+  | { type: 'create-room'; name: string; mode: 'solo' | 'teams'; seats: number }
+  | { type: 'join-room'; code: RoomCode; name: string }
+  | { type: 'find-match'; name: string }
+  | { type: 'pick-hero'; hero: HeroId }
+  | { type: 'pick-team'; team: string }
+  | { type: 'start-match' }
+  | { type: 'leave-room' }
+  | { type: 'answer'; questionId: string; value: number }
+  | { type: 'pick'; at: string }
+  | { type: 'capital'; at: string }
+  | { type: 'orders'; round: number; orders: Order[] }
+  | { type: 'redirect'; redirect: Redirect }
+  | { type: 'reconnect'; code: RoomCode; playerId: string; token: string };
+
+export type ServerError =
+  | 'bad-message'
+  | 'bad-name'
+  | 'bad-seats'
+  | 'room-not-found'
+  | 'room-full'
+  | 'match-started'
+  | 'hero-taken'
+  | 'team-mode-only'
+  | 'not-host'
+  | 'heroes-missing'
+  | 'not-in-room'
+  | 'wrong-phase'
+  | 'not-your-turn'
+  | 'not-pickable'
+  | 'already-answered'
+  | 'bad-redirect'
+  | 'bad-token';
+
+export type ServerBody =
+  | { type: 'joined'; code: RoomCode; playerId: string; token: string }
+  | { type: 'room'; room: RoomView }
+  | { type: 'player-joined'; player: RoomPlayer }
+  | { type: 'player-left'; playerId: string }
+  | { type: 'player-connection'; playerId: string; connected: boolean }
+  | { type: 'match-started'; matchId: string; view: PlayerView }
+  | { type: 'question'; question: QuestionView; phase: 'split' | 'round'; endsAt: number }
+  | { type: 'question-result'; questionId: string; answer: number; correct: string[]; ranking: string[] }
+  | { type: 'view'; view: PlayerView }
+  | { type: 'orders-checked'; round: number; results: (OrderError | null)[] }
+  | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number }
+  | { type: 'round-result'; result: RoundResultView }
+  | { type: 'round-end'; events: MatchEvent[]; view: PlayerView }
+  | { type: 'match-over'; ranking: Standing[]; winner: string; tieBreak: boolean }
+  | { type: 'error'; code: ServerError };
+
+export type ServerMessage = { now: number } & ServerBody;
+
+/** A phone's connection, as the rooms see it: the WebSocket in the real server, a fake in tests. */
+export interface Connection {
+  send(message: ServerMessage): void;
+}
+
+export const HERO_IDS: readonly HeroId[] = ['veyra', 'korrik', 'draxen', 'brakka', 'tivor', 'mirell'];
+
+const isString = (v: unknown): v is string => typeof v === 'string';
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
+const isUnits = (v: unknown): boolean =>
+  isObject(v) && isNumber(v['infantry']) && isNumber(v['archer']) && isNumber(v['cavalry']);
+const isPayment = (v: unknown): boolean =>
+  v === undefined || (isObject(v) && (v['attack'] === undefined || isNumber(v['attack'])) && (v['defence'] === undefined || isNumber(v['defence'])));
+
+/**
+ * Checks an order's shape, so a broken message can never crash the engine. Whether the order
+ * is allowed is for the engine's checkOrders.
+ */
+export function isOrderShape(o: unknown): o is Order {
+  if (!isObject(o)) return false;
+  switch (o['type']) {
+    case 'recruit': return isString(o['at']) && isString(o['unit']) && isNumber(o['count']);
+    case 'move': return isStrings(o['path']) && isUnits(o['units']) && (o['withHero'] === undefined || typeof o['withHero'] === 'boolean');
+    case 'build': return isString(o['at']) && isString(o['building']);
+    case 'phantom': return isString(o['from']) && isString(o['to']);
+    case 'spell':
+      return isString(o['hero']) && (o['target'] === undefined || isString(o['target']))
+        && (o['targets'] === undefined || isStrings(o['targets'])) && (o['move'] === undefined || isNumber(o['move']));
+    case 'pact-offer': return isString(o['to']) && isPayment(o['payment']);
+    case 'pact-accept': return isString(o['from']);
+    case 'capital': return isString(o['at']);
+    case 'bonus': return o['to'] === 'attack' || o['to'] === 'defence';
+    case 'gift': return isString(o['to']) && isPayment({ attack: o['attack'], defence: o['defence'] });
+    case 'rebel-recruit': return isString(o['at']) && isUnits(o['units']);
+    default: return false;
+  }
+}
+
+/** Parses one message from a phone; null when it is not a valid ClientMessage. */
+export function parseClientMessage(text: string): ClientMessage | null {
+  let m: unknown;
+  try { m = JSON.parse(text); } catch { return null; }
+  if (!isObject(m)) return null;
+  switch (m['type']) {
+    case 'create-room':
+      return isString(m['name']) && (m['mode'] === 'solo' || m['mode'] === 'teams') && isNumber(m['seats'])
+        ? { type: 'create-room', name: m['name'], mode: m['mode'], seats: m['seats'] } : null;
+    case 'join-room':
+      return isString(m['code']) && isString(m['name']) ? { type: 'join-room', code: m['code'], name: m['name'] } : null;
+    case 'find-match':
+      return isString(m['name']) ? { type: 'find-match', name: m['name'] } : null;
+    case 'pick-hero':
+      return HERO_IDS.includes(m['hero'] as HeroId) ? { type: 'pick-hero', hero: m['hero'] as HeroId } : null;
+    case 'pick-team':
+      return isString(m['team']) ? { type: 'pick-team', team: m['team'] } : null;
+    case 'start-match':
+      return { type: 'start-match' };
+    case 'leave-room':
+      return { type: 'leave-room' };
+    case 'answer':
+      return isString(m['questionId']) && isNumber(m['value']) ? { type: 'answer', questionId: m['questionId'], value: m['value'] } : null;
+    case 'pick':
+      return isString(m['at']) ? { type: 'pick', at: m['at'] } : null;
+    case 'capital':
+      return isString(m['at']) ? { type: 'capital', at: m['at'] } : null;
+    case 'orders': {
+      const orders = m['orders'];
+      return isNumber(m['round']) && Array.isArray(orders) && orders.length <= 100 && orders.every(isOrderShape)
+        ? { type: 'orders', round: m['round'], orders } : null;
+    }
+    case 'redirect': {
+      const r = m['redirect'];
+      return isObject(r) && isString(r['playerId']) && isNumber(r['round']) && isNumber(r['move']) && isStrings(r['path'])
+        ? { type: 'redirect', redirect: { playerId: r['playerId'], round: r['round'], move: r['move'], path: r['path'] } } : null;
+    }
+    case 'reconnect':
+      return isString(m['code']) && isString(m['playerId']) && isString(m['token'])
+        ? { type: 'reconnect', code: m['code'], playerId: m['playerId'], token: m['token'] } : null;
+    default:
+      return null;
+  }
+}

@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), server: rooms and the match online (#76)
+- New `server/` package: a Node WebSocket server (`npm run server`, port 8080) that runs the engine. Rooms with a code, heroes, start with bots, the whole match timed by the server, Draxen's reveal step, reconnecting with a token. 26 tests, some over real WebSockets.
+- Builds on the data-format PR #77 (merge it first).
+- Next: matchmaking (`find-match` is refused for now), then hosting for the 4-phone test.
+- Question for Yusf: Veyra's spell only shows its orders when there is a reveal step, i.e. when a Draxen spell was declared. Should every Veyra spell open a reveal step too?
+
 ## 2026-12-15 — Sadok (@sadokkk444), Stage 4 starts (#76)
 - Merged #70 and #72, and wrote "Stage 3 done" on #71.
 - Server type chosen: a small Node server with WebSockets (`decisions.md`).
