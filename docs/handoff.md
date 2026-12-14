@@ -13,6 +13,10 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), #59 help, legend and faster battles
+- Done, from the first playtest: a help panel (how to give orders + what the map shows), opened by itself on your first planning screen and later with the ? Help button; the planning timer waits while it is open. Battles are about 40% faster (2.3 s instead of 3.5 s) and have a Skip button.
+- Next: play again with friends and add a new entry to `docs/playtests.md`.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), first playtest notes (#57)
 - Done: `docs/playtests.md` with the first 5 matches (Yusf and friends against 3 bots): rounds feel the same, battles take too long, giving orders and the map numbers are confusing, nothing felt unfair, some want to play again.
 - Next for Yusf: UI fixes for the confusing parts (how-to for orders, a map legend, faster or skippable battles).

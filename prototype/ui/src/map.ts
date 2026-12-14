@@ -223,15 +223,22 @@ export interface Hit { at: string; player: string | null; lost: number }
 
 const point = (id: string) => SHAPES[id]!.label as [number, number];
 
+// Set by the Skip button: every running and later step of the current battle ends at once.
+let skipping = false;
+export function skipAnimation(): void {
+  skipping = true;
+}
+
 function tween(ms: number, step: (k: number) => void): Promise<void> {
   return new Promise((done) => {
     let over = false;
     const end = () => { if (over) return; over = true; step(1); done(); };
     // A hidden or throttled page may get no animation frames: a timer always ends it on time.
-    if (document.hidden) { end(); return; }
+    if (document.hidden || skipping) { end(); return; }
     const start = performance.now();
     const frame = (now: number) => {
       if (over) return;
+      if (skipping) { end(); return; }
       const k = Math.max(0, Math.min(1, (now - start) / ms));
       step(k);
       if (k < 1) requestAnimationFrame(frame); else end();
@@ -250,12 +257,13 @@ export async function animateRound(
 ): Promise<void> {
   const svg = mapEl.querySelector<SVGSVGElement>('.map-main');
   if (!svg) return;
+  skipping = false;
   const layer = el('g', { class: 'fx' });
   svg.append(layer);
   const vb = svg.viewBox.baseVal;
   const k = Math.max(1, vb.width / Math.max(1, svg.getBoundingClientRect().width));  // map units per screen pixel
 
-  // 1. Armies march (1.4 s).
+  // 1. Armies march (0.9 s; playtest #58: battles felt slow).
   const tokens = moves.filter((m) => m.path.length >= 2).map((m) => {
     const g = el('g', {});
     g.append(el('circle', { r: 10 * k, fill: playerColour(state, m.player), stroke: '#111', 'stroke-width': 1.2 * k }));
@@ -263,7 +271,7 @@ export async function animateRound(
     layer.append(g);
     return { g, pts: m.path.map(point) };
   });
-  await tween(1400, (k) => {
+  await tween(900, (k) => {
     for (const { g, pts } of tokens) {
       const f = k * (pts.length - 1);
       const i = Math.min(pts.length - 2, Math.floor(f));
@@ -273,7 +281,7 @@ export async function animateRound(
     }
   });
 
-  // 2. Losses fly up (1.2 s).
+  // 2. Losses fly up (0.8 s).
   const flying = hits.filter((h) => h.lost > 0).map((h, i) => {
     const [x, y] = point(h.at);
     const t = text(x + ((i % 3) - 1) * 14 * k, y, 16 * k, 'loss', `−${h.lost}`);
@@ -281,20 +289,20 @@ export async function animateRound(
     layer.append(t);
     return { t, y };
   });
-  await tween(1200, (kk) => {
+  await tween(800, (kk) => {
     for (const { t, y } of flying) {
       t.setAttribute('y', String(y - 30 * k * kk));
       t.setAttribute('opacity', String(1 - kk * 0.8));
     }
   });
 
-  // 3. Captured governorates change colour (0.8 s, a CSS transition).
+  // 3. Captured governorates change colour (0.5 s, a CSS transition).
   layer.remove();
   for (const [id, owner] of Object.entries(newOwners)) {
     for (const p of mapEl.querySelectorAll<SVGPathElement>(`[data-id="${id}"] path, path[data-gt="${id}"]`)) {
-      p.style.transition = 'fill 0.8s';
+      p.style.transition = skipping ? 'none' : 'fill 0.5s';
       p.setAttribute('fill', playerColour(state, owner));
     }
   }
-  if (Object.keys(newOwners).length) await tween(900, () => {});
+  if (Object.keys(newOwners).length) await tween(600, () => {});
 }
