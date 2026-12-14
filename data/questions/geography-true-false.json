@@ -1,0 +1,12 @@
+[
+  {"id":"geo-0041","theme":"geography","kind":"true-false","text":{"ar":"يقع معظم غابات الأمازون المطيرة في البرازيل.","en":"The Amazon rainforest is mostly in Brazil."},"answer":1,"source":"https://en.wikipedia.org/wiki/Amazon_rainforest"},
+  {"id":"geo-0042","theme":"geography","kind":"true-false","text":{"ar":"أستراليا دولة وقارة في الوقت نفسه.","en":"Australia is both a country and a continent."},"answer":1,"source":"https://en.wikipedia.org/wiki/Australia_(continent)"},
+  {"id":"geo-0043","theme":"geography","kind":"true-false","text":{"ar":"البحر الميت هو أخفض نقطة على اليابسة في الأرض.","en":"The Dead Sea is the lowest point on land on Earth."},"answer":1,"source":"https://en.wikipedia.org/wiki/Dead_Sea"},
+  {"id":"geo-0044","theme":"geography","kind":"true-false","text":{"ar":"يقع جبل كليمنجارو في كينيا.","en":"Mount Kilimanjaro is in Kenya."},"answer":0,"source":"https://en.wikipedia.org/wiki/Mount_Kilimanjaro"},
+  {"id":"geo-0045","theme":"geography","kind":"true-false","text":{"ar":"يصبّ نهر الدانوب في البحر الأسود.","en":"The Danube flows into the Black Sea."},"answer":1,"source":"https://en.wikipedia.org/wiki/Danube"},
+  {"id":"geo-0046","theme":"geography","kind":"true-false","text":{"ar":"تغطّي الجليد آيسلندا أكثر من غرينلاند.","en":"Iceland is covered by more ice than Greenland."},"answer":0,"source":"https://en.wikipedia.org/wiki/Greenland_ice_sheet"},
+  {"id":"geo-0047","theme":"geography","kind":"true-false","text":{"ar":"عاصمة المغرب هي الدار البيضاء.","en":"The capital of Morocco is Casablanca."},"answer":0,"source":"https://en.wikipedia.org/wiki/Rabat"},
+  {"id":"geo-0048","theme":"geography","kind":"true-false","text":{"ar":"تقع مصر في قارتين: أفريقيا وآسيا.","en":"Egypt is on two continents, Africa and Asia."},"answer":1,"source":"https://en.wikipedia.org/wiki/Egypt"},
+  {"id":"geo-0049","theme":"geography","kind":"true-false","text":{"ar":"المحيط الهادئ أصغر من المحيط الأطلسي.","en":"The Pacific Ocean is smaller than the Atlantic Ocean."},"answer":0,"source":"https://en.wikipedia.org/wiki/Pacific_Ocean"},
+  {"id":"geo-0050","theme":"geography","kind":"true-false","text":{"ar":"يقع جبل إيفرست على الحدود بين النيبال والهند.","en":"Mount Everest is on the border between Nepal and India."},"answer":0,"source":"https://en.wikipedia.org/wiki/Mount_Everest"}
+]

@@ -1,0 +1,12 @@
+[
+  {"id":"his-0041","theme":"history","kind":"true-false","text":{"ar":"بُني الهرم الأكبر في الجيزة للفرعون خوفو.","en":"The Great Pyramid of Giza was built for the pharaoh Khufu."},"answer":1,"source":"https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza"},
+  {"id":"his-0042","theme":"history","kind":"true-false","text":{"ar":"وُلد نابليون بونابرت في جزيرة كورسيكا.","en":"Napoleon Bonaparte was born on the island of Corsica."},"answer":1,"source":"https://en.wikipedia.org/wiki/Napoleon"},
+  {"id":"his-0043","theme":"history","kind":"true-false","text":{"ar":"سقط جدار برلين سنة 1979.","en":"The Berlin Wall fell in 1979."},"answer":0,"source":"https://en.wikipedia.org/wiki/Berlin_Wall"},
+  {"id":"his-0044","theme":"history","kind":"true-false","text":{"ar":"كان يوليوس قيصر أول إمبراطور لروما.","en":"Julius Caesar was the first emperor of Rome."},"answer":0,"source":"https://en.wikipedia.org/wiki/Julius_Caesar"},
+  {"id":"his-0045","theme":"history","kind":"true-false","text":{"ar":"انتهت الدولة العثمانية بعد الحرب العالمية الأولى.","en":"The Ottoman Empire ended after the First World War."},"answer":1,"source":"https://en.wikipedia.org/wiki/Dissolution_of_the_Ottoman_Empire"},
+  {"id":"his-0046","theme":"history","kind":"true-false","text":{"ar":"أبحر كريستوفر كولومبوس لحساب التاج الإسباني.","en":"Christopher Columbus sailed for the Spanish crown."},"answer":1,"source":"https://en.wikipedia.org/wiki/Christopher_Columbus"},
+  {"id":"his-0047","theme":"history","kind":"true-false","text":{"ar":"دامت حرب المئة عام مئة سنة بالضبط.","en":"The Hundred Years' War lasted exactly one hundred years."},"answer":0,"source":"https://en.wikipedia.org/wiki/Hundred_Years'_War"},
+  {"id":"his-0048","theme":"history","kind":"true-false","text":{"ar":"عبر حنبعل القرطاجي جبال الألب بالفيلة.","en":"Hannibal of Carthage crossed the Alps with elephants."},"answer":1,"source":"https://en.wikipedia.org/wiki/Hannibal"},
+  {"id":"his-0049","theme":"history","kind":"true-false","text":{"ar":"تمّ أول هبوط على القمر سنة 1959.","en":"The first Moon landing took place in 1959."},"answer":0,"source":"https://en.wikipedia.org/wiki/Apollo_11"},
+  {"id":"his-0050","theme":"history","kind":"true-false","text":{"ar":"استولى المغول على بغداد سنة 1358.","en":"The Mongols captured Baghdad in 1358."},"answer":0,"source":"https://en.wikipedia.org/wiki/Siege_of_Baghdad_(1258)"}
+]

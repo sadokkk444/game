@@ -1,0 +1,12 @@
+[
+  {"id":"spo-0041","theme":"sport","kind":"true-false","text":{"ar":"تتكوّن مباراة كرة القدم من شوطين مدة كل منهما 45 دقيقة.","en":"A football match has two halves of 45 minutes."},"answer":1,"source":"https://en.wikipedia.org/wiki/Laws_of_the_Game_(association_football)"},
+  {"id":"spo-0042","theme":"sport","kind":"true-false","text":{"ar":"يزيد طول الماراثون عن 50 كيلومترًا.","en":"A marathon is longer than 50 kilometres."},"answer":0,"source":"https://en.wikipedia.org/wiki/Marathon"},
+  {"id":"spo-0043","theme":"sport","kind":"true-false","text":{"ar":"تُقام الألعاب الأولمبية كل أربع سنوات.","en":"The Olympic Games are held every four years."},"answer":1,"source":"https://en.wikipedia.org/wiki/Olympic_Games"},
+  {"id":"spo-0044","theme":"sport","kind":"true-false","text":{"ar":"في كرة السلة، تساوي الرمية الحرة نقطتين.","en":"In basketball, a free throw is worth two points."},"answer":0,"source":"https://en.wikipedia.org/wiki/Free_throw"},
+  {"id":"spo-0045","theme":"sport","kind":"true-false","text":{"ar":"يمكن أن تنتهي مباراة التنس بالتعادل.","en":"A tennis match can end in a draw."},"answer":0,"source":"https://en.wikipedia.org/wiki/Tennis"},
+  {"id":"spo-0046","theme":"sport","kind":"true-false","text":{"ar":"فازت البرازيل بكأس العالم لكرة القدم 2002.","en":"Brazil won the 2002 FIFA World Cup."},"answer":1,"source":"https://en.wikipedia.org/wiki/2002_FIFA_World_Cup"},
+  {"id":"spo-0047","theme":"sport","kind":"true-false","text":{"ar":"لُعب الشطرنج في الهند قبل أن يصل إلى أوروبا.","en":"Chess was played in India before it reached Europe."},"answer":1,"source":"https://en.wikipedia.org/wiki/History_of_chess"},
+  {"id":"spo-0048","theme":"sport","kind":"true-false","text":{"ar":"كرة الرغبي مستديرة تمامًا.","en":"A rugby ball is perfectly round."},"answer":0,"source":"https://en.wikipedia.org/wiki/Rugby_ball"},
+  {"id":"spo-0049","theme":"sport","kind":"true-false","text":{"ar":"وصل المغرب إلى نصف نهائي كأس العالم 2022.","en":"Morocco reached the semi-finals of the 2022 World Cup."},"answer":1,"source":"https://en.wikipedia.org/wiki/2022_FIFA_World_Cup"},
+  {"id":"spo-0050","theme":"sport","kind":"true-false","text":{"ar":"يوسين بولت من ترينيداد وتوباغو.","en":"Usain Bolt is from Trinidad and Tobago."},"answer":0,"source":"https://en.wikipedia.org/wiki/Usain_Bolt"}
+]

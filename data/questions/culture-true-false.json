@@ -1,0 +1,12 @@
+[
+  {"id":"cul-0041","theme":"culture","kind":"true-false","text":{"ar":"رسم ليوناردو دا فينشي سقف كنيسة سيستينا.","en":"Leonardo da Vinci painted the ceiling of the Sistine Chapel."},"answer":0,"source":"https://en.wikipedia.org/wiki/Sistine_Chapel_ceiling"},
+  {"id":"cul-0042","theme":"culture","kind":"true-false","text":{"ar":"تُكتب اللغة العربية من اليمين إلى اليسار.","en":"Arabic is written from right to left."},"answer":1,"source":"https://en.wikipedia.org/wiki/Arabic_script"},
+  {"id":"cul-0043","theme":"culture","kind":"true-false","text":{"ar":"كتب ويليام شكسبير مسرحية «هاملت».","en":"William Shakespeare wrote \"Hamlet\"."},"answer":1,"source":"https://en.wikipedia.org/wiki/Hamlet"},
+  {"id":"cul-0044","theme":"culture","kind":"true-false","text":{"ar":"يوجد تمثال الحرية في واشنطن العاصمة.","en":"The Statue of Liberty is in Washington, D.C."},"answer":0,"source":"https://en.wikipedia.org/wiki/Statue_of_Liberty"},
+  {"id":"cul-0045","theme":"culture","kind":"true-false","text":{"ar":"للكمان أربعة أوتار.","en":"The violin has four strings."},"answer":1,"source":"https://en.wikipedia.org/wiki/Violin"},
+  {"id":"cul-0046","theme":"culture","kind":"true-false","text":{"ar":"كان بابلو بيكاسو فرنسيًا.","en":"Pablo Picasso was French."},"answer":0,"source":"https://en.wikipedia.org/wiki/Pablo_Picasso"},
+  {"id":"cul-0047","theme":"culture","kind":"true-false","text":{"ar":"يقع قصر الحمراء في غرناطة بإسبانيا.","en":"The Alhambra palace is in Granada, Spain."},"answer":1,"source":"https://en.wikipedia.org/wiki/Alhambra"},
+  {"id":"cul-0048","theme":"culture","kind":"true-false","text":{"ar":"اليورو هو عملة سويسرا.","en":"The euro is the currency of Switzerland."},"answer":0,"source":"https://en.wikipedia.org/wiki/Swiss_franc"},
+  {"id":"cul-0049","theme":"culture","kind":"true-false","text":{"ar":"وُلد موتسارت في مدينة سالزبورغ.","en":"Mozart was born in Salzburg."},"answer":1,"source":"https://en.wikipedia.org/wiki/Wolfgang_Amadeus_Mozart"},
+  {"id":"cul-0050","theme":"culture","kind":"true-false","text":{"ar":"كُتبت رواية «الأمير الصغير» باللغة الإنجليزية.","en":"\"The Little Prince\" was written in English."},"answer":0,"source":"https://en.wikipedia.org/wiki/The_Little_Prince"}
+]
