@@ -1,0 +1,411 @@
+// Online play (#83, Stage 4): the home screen and the room screens, talking to Sadok's server over a
+// WebSocket with the messages of docs/data-format.md, "Online play". The server decides everything;
+// these screens only send what the player chose and show what the server says.
+import type { HeroId } from '@game/engine';
+import { button, h } from './dom.ts';
+import { getLang, heroName, t, type Key } from './i18n.ts';
+import { PLAYER_COLOURS } from './map.ts';
+
+// ------------------------------------------------------------------ the messages (data-format.md)
+
+type RoomCode = string;
+type TeamId = 'A' | 'B' | 'C';
+
+interface RoomPlayer {
+  id: string;
+  name: string;
+  hero?: HeroId;
+  team?: TeamId;
+  bot: boolean;
+  connected: boolean;
+}
+
+interface RoomView {
+  code: RoomCode;
+  mode: 'solo' | 'teams';
+  seats: number;
+  host: string;
+  matchmaking: boolean;
+  startsAt?: number;
+  players: RoomPlayer[];
+  started: boolean;
+}
+
+type ClientMessage =
+  | { type: 'create-room'; name: string; mode: 'solo' | 'teams'; seats: number }
+  | { type: 'join-room'; code: RoomCode; name: string }
+  | { type: 'find-match'; name: string }
+  | { type: 'pick-hero'; hero: HeroId }
+  | { type: 'pick-team'; team: TeamId }
+  | { type: 'start-match' }
+  | { type: 'leave-room' }
+  | { type: 'reconnect'; code: RoomCode; playerId: string; token: string };
+
+// Only the server messages these screens use; the match messages come with the next step.
+type ServerMessage = { now: number } & (
+  | { type: 'joined'; code: RoomCode; playerId: string; token: string }
+  | { type: 'room'; room: RoomView }
+  | { type: 'player-joined'; player: RoomPlayer }
+  | { type: 'player-left'; playerId: string }
+  | { type: 'player-connection'; playerId: string; connected: boolean }
+  | { type: 'match-started'; matchId: string }
+  | { type: 'error'; code: string }
+  | { type: string }
+);
+
+const HEROES: HeroId[] = ['veyra', 'korrik', 'draxen', 'brakka', 'tivor', 'mirell'];
+const LIVE_SERVER = 'wss://game-server-6fdd.onrender.com';
+
+/**
+ * Which server to use: `?server=ws://…` in the address wins, `?server=live` means the online one.
+ * Otherwise a page opened on this computer uses the local server (`npm run server`), and any other
+ * address uses the online server.
+ */
+function serverUrl(): string {
+  const asked = new URLSearchParams(location.search).get('server');
+  if (asked === 'live') return LIVE_SERVER;
+  if (asked) return asked;
+  return ['localhost', '127.0.0.1'].includes(location.hostname) ? 'ws://localhost:8080' : LIVE_SERVER;
+}
+
+// ------------------------------------------------------------------ state
+
+interface Context {
+  show: (build: () => Node) => void;
+  playOnThisPhone: () => void;
+}
+let ctx: Context;
+
+/** Saved per browser tab, so two tabs on one computer can be two players. */
+interface Session { code: RoomCode; playerId: string; token: string }
+const SESSION_KEY = 'onlineSession';
+const loadSession = (): Session | null => JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null') as Session | null;
+const saveSession = (s: Session | null) => (s ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)) : sessionStorage.removeItem(SESSION_KEY));
+
+let socket: WebSocket | null = null;
+let status: 'idle' | 'connecting' | 'open' = 'idle';
+let pending: ClientMessage | null = null;   // sent as soon as the connection opens
+let wanted = false;                         // true while the player is online: a dropped connection comes back
+let retryTimer = 0;
+let clockOffset = 0;                        // server time − this phone's time, from every message's `now`
+let me: string | null = null;
+let room: RoomView | null = null;
+let error: Key | null = null;
+let notice: string | null = null;           // "X joined", shown for a moment
+let screen: 'home' | 'create' | 'join' | 'room' | 'started' = 'home';
+let rejoining = false;                      // trying to get back into a room after a lost seat
+
+const serverNow = () => Date.now() + clockOffset;
+
+function connect(): void {
+  if (socket && status !== 'idle') return;
+  status = 'connecting';
+  render();
+  const ws = new WebSocket(serverUrl());
+  socket = ws;
+  ws.onopen = () => {
+    status = 'open';
+    const session = loadSession();
+    if (session && !pending) send({ type: 'reconnect', ...session });
+    if (pending) { send(pending); pending = null; }
+    render();
+  };
+  ws.onmessage = (e) => receive(JSON.parse(String(e.data)) as ServerMessage);
+  ws.onclose = () => {
+    if (socket !== ws) return;
+    socket = null;
+    status = 'idle';
+    // The free server sleeps and phones lose the network: try again while the player is online.
+    if (wanted) retryTimer = window.setTimeout(connect, 2000);
+    render();
+  };
+}
+
+function send(message: ClientMessage): void {
+  if (socket && status === 'open') socket.send(JSON.stringify(message));
+  else { pending = message; connect(); }
+}
+
+/** A choice in a room (hero, team, start): the old error message goes away. */
+function act(message: ClientMessage): void {
+  error = null;
+  send(message);
+  render();
+}
+
+function goOnline(message: ClientMessage): void {
+  error = null;
+  wanted = true;
+  send(message);
+}
+
+function goOffline(): void {
+  wanted = false;
+  window.clearTimeout(retryTimer);
+  if (socket && status === 'open') socket.send(JSON.stringify({ type: 'leave-room' } satisfies ClientMessage));
+  socket?.close();
+  socket = null;
+  status = 'idle';
+  pending = null;
+  saveSession(null);
+  me = null;
+  room = null;
+}
+
+const ERRORS: Record<string, Key> = {
+  'bad-message': 'errBadMessage', 'bad-name': 'errBadName', 'bad-seats': 'errBadSeats',
+  'room-not-found': 'errRoomNotFound', 'room-full': 'errRoomFull', 'match-started': 'errMatchStarted',
+  'hero-taken': 'errHeroTaken', 'team-mode-only': 'errTeamModeOnly', 'bad-team': 'errBadTeam',
+  'not-host': 'errNotHost', 'heroes-missing': 'errHeroesMissing', 'not-in-room': 'errNotInRoom',
+  'wrong-phase': 'errWrongPhase', 'not-your-turn': 'errNotYourTurn', 'not-pickable': 'errNotPickable',
+  'already-answered': 'errAlreadyAnswered', 'bad-redirect': 'errBadRedirect', 'bad-token': 'errBadToken',
+};
+
+function receive(m: ServerMessage): void {
+  clockOffset = m.now - Date.now();
+  switch (m.type) {
+    case 'joined': {
+      const j = m as Extract<ServerMessage, { type: 'joined' }>;
+      saveSession({ code: j.code, playerId: j.playerId, token: j.token });
+      me = j.playerId;
+      rejoining = false;
+      screen = 'room';
+      break;
+    }
+    case 'room': {
+      room = (m as Extract<ServerMessage, { type: 'room' }>).room;
+      if (room.started) screen = 'started';
+      break;
+    }
+    case 'player-joined': {
+      const p = (m as Extract<ServerMessage, { type: 'player-joined' }>).player;
+      notice = t('playerJoined', { name: p.name });
+      window.setTimeout(() => { notice = null; render(); }, 3000);
+      break;
+    }
+    case 'player-connection': {
+      const c = m as Extract<ServerMessage, { type: 'player-connection' }>;
+      const p = room?.players.find((x) => x.id === c.playerId);
+      if (p) p.connected = c.connected;
+      break;
+    }
+    case 'match-started':
+      screen = 'started';
+      break;
+    case 'error': {
+      const code = (m as Extract<ServerMessage, { type: 'error' }>).code;
+      if (code === 'bad-token') {
+        // The saved seat is gone. Before a match starts the server frees a seat as soon as the
+        // connection drops (a reload, a locked phone), so try once to join the same room again.
+        const old = loadSession();
+        saveSession(null);
+        me = null;
+        room = null;
+        if (old && !rejoining) {
+          rejoining = true;
+          error = null;
+          send({ type: 'join-room', code: old.code, name: nameToSend() });
+          break;
+        }
+      }
+      error = rejoining ? 'errBadToken' : ERRORS[code] ?? 'errBadMessage';
+      if (me === null) {               // not in a room: stop coming back, and show the home screen
+        wanted = false;
+        rejoining = false;
+        if (screen === 'room' || screen === 'started') screen = 'home';
+      }
+      break;
+    }
+    default:
+      return;   // match messages: the next step
+  }
+  render();
+}
+
+// ------------------------------------------------------------------ screens
+
+const NAME_KEY = 'playerName';
+const playerName = () => localStorage.getItem(NAME_KEY) ?? '';
+
+function render(): void {
+  ctx.show(() => {
+    const body = screen === 'home' ? home()
+      : screen === 'create' ? createRoom()
+      : screen === 'join' ? joinRoom()
+      : screen === 'room' ? waitingRoom()
+      : started();
+    return h('section', { class: 'online' },
+      status === 'connecting' ? h('p', { class: 'connecting' }, t('connecting')) : null,
+      wanted && status === 'idle' ? h('p', { class: 'connecting' }, t('reconnecting')) : null,
+      error ? h('p', { class: 'error' }, t(error)) : null,
+      body);
+  });
+}
+
+function nameField(): HTMLInputElement {
+  const input = h('input', { value: playerName(), maxlength: '16', placeholder: t('yourName'), 'aria-label': t('yourName') });
+  input.addEventListener('input', () => localStorage.setItem(NAME_KEY, input.value));
+  return input;
+}
+
+/** The name the server gets: what the player typed, or "Player" in the current language. */
+const nameToSend = () => [...(playerName().trim() || t('playerN', { n: '' }).trim())].slice(0, 16).join('');
+
+function home(): HTMLElement {
+  return h('div', { class: 'home' },
+    h('h2', {}, t('playOnline')),
+    h('label', { class: 'field' }, h('span', {}, t('yourName')), nameField()),
+    h('div', { class: 'home-buttons' },
+      button(t('createRoom'), () => { error = null; screen = 'create'; render(); }, 'primary'),
+      button(t('joinRoom'), () => { error = null; screen = 'join'; render(); }, 'primary'),
+      button(t('findMatch'), () => goOnline({ type: 'find-match', name: nameToSend() }), 'primary')),
+    h('p', { class: 'muted small' }, t('findMatchHint')),
+    h('h2', {}, t('playOffline')),
+    button(t('vsBotsHere'), () => { error = null; ctx.playOnThisPhone(); }),
+    h('p', { class: 'muted small' }, t('serverAddress', { url: serverUrl() })),
+  );
+}
+
+let createMode: 'solo' | 'teams' = 'solo';
+let createSeats = 4;
+
+function createRoom(): HTMLElement {
+  const choice = <V extends string | number>(values: V[], current: V, label: (v: V) => string, set: (v: V) => void) =>
+    h('div', { class: 'choices' }, ...values.map((v) => {
+      const b = button(label(v), () => { set(v); render(); }, v === current ? 'chosen' : '');
+      b.setAttribute('aria-pressed', String(v === current));
+      return b;
+    }));
+  return h('div', {},
+    button(t('back'), () => { error = null; screen = 'home'; render(); }, 'small'),
+    h('h2', {}, t('createRoom')),
+    h('label', { class: 'field' }, h('span', {}, t('yourName')), nameField()),
+    h('h3', {}, t('mode')),
+    choice<'solo' | 'teams'>(['solo', 'teams'], createMode, (m) => t(m === 'solo' ? 'modeSolo' : 'modeTeams'), (m) => {
+      createMode = m;
+      if (m === 'teams' && createSeats % 2 === 1) createSeats = 4;   // teams need an even number of seats
+    }),
+    h('h3', {}, t('seats')),
+    choice([2, 3, 4, 5, 6].filter((n) => createMode === 'solo' || n % 2 === 0), createSeats, String, (n) => { createSeats = n; }),
+    h('p', { class: 'muted small' }, t('botsFillSeats')),
+    button(t('create'), () => goOnline({ type: 'create-room', name: nameToSend(), mode: createMode, seats: createSeats }), 'primary'),
+  );
+}
+
+function joinRoom(): HTMLElement {
+  const code = h('input', {
+    class: 'code-input', maxlength: '4', autocomplete: 'off', autocapitalize: 'characters',
+    placeholder: 'K7P2', 'aria-label': t('roomCode'), dir: 'ltr',
+  });
+  const join = () => {
+    const value = code.value.trim().toUpperCase();
+    if (value.length !== 4) { error = 'errRoomNotFound'; render(); return; }
+    goOnline({ type: 'join-room', code: value, name: nameToSend() });
+  };
+  code.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+  window.setTimeout(() => code.focus(), 0);
+  return h('div', {},
+    button(t('back'), () => { error = null; screen = 'home'; render(); }, 'small'),
+    h('h2', {}, t('joinRoom')),
+    h('label', { class: 'field' }, h('span', {}, t('yourName')), nameField()),
+    h('label', { class: 'field' }, h('span', {}, t('roomCode')), code),
+    button(t('join'), join, 'primary'),
+  );
+}
+
+/** The player's name as shown: bots get "Bot n" in the current language. */
+function shownName(p: RoomPlayer, r: RoomView): string {
+  if (!p.bot) return p.name;
+  return t('botName', { n: r.players.filter((x) => x.bot).indexOf(p) + 1 });
+}
+
+function playerList(r: RoomView): HTMLElement {
+  const rows = r.players.map((p, i) => h('li', { class: p.connected ? '' : 'away' },
+    h('span', { class: 'dot', style: `background:${PLAYER_COLOURS[i] ?? '#999'}` }),
+    h('strong', {}, (p.bot ? '🤖 ' : '') + shownName(p, r)),
+    p.id === me ? h('span', { class: 'muted' }, ` (${t('you')})`) : null,
+    p.id === r.host && !r.matchmaking ? h('span', { class: 'tag' }, t('host')) : null,
+    r.mode === 'teams' && p.team ? h('span', { class: 'tag' }, t('teamN', { team: teamLabel(p.team) })) : null,
+    h('span', { class: 'muted' }, p.hero ? ` · ${heroName(p.hero).split(/[,،]/)[0]}` : ` · ${t('noHeroYet')}`),
+    p.connected ? null : h('span', { class: 'error small' }, ` · ${t('disconnected')}`),
+  ));
+  const free = r.seats - r.players.length;
+  for (let i = 0; i < free; i++) rows.push(h('li', { class: 'muted' }, t('emptySeat')));
+  return h('ul', { class: 'room-players' }, ...rows);
+}
+
+const teamLabel = (team: TeamId) => (getLang() === 'ar' ? { A: 'أ', B: 'ب', C: 'ج' }[team] : team);
+
+function waitingRoom(): HTMLElement {
+  const r = room;
+  if (!r) return h('p', { class: 'muted' }, t('connecting'));
+  const mine = r.players.find((p) => p.id === me);
+  const taken = new Set(r.players.filter((p) => p.id !== me && p.hero).map((p) => p.hero));
+  const heroes = h('div', { class: 'choices heroes' }, ...HEROES.map((hero) => {
+    const b = button(heroName(hero).split(/[,،]/)[0]!, () => act({ type: 'pick-hero', hero }), mine?.hero === hero ? 'chosen' : '');
+    b.disabled = taken.has(hero);
+    b.title = heroName(hero);
+    return b;
+  }));
+  const teams: TeamId[] = r.seats === 6 ? ['A', 'B', 'C'] : ['A', 'B'];
+  const countdown = r.matchmaking && r.startsAt !== undefined ? h('p', { class: 'countdown', id: 'room-countdown' }) : null;
+  if (countdown) tickCountdown(r.startsAt!);
+  const isHost = r.host === me && !r.matchmaking;
+  return h('div', { class: 'waiting' },
+    r.matchmaking
+      ? h('div', {}, h('h2', {}, t('findingMatch')), countdown, h('p', { class: 'muted small' }, t('matchStartsWhen', { n: r.seats })))
+      : h('div', {},
+        h('h2', {}, t('waitingRoom')),
+        h('p', {}, t('shareCode')),
+        h('p', { class: 'room-code' }, h('span', { dir: 'ltr' }, r.code))),
+    notice ? h('p', { class: 'notice' }, notice) : null,
+    h('h3', {}, t('playersCount', { n: r.players.length, seats: r.seats })),
+    playerList(r),
+    h('h3', {}, t('pickHero')),
+    heroes,
+    r.mode === 'teams'
+      ? h('div', {}, h('h3', {}, t('pickTeam')),
+        h('div', { class: 'choices' }, ...teams.map((team) =>
+          button(t('teamN', { team: teamLabel(team) }), () => act({ type: 'pick-team', team }), mine?.team === team ? 'chosen' : ''))))
+      : null,
+    isHost ? h('p', { class: 'muted small' }, t('hostStartHint')) : null,
+    isHost ? button(t('startMatch'), () => act({ type: 'start-match' }), 'primary') : null,
+    !isHost && !r.matchmaking ? h('p', { class: 'muted' }, t('waitingForHost')) : null,
+    h('div', { class: 'row' }, button(t('leaveRoom'), () => { goOffline(); screen = 'home'; render(); }, 'small')),
+  );
+}
+
+/** Updates the matchmaking countdown twice a second, as long as it is on screen. One timer at a time. */
+let countdownTimer = 0;
+function tickCountdown(startsAt: number): void {
+  window.clearInterval(countdownTimer);
+  const tick = () => {
+    const el = document.getElementById('room-countdown');
+    if (!el) { window.clearInterval(countdownTimer); return; }
+    el.textContent = t('startsIn', { s: Math.max(0, Math.ceil((startsAt - serverNow()) / 1000)) });
+  };
+  window.setTimeout(tick, 0);
+  countdownTimer = window.setInterval(tick, 500);
+}
+
+function started(): HTMLElement {
+  return h('div', { class: 'waiting' },
+    h('h2', {}, t('matchStarted')),
+    room ? playerList(room) : null,
+    h('p', { class: 'muted' }, t('matchOnlineSoon')),
+    button(t('leaveRoom'), () => { goOffline(); screen = 'home'; render(); }, 'small'),
+  );
+}
+
+// ------------------------------------------------------------------ entry points
+
+export function initOnline(context: Context): void {
+  ctx = context;
+  // Coming back to the page with a saved seat (a reload, or the phone slept): reconnect to it.
+  if (loadSession()) { wanted = true; screen = 'room'; connect(); }
+}
+
+export function homeScreen(): void {
+  if (!wanted) screen = 'home';
+  render();
+}
