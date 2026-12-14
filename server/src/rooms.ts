@@ -15,6 +15,8 @@ export const ROOMS = {
   maxSeats: 6,
   closeAfterMs: 10 * 60_000,                          // a room closes 10 minutes after its last person disconnects
   teams: ['A', 'B'],                                  // default teams for players who picked none
+  matchSize: 4,                                       // matchmaking: people per match
+  matchWaitMs: 30_000,                                // matchmaking: start this long after the first person joined, bots in the empty seats
 } as const;
 
 interface Member {
@@ -36,6 +38,9 @@ interface Room {
   nextId: number;
   game?: Game;
   closeTimer?: () => void;
+  matchmaking: boolean;
+  startsAt?: number;        // matchmaking: when the match starts if the room is not full by then
+  startTimer?: () => void;
 }
 
 export interface LobbyOptions {
@@ -85,7 +90,7 @@ export class Lobby {
     switch (m.type) {
       case 'create-room': return this.create(conn, m.name, m.mode, m.seats);
       case 'join-room': return this.join(conn, m.code, m.name);
-      case 'find-match': return 'bad-message';   // matchmaking comes in the next step of #76
+      case 'find-match': return this.findMatch(conn, m.name);
       case 'reconnect': return this.reconnect(conn, m.code, m.playerId, m.token);
       default: break;
     }
@@ -135,7 +140,7 @@ export class Lobby {
     const name = cleanName(rawName);
     if (name === null) return 'bad-name';
     if (!Number.isInteger(seats) || seats < ROOMS.minSeats || seats > ROOMS.maxSeats) return 'bad-seats';
-    const room: Room = { code: this.newCode(), mode, seats, hostId: 'p1', members: [], nextId: 1 };
+    const room: Room = { code: this.newCode(), mode, seats, hostId: 'p1', members: [], nextId: 1, matchmaking: false };
     this.rooms.set(room.code, room);
     this.addMember(conn, room, name);
     return null;
@@ -153,6 +158,26 @@ export class Lobby {
     return null;
   }
 
+  /** Matchmaking: the oldest open public room with a free seat, or a new one that starts in 30 s. */
+  private findMatch(conn: Connection, rawName: string): ServerError | null {
+    if (this.seats.has(conn)) return 'wrong-phase';
+    const name = cleanName(rawName);
+    if (name === null) return 'bad-name';
+    let room = [...this.rooms.values()].find((r) => r.matchmaking && !r.game && r.members.length < r.seats);
+    if (!room) {
+      const now = this.options.clock.now();
+      const created: Room = {
+        code: this.newCode(), mode: 'solo', seats: ROOMS.matchSize, hostId: 'p1', members: [], nextId: 1,
+        matchmaking: true, startsAt: now + ROOMS.matchWaitMs,
+      };
+      created.startTimer = this.options.clock.after(ROOMS.matchWaitMs, () => this.launch(created));
+      this.rooms.set(created.code, created);
+      room = created;
+    }
+    this.addMember(conn, room, name);
+    return null;
+  }
+
   private addMember(conn: Connection, room: Room, name: string): void {
     const member: Member = { id: `p${room.nextId++}`, name, bot: false, token: randomBytes(16).toString('hex'), conn };
     if (room.members.length === 0) room.hostId = member.id;
@@ -163,6 +188,7 @@ export class Lobby {
       if (other !== member && other.conn) this.send(other.conn, { type: 'player-joined', player: playerOf(member) });
     }
     this.sendRoom(room);
+    if (room.matchmaking && room.members.length >= room.seats) this.launch(room);
   }
 
   private removeMember(room: Room, member: Member): void {
@@ -179,16 +205,24 @@ export class Lobby {
 
   private start(room: Room, playerId: string): ServerError | null {
     if (room.game) return 'match-started';
-    if (room.hostId !== playerId) return 'not-host';
+    if (room.matchmaking || room.hostId !== playerId) return 'not-host';   // matchmaking rooms start by themselves
     if (room.members.some((m) => !m.bot && m.hero === undefined)) return 'heroes-missing';
+    this.launch(room);
+    return null;
+  }
 
-    // Bots in the empty seats, with heroes nobody took.
+  /** Starts the match: bots in the empty seats, and (matchmaking) heroes for people who picked none. */
+  private launch(room: Room): void {
+    if (room.game) return;
+    room.startTimer?.();
+    delete room.startTimer;
     const random = this.options.random ?? Math.random;
     const free = HERO_IDS.filter((h) => !room.members.some((m) => m.hero === h));
+    const takeHero = () => free.splice(Math.floor(random() * free.length), 1)[0]!;
+    for (const m of room.members) if (m.hero === undefined) m.hero = takeHero();
     let n = 1;
     while (room.members.length < room.seats) {
-      const hero = free.splice(Math.floor(random() * free.length), 1)[0]!;
-      room.members.push({ id: `p${room.nextId++}`, name: `Bot ${n++}`, hero, bot: true, token: '' });
+      room.members.push({ id: `p${room.nextId++}`, name: `Bot ${n++}`, hero: takeHero(), bot: true, token: '' });
     }
 
     let teams: Team[] | undefined;
@@ -221,7 +255,6 @@ export class Lobby {
     });
     this.sendRoom(room);
     room.game.start();
-    return null;
   }
 
   private reconnect(conn: Connection, rawCode: string, playerId: string, token: string): ServerError | null {
@@ -254,6 +287,7 @@ export class Lobby {
   private closeRoom(room: Room): void {
     room.game?.stop();
     room.closeTimer?.();
+    room.startTimer?.();
     for (const m of room.members) if (m.conn) this.seats.delete(m.conn);
     this.rooms.delete(room.code);
   }
@@ -274,7 +308,8 @@ export class Lobby {
       mode: room.mode,
       seats: room.seats,
       host: room.hostId,
-      matchmaking: false,
+      matchmaking: room.matchmaking,
+      ...(room.startsAt !== undefined && !room.game ? { startsAt: room.startsAt } : {}),
       players: room.members.map(playerOf),
       started: room.game !== undefined,
     };
