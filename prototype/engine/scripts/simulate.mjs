@@ -10,7 +10,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, arg, i, all
 const data = new URL('../../../data/', import.meta.url);
 const governorates = JSON.parse(readFileSync(new URL('governorates.json', data), 'utf8'));
 const questionsDir = new URL('questions/', data);
-const questions = readdirSync(questionsDir).filter((f) => f.endsWith('.json'))
+const questions = readdirSync(questionsDir).filter((f) => f.endsWith('.json')).sort()   // sorted: the file order sets the deck
   .flatMap((f) => JSON.parse(readFileSync(new URL(f, questionsDir), 'utf8')));
 
 const range = (text) => {
