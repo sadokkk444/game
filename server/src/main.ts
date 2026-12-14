@@ -14,3 +14,9 @@ const questions = readdirSync(questionsDir).filter((f) => f.endsWith('.json')).s
 const port = Number(process.env['PORT'] ?? 8080);
 const server = await startServer({ port, clock: realClock, governorates, questions });
 console.log(`Game server on ws://localhost:${server.port} (${governorates.length} governorates, ${questions.length} questions)`);
+
+// Hosts (Render) stop the server with SIGTERM before a new version starts. Matches in progress end.
+process.once('SIGTERM', () => {
+  console.log('Stopping: the server is being replaced or shut down');
+  void server.close().then(() => process.exit(0));
+});

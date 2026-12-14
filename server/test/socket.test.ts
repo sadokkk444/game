@@ -30,6 +30,14 @@ async function client(port: number) {
 }
 
 describe('over real WebSockets', () => {
+  it('answers GET /health, for the host', async () => {
+    server = await startServer({ port: 0, clock: new FakeClock(), governorates, questions });
+    const res = await fetch(`http://localhost:${server.port}/health`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, rooms: 0 });
+    expect((await fetch(`http://localhost:${server.port}/nope`)).status).toBe(404);
+  });
+
   it('create, join with the code, pick heroes, start: both phones get the match', async () => {
     server = await startServer({ port: 0, clock: new FakeClock(), governorates, questions });
     const a = await client(server.port);
