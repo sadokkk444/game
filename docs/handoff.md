@@ -37,6 +37,19 @@ Format:
 - Next: wait for Sadok's answer; then data format PR (`value` for governorates, `governorate` for questions) and new issues.
 - For Sadok: please read the proposal and answer the open questions at the end. Each part can be accepted or refused on its own. The open PRs (#19 to #23) should still be merged first.
 
+## 2026-12-13 — Yusf (@Yusf-afk), issue #9 (first part)
+- Done: browser prototype in `prototype/ui/`, one phone passed between 2 to 6 players, Arabic (right to left) and English: setup, the split with questions, capitals, the round question, planning (moves and attacks with the estimated win chance and the engine's error codes), round results and the final ranking. Map drawn from OpenStreetMap outlines (`data/map-shapes.json`).
+- Run it: `npm install`, then `npm run dev`, and open http://localhost:5173.
+- Then (same PR, after reviewing and approving #19, #20, #21): the planning screen has recruiting, buildings, phantom armies and the bonus choice; each phone's map uses the engine's `viewFor`; results show the end-of-round events (region completed, upkeep). This branch now includes #21.
+- Next: spells and pacts with #6.
+- For Sadok: merge #19, #20, #21 in order, then #22.
+
+## 2026-12-13 — Sadok (@sadokkk444), issue #5
+- Done: merged #13, #16, #18 and #17. #19 (codes, data format) and #20 (codes, missed picks) wait for review. Economy in `prototype/engine/src/economy.ts` and fog of war in `view.ts` (`viewFor`, `resultViewFor`). 148 tests.
+- Rule choices in `docs/decisions.md` (4 lines); please check them.
+- `endRound(state, now, map)` now returns `{ state, events }`; `viewFor` and `resultViewFor` take the map (added to #19).
+- Next: #6 (spells, pacts and betrayal, rebels, the Great War's no-pacts rule).
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #8
 - Done: first 100 questions in `data/questions/<theme>.json` (6 themes, 70 choice + 30 number), Arabic and English, each with a Wikipedia source. `node data/check-questions.mjs` checks them against the format.
 - Right answers are spread over the 4 positions (17/19/20/14).

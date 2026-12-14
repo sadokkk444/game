@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TIMING, checkMove, createRng, endRound, leaderOf, ownedBy, resolveRound, standings } from '../src/index.ts';
+import { TIMING, checkMove, checkOrders, createRng, endRound, leaderOf, ownedBy, resolveRound, standings } from '../src/index.ts';
 import type { MatchState, PlayerOrders } from '../src/index.ts';
 import { T0, map, move, noLuck, ordersOf, u, warState } from './helpers.ts';
 
@@ -64,20 +64,20 @@ describe('checking moves', () => {
   });
 
   it('refuses a governorate that is not a neighbour', () => {
-    expect(check(mv(['tunis', 'sfax']))).toMatch(/not neighbours/);
+    expect(check(mv(['tunis', 'sfax']))).toBe('not-neighbour');
   });
 
   it('refuses an army that does not start in the player\'s governorate', () => {
-    expect(check(mv(['ariana', 'tunis']))).toMatch(/your governorate/);
+    expect(check(mv(['ariana', 'tunis']))).toBe('not-your-governorate');
   });
 
   it('refuses more units than are ready there', () => {
-    expect(check(mv(['tunis', 'ariana'], u(4)))).toMatch(/not enough/);
-    expect(checkMove(s, map, 'a', mv(['tunis', 'ariana'], u(2)), { tunis: u(2) })).toMatch(/not enough/);
+    expect(check(mv(['tunis', 'ariana'], u(4)))).toBe('not-enough-units');
+    expect(checkMove(s, map, 'a', mv(['tunis', 'ariana'], u(2)), { tunis: u(2) })).toBe('not-enough-units');
   });
 
   it('refuses a move with no units and no hero', () => {
-    expect(check(mv(['tunis', 'ariana'], u(0)))).toMatch(/no units/);
+    expect(check(mv(['tunis', 'ariana'], u(0)))).toBe('no-units');
     expect(check(mv(['tunis', 'ariana'], u(0), true))).toBeNull();
   });
 
@@ -86,32 +86,59 @@ describe('checking moves', () => {
   });
 
   it('only cavalry move 2 governorates', () => {
-    expect(check(mv(['tunis', 'manouba', 'beja'], u(1, 0, 2)))).toMatch(/only cavalry/);
+    expect(check(mv(['tunis', 'manouba', 'beja'], u(1, 0, 2)))).toBe('cavalry-only');
   });
 
   it('a 2-governorate move must pass through the player\'s own governorate', () => {
-    expect(check(mv(['tunis', 'ariana', 'bizerte'], u(0, 0, 2)))).toMatch(/your own governorate/);
+    expect(check(mv(['tunis', 'ariana', 'bizerte'], u(0, 0, 2)))).toBe('path-not-own');
   });
 
   it('cavalry move only 1 governorate in mountains or desert', () => {
     expect(check(mv(['manouba', 'zaghouan', 'sousse'], u(0, 0, 0)))).not.toBeNull();
     const t = warState({ manouba: ['a', u(0, 0, 3)], zaghouan: ['a', u(1)] });
-    expect(checkMove(t, map, 'a', mv(['manouba', 'zaghouan', 'sousse'], u(0, 0, 2)))).toMatch(/mountains or desert/);
+    expect(checkMove(t, map, 'a', mv(['manouba', 'zaghouan', 'sousse'], u(0, 0, 2)))).toBe('cavalry-terrain');
   });
 
   it('refuses a governorate captured last round', () => {
     const t = JSON.parse(JSON.stringify(s)) as MatchState;
     t.governorates['ariana']!.protectedUntilRound = 1;
-    expect(check(mv(['tunis', 'ariana']), t)).toMatch(/just captured/);
+    expect(check(mv(['tunis', 'ariana']), t)).toBe('protected');
     t.round = 2;
     expect(check(mv(['tunis', 'ariana']), t)).toBeNull();
   });
 
   it('the hero must be there and not wounded', () => {
-    expect(check(mv(['manouba', 'beja'], u(1), true))).toMatch(/not there/);
+    expect(check(mv(['manouba', 'beja'], u(1), true))).toBe('hero-not-there');
     const t = JSON.parse(JSON.stringify(s)) as MatchState;
     t.players[0]!.heroWoundedUntilRound = 1;
-    expect(check(mv(['tunis', 'ariana'], u(1), true), t)).toMatch(/wounded/);
+    expect(check(mv(['tunis', 'ariana'], u(1), true), t)).toBe('hero-wounded');
+  });
+});
+
+describe('checking a whole order list', () => {
+  const s = warState({ tunis: ['a', u(6)], manouba: ['a', u(6)], sfax: ['b', u(2)], ariana: ['b', u(2)] });
+
+  it('gives one result per order, null for other kinds of order', () => {
+    expect(checkOrders(s, map, 'a', [
+      move(['tunis', 'ariana'], u(2)),
+      { type: 'bonus', to: 'defence' },
+      move(['tunis', 'sfax'], u(1)),
+    ])).toEqual([null, null, 'not-neighbour']);
+  });
+
+  it('counts units already sent by earlier moves', () => {
+    expect(checkOrders(s, map, 'a', [move(['tunis', 'ariana'], u(4)), move(['tunis', 'manouba'], u(3))]))
+      .toEqual([null, 'not-enough-units']);
+  });
+
+  it('the hero goes with one army only', () => {
+    expect(checkOrders(s, map, 'a', [move(['tunis', 'ariana'], u(1), true), move(['tunis', 'manouba'], u(1), true)]))
+      .toEqual([null, 'hero-already-moving']);
+  });
+
+  it('at most 10 units attacking one governorate', () => {
+    expect(checkOrders(s, map, 'a', [move(['tunis', 'ariana'], u(6)), move(['manouba', 'ariana'], u(5))]))
+      .toEqual([null, 'over-10-units']);
   });
 });
 
@@ -221,7 +248,7 @@ describe('heroes', () => {
     expect(a.heroWoundedUntilRound).toBe(2);
     expect(r.events).toContainEqual({ type: 'hero-wounded', player: 'a', untilRound: 2 });
     const round2 = { ...r.newState, round: 2 };
-    expect(checkMove(round2, map, 'a', { type: 'move', path: ['tunis', 'manouba'], units: u(1), withHero: true })).toMatch(/wounded/);
+    expect(checkMove(round2, map, 'a', { type: 'move', path: ['tunis', 'manouba'], units: u(1), withHero: true })).toBe('hero-wounded');
     const round3 = { ...r.newState, round: 3 };
     expect(checkMove(round3, map, 'a', { type: 'move', path: ['tunis', 'manouba'], units: u(1), withHero: true })).toBeNull();
   });
@@ -267,7 +294,7 @@ describe('rebels', () => {
 describe('end of the round', () => {
   it('gives 1 control point per governorate', () => {
     const s = warState({ tunis: ['a'], ariana: ['a'], sfax: ['b'] });
-    const e = endRound(s, T0 + 60_000);
+    const e = endRound(s, T0 + 60_000, map).state;
     expect(player(e, 'a').controlPoints).toBe(2);
     expect(player(e, 'b').controlPoints).toBe(1);
     expect(e.phase).toBe('round-end');
@@ -275,13 +302,13 @@ describe('end of the round', () => {
 
   it('gives 2 control points per governorate in the Great War', () => {
     const s = warState({ tunis: ['a'], ariana: ['a'], sfax: ['b'] });
-    const e = endRound(s, s.warEndsAt! - 60_000);
+    const e = endRound(s, s.warEndsAt! - 60_000, map).state;
     expect(player(e, 'a').controlPoints).toBe(4);
   });
 
   it('finishes the match after 20 minutes', () => {
     const s = warState({ tunis: ['a'] });
-    expect(endRound(s, s.warEndsAt!).phase).toBe('finished');
+    expect(endRound(s, s.warEndsAt!, map).state.phase).toBe('finished');
   });
 });
 
