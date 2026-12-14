@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), issue #45 (questions)
+- Done: 240 choice and number questions (40 per theme): 42 Tunisia-focused questions replaced with general ones (8 world-famous ones kept: Carthage, Hannibal, Punic Wars, Ibn Khaldun, El Jem, Tatooine, the capital, couscous), and 140 new. Right answers 45/45/45/45 over the 4 positions.
+- 60 true or false questions (10 per theme, 30 true / 30 false) are in a second PR, to merge after #42 and the engine part (#41 in #43).
+- Every source page checked on Wikipedia; uncertain facts checked against the article text.
+- Next for Yusf: #46, the landscape prototype.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), issue #40 (Stage 2 starts)
 - Done: true or false questions in the data format (`kind: 'true-false'`, `answer` 1 or 0, no options) and in `check-questions.mjs`. Roadmap: Stage 1 ticked, current stage set to 2.
 - For Sadok: please approve (data format change). The engine part is issue #41: `'true-false'` checked like `'choice'`, 8 s timer.
