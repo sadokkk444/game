@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   RuleError, TIMING, autoPick, beginRoundQuestion, beginSplitQuestion, createMatch, endRoundQuestion,
-  endSplitQuestion, isGreatWar, ownedBy, pickGovernorate, rankAnswers, startWar,
+  endSplitQuestion, isCorrect, isGreatWar, ownedBy, pickGovernorate, pickableGovernorates, questionMs, rankAnswers, startWar,
 } from '../src/index.ts';
 import type { Answer, MatchState } from '../src/index.ts';
-import { T0, choiceQuestion, governorates, map, newMatch, numberQuestion, u } from './helpers.ts';
+import { T0, choiceQuestion, governorates, map, newMatch, numberQuestion, trueFalseQuestion, u } from './helpers.ts';
 
 const answer = (playerId: string, value: number, receivedAt: number, questionId = 'q1'): Answer =>
   ({ playerId, questionId, value, receivedAt });
@@ -59,6 +59,15 @@ describe('ranking answers', () => {
   });
 });
 
+describe('heroes', () => {
+  it('two players cannot pick the same hero', () => {
+    expect(() => createMatch({
+      matchId: 'm', mode: 'solo', governorates, seedSecret: 's', now: T0,
+      players: [{ id: 'a', name: 'A', hero: 'veyra' }, { id: 'b', name: 'B', hero: 'veyra' }],
+    })).toThrow(RuleError);
+  });
+});
+
 describe('the split', () => {
   const q = choiceQuestion('q1', 2);
 
@@ -67,8 +76,8 @@ describe('the split', () => {
     expect(s.phaseEndsAt).toBe(T0 + TIMING.splitChoiceMs);
     s = endSplitQuestion(s, q, [answer('b', 2, 100), answer('a', 2, 200), answer('c', 0, 50)], T0);
     expect(s.split!.pickOrder).toEqual(['b', 'a']);
-    s = pickGovernorate(s, 'b', 'tunis', T0);
-    s = pickGovernorate(s, 'a', 'sfax', T0);
+    s = pickGovernorate(s, 'b', 'tunis', T0, map);
+    s = pickGovernorate(s, 'a', 'sfax', T0, map);
     expect(s.governorates['tunis']!.owner).toBe('b');
     expect(s.governorates['sfax']!.owner).toBe('a');
     expect(s.split!.questionIndex).toBe(1);
@@ -76,6 +85,40 @@ describe('the split', () => {
 
   it('a number question gives 15 seconds', () => {
     expect(beginSplitQuestion(newMatch(), numberQuestion(), T0).phaseEndsAt).toBe(T0 + TIMING.splitNumberMs);
+  });
+
+  it('a true or false question gives 8 seconds, in the split and in the round', () => {
+    const tf = trueFalseQuestion('t1', 1);
+    expect(beginSplitQuestion(newMatch(), tf, T0).phaseEndsAt).toBe(T0 + 8_000);
+    const s = newMatch();
+    s.phase = 'round-end';
+    expect(beginRoundQuestion(s, tf, T0).phaseEndsAt).toBe(T0 + 8_000);
+    expect(questionMs(choiceQuestion(), 'round')).toBe(TIMING.questionMs);
+  });
+
+  it('true or false: the first correct answer wins the split, like a choice', () => {
+    const tf = trueFalseQuestion('t1', 0);
+    const s = endSplitQuestion(beginSplitQuestion(newMatch(), tf, T0), tf,
+      [answer('a', 1, 50, 't1'), answer('b', 0, 300, 't1'), answer('c', 0, 100, 't1')], T0);
+    expect(s.split!.pickOrder).toEqual(['c', 'b']);
+    expect(isCorrect(tf, 0)).toBe(true);
+    expect(isCorrect(tf, 1)).toBe(false);
+  });
+
+  it('after the first pick, a pick must touch the player\'s land', () => {
+    let s = endSplitQuestion(beginSplitQuestion(newMatch(), q, T0), q, [answer('a', 2, 100)], T0);
+    s = pickGovernorate(s, 'a', 'tunis', T0, map);
+    expect(() => pickGovernorate(s, 'a', 'sfax', T0, map)).toThrow(RuleError);
+    expect(pickableGovernorates(s, 'a', map).sort()).toEqual(['ariana', 'ben-arous', 'manouba']);
+    s = pickGovernorate(s, 'a', 'ariana', T0, map);
+    expect(s.governorates['ariana']!.owner).toBe('a');
+  });
+
+  it('with no free neighbour, any free governorate can be picked', () => {
+    const s = endSplitQuestion(beginSplitQuestion(newMatch(), q, T0), q, [answer('a', 2, 100)], T0);
+    for (const id of ['ariana', 'ben-arous', 'manouba']) s.governorates[id]!.owner = 'b';
+    s.governorates['tunis']!.owner = 'a';
+    expect(pickableGovernorates(s, 'a', map)).toContain('sfax');
   });
 
   it('with 2 players the winner takes both governorates', () => {
@@ -95,9 +138,9 @@ describe('the split', () => {
 
   it('refuses a pick out of turn or of a taken governorate', () => {
     let s = endSplitQuestion(beginSplitQuestion(newMatch(), q, T0), q, [answer('a', 2, 100), answer('b', 2, 200)], T0);
-    expect(() => pickGovernorate(s, 'b', 'tunis', T0)).toThrow(RuleError);
-    s = pickGovernorate(s, 'a', 'tunis', T0);
-    expect(() => pickGovernorate(s, 'b', 'tunis', T0)).toThrow(RuleError);
+    expect(() => pickGovernorate(s, 'b', 'tunis', T0, map)).toThrow(RuleError);
+    s = pickGovernorate(s, 'a', 'tunis', T0, map);
+    expect(() => pickGovernorate(s, 'b', 'tunis', T0, map)).toThrow(RuleError);
   });
 
   it('auto-picks the first free governorate when the player owns none yet', () => {
@@ -201,14 +244,14 @@ describe('the round question', () => {
     expect(s.currentQuestionId).toBe('q1');
   });
 
-  it('gives +3 for a correct answer and +1 more to the fastest, into the chosen resource', () => {
+  it('gives +2 for a correct answer into the chosen resource, with no bonus for the fastest', () => {
     const before = inQuestion();
     before.players.find((p) => p.id === 'b')!.bonusTo = 'defence';
     const s = endRoundQuestion(before, choiceQuestion('q1', 2),
       [answer('a', 2, 300), answer('b', 2, 100), answer('c', 1, 50)], T0);
     const [a, b, c] = s.players;
-    expect([a!.attack, a!.defence]).toEqual([13, 10]);
-    expect([b!.attack, b!.defence]).toEqual([10, 14]);
+    expect([a!.attack, a!.defence]).toEqual([12, 10]);
+    expect([b!.attack, b!.defence]).toEqual([10, 12]);
     expect([c!.attack, c!.defence]).toEqual([10, 10]);
   });
 
@@ -218,7 +261,7 @@ describe('the round question', () => {
     const q = numberQuestion('n1', 1956, 2);
     const r = endRoundQuestion(beginRoundQuestion(s, q, T0), q,
       [answer('a', 1958, 100, 'n1'), answer('b', 1959, 50, 'n1')], T0);
-    expect(r.players[0]!.attack).toBe(14);
+    expect(r.players[0]!.attack).toBe(12);
     expect(r.players[1]!.attack).toBe(10);
   });
 
