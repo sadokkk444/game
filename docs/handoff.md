@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Sadok (@sadokkk444), stage 1
+- Done: merged #19, #20, #21, #22, then #33, #35, #25 (design v0.5) and #31 (governorate values). Conflicts in handoff/decisions fixed by keeping both sides.
+- Decided: the rules engine runs on the server only; the Unity app holds no rules (this PR).
+- Waiting: #23 needs the 14 new error messages in `prototype/ui/src/i18n.ts` (asked on #23), then I merge it.
+- Next: when stage 1 is done, stage 2 engine work (value-based income, recruit limit, upkeep 1 per 5, adjacent split picks, unique heroes, +2 round reward, bots).
+
 ## 2026-12-14 (night) — Yusf (@Yusf-afk), issues #24, #34
 - Done: `docs/design-v0.5.md`, the full rules from Yusf's answers (#32). It replaces the v0.5 proposal in this PR (#25): duels, walls, morale, growth, alliances and home-ground questions are out; governorate value, adjacent split picks, true or false questions, +2 round reward, landscape, realistic fantasy, real-terrain map are in.
 - `docs/roadmap.md` (#34): 8 stages, the next one starts only when the current one is 100% done. We are in stage 1.

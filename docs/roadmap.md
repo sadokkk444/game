@@ -23,7 +23,7 @@ Yusf:
 - [ ] Finish or close his open PRs (#22, #31).
 
 Both:
-- [ ] Decide how the Unity app will run the rules engine (the engine is TypeScript, Unity uses C#). Options: run the engine on the server only and play online only, embed a JavaScript runtime in Unity, or port the engine to C# later. Write the choice in `docs/decisions.md`.
+- [x] Decide how the Unity app will run the rules engine (the engine is TypeScript, Unity uses C#). Options: run the engine on the server only and play online only, embed a JavaScript runtime in Unity, or port the engine to C# later. Write the choice in `docs/decisions.md`. **Chosen: the server only** (`decisions.md`, 2026-12-14).
 - [ ] Every number in v0.5 (costs, timings, bonuses) has a starting value.
 - [ ] `design-v0.5.md` merged. `CLAUDE.md` points to it instead of v0.4.
 
@@ -67,7 +67,7 @@ Done when: friends who played say they want to play again, and the simulator sho
 Goal: friends play from their own phones over the internet.
 
 Sadok (server):
-- [ ] Firebase (or the choice from stage 1): the server runs the engine and decides everything; phones only send orders.
+- [ ] Firebase or a small Node server: the server runs the engine and decides everything; phones only send orders.
 - [ ] Private rooms with a code, matchmaking with strangers, bots fill empty seats.
 - [ ] A player who drops can come back to the match.
 
@@ -99,7 +99,7 @@ Goal: the game in Unity, on Android and iPhone, with the stage 5 art.
 
 - [ ] Yusf: 3D map with real terrain, armies and battles on the map, HUD, all screens, Arabic right to left.
 - [ ] Yusf: hero 3D models (made or bought, then adjusted).
-- [ ] Sadok: connect Unity to the server; local matches against bots.
+- [ ] Sadok: connect Unity to the server; matches against bots (the bots run on the server).
 - [ ] Both: the app runs smoothly on a cheap Android phone.
 
 Done when: a full online match plays in the Unity app on Android and iPhone, with the same results as the browser version.

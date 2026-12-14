@@ -4,6 +4,7 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | The rules engine runs on the server only (TypeScript on Node, in Firebase Cloud Functions or a small Node server). The Unity app sends orders and shows what the server sends (each player's `viewFor`); it holds no game rules. Every match needs the internet, bots included. A C# port is possible after release, once the rules stop changing | One copy of the rules and its tests; secret orders never reach other phones; the design is online-only anyway (rooms, matchmaking, bots); a rule change needs no app update. A JavaScript runtime in Unity is heavy and fragile on iOS |
 | 2026-12-14 | v0.5 (`docs/design-v0.5.md`) replaces v0.4 as the design. Question duels, capital walls, morale, value growth, alliances, home-ground questions and campaign mode from the v0.5 proposal are not taken | Yusf's design interview (#32): strategy war first, questions only for the split and round resources |
 | 2026-12-14 | Split: after your first pick, a pick must touch your land; if no free neighbour, any free governorate | Countries grow in one piece (Yusf, #32) |
 | 2026-12-14 | Round question reward +2 (was +3), no bonus for the fastest | Yusf wants questions to give only a small edge (#32) |

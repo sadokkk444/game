@@ -354,6 +354,8 @@ Epic orchestral fantasy music. Bigger and faster during the Great War.
 
 Unchanged from v0.4: Unity (Android and iOS), Unity Localization and RTLTMPro for Arabic, Blender and Mixamo for 3D, Firebase (Authentication, Realtime Database, Cloud Functions) for online play, Figma for screens, GitHub. Matchmaking and bots run on the server.
 
+**Where the rules run:** the rules engine (TypeScript) runs on the server only. The Unity app sends the player's orders and shows what the server sends back (that player's view of the match); it holds no game rules. Every match, against bots too, needs the internet.
+
 **Security:** secret orders go to the server only and never reach other phones before resolution.
 
 ## Building the game
@@ -362,7 +364,7 @@ The stages, with a checklist for each, are in `docs/roadmap.md`. We finish one s
 
 ## Open points
 
-- [ ] How the Unity app runs the TypeScript engine (server only, a JavaScript runtime in Unity, or a C# port). Stage 1.
+- [x] How the Unity app runs the TypeScript engine: on the server only (see `decisions.md`, 2026-12-14).
 - [ ] Choose the game's name.
 - [ ] Are 40 seconds enough for planning when a player owns 6 or 7 governorates?
 - [ ] Is the round reward (+2) right: small but still worth trying for?
