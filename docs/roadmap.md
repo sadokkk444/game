@@ -8,7 +8,7 @@ We work on one stage at a time. **Nobody starts stage N+1 until every box of sta
 
 Inside a stage, Yusf and Sadok work in parallel on their own parts (see `CLAUDE.md` for who owns what).
 
-Current stage: **Stage 2** (Stage 1 done: both said so in #38 on 2026-12-14).
+Current stage: **Stage 3**, waiting for both to say "Stage 3 done" in #71; then Stage 4 (Stage 1 done in #38, Stage 2 done in #55, on 2026-12-14).
 
 ## Stage 1: Lock the design
 
@@ -56,9 +56,9 @@ Done when: one person can play a full 15 to 25 minute match against 3 bots in th
 Goal: the numbers feel right. Still no art.
 
 - [x] Sadok: a simulator that runs 1,000 bot matches and reports match length, who wins and why. `npm run simulate` (#56); report in `docs/simulation-report.md`.
-- [ ] Both: 5 test matches with friends (pass the laptop is fine here). Write what was boring, unfair or confusing in `docs/playtests.md`.
-- [ ] Both: change numbers until matches last 15 to 25 minutes and no strategy or hero wins much more than the others.
-- [ ] Every number change is in `design-v0.5.md` and `decisions.md`.
+- [x] Both: 5 test matches with friends (pass the laptop is fine here). Write what was boring, unfair or confusing in `docs/playtests.md`. Two playtests: #58 and #68
+- [x] Both: change numbers until matches last 15 to 25 minutes and no strategy or hero wins much more than the others. #65, #70 (23 min; highest hero or style about 31%; defensive 11–14%, kept as is, see #66)
+- [x] Every number change is in `design-v0.5.md` and `decisions.md`. #65, #70
 
 Done when: friends who played say they want to play again, and the simulator shows no strategy or hero above a 60% win rate.
 
