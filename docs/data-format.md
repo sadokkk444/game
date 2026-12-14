@@ -105,6 +105,7 @@ interface GovernorateState {
   watchtower: boolean;
   protectedUntilRound?: number; // just captured: cannot be attacked
   shieldedRound?: number;       // Brakka's shield: cannot be captured in this round
+  dugInRound?: number;          // dug in: its defenders get +8% in this round (its units stayed home last round)
 }
 
 interface Pact {
@@ -176,6 +177,7 @@ interface GovernorateView {
   watchtower?: boolean;
   protectedUntilRound?: number;
   shieldedRound?: number;     // Brakka's shield, shown to everyone once revealed
+  dugInRound?: number;        // visible governorates only
 }
 
 // Another player as seen by this player. Enemy resources are secret;
@@ -293,7 +295,8 @@ type MatchEvent =
   | { type: 'pact-signed'; a: string; b: string; untilRound: number }
   | { type: 'spell'; player: string; hero: HeroId }
   | { type: 'became-rebel'; player: string }
-  | { type: 'rebel-returned'; player: string; at: string };
+  | { type: 'rebel-returned'; player: string; at: string }
+  | { type: 'spoils'; player: string; at: string; attack: number };   // a winning defender's spoils of defence
 
 // Engine and server only.
 interface RoundResult {
