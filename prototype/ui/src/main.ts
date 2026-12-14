@@ -26,6 +26,7 @@ let match: MatchState;
 let deck: QuestionDeck;
 let botRng: Rng;
 let botIds = new Set<string>();
+let unnamed = new Set<string>();   // people who typed no name: "Player n" in the current language
 let clock = 0;               // virtual server time (ms): the engine's timers run on it, not on the wall clock
 let redraw: () => void = () => {};
 let stopTimer: () => void = () => {};
@@ -65,7 +66,15 @@ function topBar(): HTMLElement {
   return h('header', { class: 'top' }, h('strong', {}, t('title')), langButton());
 }
 
-const nameOf = (id: string | null) => (id === null ? t('neutral') : match.players.find((p) => p.id === id)?.name ?? id);
+// Bots get their name in the current language ("Bot 2" / "روبوت 2"); people keep the name they typed.
+const nameOf = (id: string | null): string => {
+  if (id === null) return t('neutral');
+  if (botIds.has(id)) return t('botName', { n: [...botIds].indexOf(id) + 1 });
+  if (unnamed.has(id)) return t('playerN', { n: match.players.findIndex((p) => p.id === id) + 1 });
+  return match.players.find((p) => p.id === id)?.name ?? id;
+};
+/** A list of names with the comma of the current language. */
+const listOf = (names: string[]) => names.join(getLang() === 'ar' ? '، ' : ', ');
 const govName = (id: string) => GOVERNORATES[id]!.name[getLang()];
 const chip = (id: string | null) => h('span', { class: 'chip', style: `background:${playerColour(match, id)}` }, nameOf(id));
 const shortHero = (hero: HeroId) => heroName(hero).split(/[,،]/)[0]!;
@@ -108,7 +117,7 @@ const seats: Seat[] = [
   { name: '', hero: 'draxen', bot: true },
   { name: '', hero: 'brakka', bot: true },
 ];
-let warMinutes = 10;
+let warMinutes = 20;              // the design's 20-minute war; 5 and 10 are quicker test matches
 
 function seatName(i: number): string {
   const s = seats[i]!;
@@ -181,6 +190,7 @@ function startMatch(): void {
   botRng = createRng(`${matchId}:bots:${seedSecret}`);
   const players = seats.map((s, i) => ({ id: `p${i + 1}`, name: seatName(i), hero: s.hero }));
   botIds = new Set(players.filter((_, i) => seats[i]!.bot).map((p) => p.id));
+  unnamed = new Set(players.filter((_, i) => !seats[i]!.bot && !seats[i]!.name.trim()).map((p) => p.id));
   match = createMatch({ matchId, mode: 'solo', players, governorates: GOVERNORATE_LIST, seedSecret, now: clock });
   splitTurn();
 }
@@ -188,7 +198,7 @@ function startMatch(): void {
 // ------------------------------------------------------------------ questions
 
 /** Bots answer at once (with their own delay); each person answers in turn. Time counts from when they see it. */
-function askEveryone(question: Question, limitMs: number, heading: string, done: (answers: Answer[]) => void): void {
+function askEveryone(question: Question, limitMs: number, heading: () => string, done: (answers: Answer[]) => void): void {
   const answers: Answer[] = [];
   for (const id of botIds) {
     if (!match.players.some((p) => p.id === id)) continue;
@@ -207,7 +217,7 @@ function askEveryone(question: Question, limitMs: number, heading: string, done:
   next(0);
 }
 
-function askOne(q: Question, limitMs: number, heading: string, playerId: string, done: (value: number | null, ms: number) => void): void {
+function askOne(q: Question, limitMs: number, heading: () => string, playerId: string, done: (value: number | null, ms: number) => void): void {
   const shownAt = performance.now();
   let finished = false;
   const finish = (value: number | null) => {
@@ -231,7 +241,7 @@ function askOne(q: Question, limitMs: number, heading: string, playerId: string,
   show(() => {
     const lang = getLang();
     const body = h('section', { class: 'question' },
-      h('div', { class: 'muted' }, `${heading} · ${nameOf(playerId)}`),
+      h('div', { class: 'muted' }, `${heading()} · ${nameOf(playerId)}`),
       h('div', { class: 'countdown' }, t('timeLeft', { s: Math.ceil(limitMs / 1000) })),
       h('h2', {}, q.text[lang]),
     );
@@ -261,18 +271,20 @@ function splitTurn(): void {
   const q = deck.draw();
   match = beginSplitQuestion(match, q, clock);
   const limit = match.phaseEndsAt - clock;
-  const heading = t('splitTitle', { n: match.split!.questionIndex + 1, total: START.splitQuestions });
+  // Headings are functions, so a language switch on the screen changes them too.
+  const n = match.split!.questionIndex + 1;
+  const heading = () => t('splitTitle', { n, total: START.splitQuestions });
   askEveryone(q, limit, heading, (answers) => {
     const ranking = rankAnswers(q, answers);
     match = endSplitQuestion(match, q, answers, clock + limit);
     clock += limit;
     show(() => h('section', {},
-      h('h2', {}, heading),
+      h('h2', {}, heading()),
       h('p', {}, q.text[getLang()]),
       h('p', { class: 'answer' }, t('answerWas', { answer: answerText(q) })),
       h('p', {}, q.kind === 'number'
         ? ranking.map((id) => `${nameOf(id)}: ${answers.find((a) => a.playerId === id)?.value}`).join(' · ')
-        : t('correctList', { names: ranking.map(nameOf).join('، ') || t('nobody') })),
+        : t('correctList', { names: listOf(ranking.map(nameOf)) || t('nobody') })),
       match.split!.pickOrder.length === 0 ? h('p', {}, t('nobodyRight')) : null,
       button(t('continue'), () => advancePicks([]), 'primary'),
     ));
@@ -346,7 +358,7 @@ function capitalTurn(): void {
         onPick: (id) => { chosen = id; redraw(); },
       }),
       side: h('div', {},
-        h('h3', {}, t('capitalTitle', { name: p.name })),
+        h('h3', {}, t('capitalTitle', { name: nameOf(p.id) })),
         h('p', { class: 'muted' }, t('capitalHint')),
         chosen ? button(`${t('confirm')}: ${govName(chosen)}`, () => { choices[p.id] = chosen!; next(i + 1); }, 'primary') : null),
     }), true));
@@ -384,7 +396,7 @@ function gameScreen(viewer: string, parts: GameParts): HTMLElement {
       const p = match.players.find((x) => x.id === s.player)!;
       return h('li', { class: s.player === viewer ? 'me' : '' },
         h('span', { class: 'dot', style: `background:${playerColour(match, s.player)}` }),
-        h('span', { class: 'who' }, `${botIds.has(p.id) ? '🤖 ' : ''}${p.name}`),
+        h('span', { class: 'who' }, `${botIds.has(p.id) ? '🤖 ' : ''}${nameOf(p.id)}`),
         h('span', { class: 'muted small' }, shortHero(p.hero)),
         h('b', {}, String(s.governorates)));
     })));
@@ -410,17 +422,18 @@ function heroCard(hero: HeroId, playerId: string, extra?: Node): HTMLElement {
 // ------------------------------------------------------------------ the round
 
 function roundQuestion(q: Question): void {
-  const heading = t('roundQuestionTitle', { n: match.round });
+  const round = match.round;
+  const heading = () => t('roundQuestionTitle', { n: round });
   const limit = questionMs(q, 'round');
   askEveryone(q, limit, heading, (answers) => {
     const correct = correctPlayers(q, answers);
     clock += limit;
     match = endRoundQuestion(match, q, answers, clock);
     show(() => h('section', {},
-      h('h2', {}, heading),
+      h('h2', {}, heading()),
       h('p', {}, q.text[getLang()]),
       h('p', { class: 'answer' }, t('answerWas', { answer: answerText(q) })),
-      h('p', {}, t('correctList', { names: correct.map(nameOf).join('، ') || t('nobody') })),
+      h('p', {}, t('correctList', { names: listOf(correct.map(nameOf)) || t('nobody') })),
       button(t('continue'), planningTurns, 'primary'),
     ));
   });
@@ -815,7 +828,11 @@ async function resolve(orders: Record<string, Order[]>): Promise<void> {
         : e.type === 'became-rebel' ? t('evRebel', { player: nameOf(e.player) })
         : e.type === 'region-completed' ? t('evRegion', { by: nameOf(e.by), region: regionName(e.region) })
         : e.type === 'upkeep-removed' ? t('evUpkeep', { player: nameOf(e.player), units: unitsText(sumUnits(Object.values(e.removed))) })
-        : e.type;
+        : e.type === 'spell' ? t('evSpell', { player: nameOf(e.player), hero: shortHero(e.hero) })
+        : e.type === 'traitor' ? t('evTraitor', { player: nameOf(e.player) })
+        : e.type === 'pact-signed' ? t('evPact', { a: nameOf(e.a), b: nameOf(e.b), r: e.untilRound })
+        : e.type === 'rebel-returned' ? t('evRebelReturned', { player: nameOf(e.player), at: govName(e.at) })
+        : (e satisfies never, '');
       events.append(h('li', {}, text));
     }
     const finished = match.phase === 'finished';

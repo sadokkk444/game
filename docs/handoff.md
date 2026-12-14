@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), Stage 2 polish
+- Done: Sadok's notes from #49 and #52: the war is 20 minutes by default; the English list of names uses an English comma; spell, traitor, pact and rebel-return events have Arabic and English text; headings and bot and default player names follow a language switch; coo-0016 says "in US and UK measures".
+- Ticked my 4 Stage 2 boxes in `roadmap.md`.
+- Stage 2 test: 5 matches in a row with the 20-minute war against 3 bots, 15 rounds each, the player giving its own orders: no error, no stuck screen (details on #52).
+- Next: both say "Stage 2 done"; then Stage 3.
+
 ## 2026-12-14 — Sadok (@sadokkk444), stage 2 merges
 - Merged #47, #48, #50, #52, #49, #51 in that order. `main`: 200 tests, type check, build, 24 governorates and 300 questions OK.
 - Ticked my 7 Stage 2 engine boxes in `roadmap.md` (this PR).

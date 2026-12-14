@@ -136,6 +136,10 @@ const STRINGS = T({
   watchBattles: { ar: 'المعارك…', en: 'Battles…' },
   rebelWait: { ar: 'أنت متمرّد: لا أوامر هذه الجولة.', en: 'You are a rebel: no orders this round.' },
   value: { ar: 'القيمة', en: 'value' },
+  evSpell: { ar: '{player} استعمل تعويذة {hero}', en: '{player} cast {hero}\'s spell' },
+  evTraitor: { ar: '{player} خان حليفه', en: '{player} betrayed an ally' },
+  evPact: { ar: '{a} و{b} وقّعا تحالفًا حتى الجولة {r}', en: '{a} and {b} signed a pact until round {r}' },
+  evRebelReturned: { ar: '{player} عاد من التمرد واستعاد {at}', en: '{player} is back from the rebels, with {at}' },
   evUpkeep: { ar: '{player} لم يستطع دفع صيانة الجيش وخسر {units}', en: "{player} couldn't pay army upkeep and lost {units}" },
 });
 
