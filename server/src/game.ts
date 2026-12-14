@@ -44,7 +44,7 @@ type Open =
   | { kind: 'pick' }
   | { kind: 'capital'; choices: Record<string, string> }
   | { kind: 'planning'; orders: Map<string, Order[]> }
-  | { kind: 'reveal'; before: MatchState; orders: PlayerOrders[]; redirects: Map<string, Redirect>; endsAt: number }
+  | { kind: 'reveal'; before: MatchState; orders: PlayerOrders[]; redirects: Map<string, Redirect>; endsAt: number; draxen: boolean }
   | { kind: 'resolution' }
   | { kind: 'over'; winner: string; tieBreak: boolean };
 
@@ -300,18 +300,21 @@ export class Game {
     this.cancelTimers();
     const before = this.state;
     const all: PlayerOrders[] = [...this.open.orders].map(([playerId, orders]) => ({ playerId, round: before.round, orders }));
-    const draxen = all.some((po) => {
+    const declared = (hero: 'draxen' | 'veyra') => all.some((po) => {
       const results = checkOrders(before, this.map, po.playerId, po.orders);
-      return po.orders.some((o, i) => o.type === 'spell' && o.hero === 'draxen' && results[i] === null);
+      return po.orders.some((o, i) => o.type === 'spell' && o.hero === hero && results[i] === null);
     });
-    if (!draxen) {
+    const draxen = declared('draxen');
+    if (!draxen && !declared('veyra')) {
       this.resolve(before, all, []);
       return;
     }
-    // The reveal step: everyone sees the orders; Draxen's player may change one move.
+    // The reveal step. With a Draxen spell, everyone sees the orders and Draxen's player may change
+    // one move. With a Veyra spell, her player's view shows her two governorates' orders (viewOf).
+    // A Veyra spell alone shows nobody else anything.
     const endsAt = this.now + TIMING.revealMs;
     this.state = { ...clone(before), phase: 'reveal', phaseEndsAt: endsAt };
-    const open: Open = { kind: 'reveal', before, orders: all, redirects: new Map(), endsAt };
+    const open: Open = { kind: 'reveal', before, orders: all, redirects: new Map(), endsAt, draxen };
     this.open = open;
     for (const id of this.people) {
       this.send(id, { type: 'reveal', round: before.round, orders: this.seenOrders(open, id), endsAt });
@@ -382,6 +385,7 @@ export class Game {
   }
 
   private seenOrders(open: Extract<Open, { kind: 'reveal' }>, playerId: string) {
+    if (!open.draxen) return [];
     const asResult = { round: open.before.round, revealedOrders: open.orders, redirects: [], battles: [], events: [], newState: open.before };
     return resultViewFor(asResult, open.before, playerId, this.map).revealedOrders;
   }
