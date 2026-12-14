@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), merges, golden values, reveal and teams (#76)
+- Merged #79, #80, #81 (server), #78 (600 questions, golden values and simulation report regenerated on it) and #75. Render now deploys `main`.
+- Format follow-up (this PR): a Veyra spell opens the reveal step too; team ids `A`/`B`/`C`, error `bad-team`. The server change follows in its own PR, built on this one.
+- Not done yet (Yusf's note on #79): a cap on rooms per connection or in total, before strangers find the address.
+
 ## 2026-12-15 — Yusf (@Yusf-afk), Stage 4 start, 300 new questions (#73, #74)
 - Opened #73 (Stage 4 checklist) and #75 (roadmap: current stage is Stage 4).
 - #74: 300 new questions, 50 per theme (30 choice, 10 number, 10 true or false), Arabic and English. `check-questions`: 600 OK, answers 90/90/90/90, true/false 60/60. Every answer's keyword was found on its Wikipedia source page by a script.
