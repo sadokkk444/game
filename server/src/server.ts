@@ -1,4 +1,6 @@
 // The WebSocket layer: one connection per phone, JSON messages in and out. All game logic is in the Lobby.
+// Plain HTTP answers only GET /health, so a host (Render) can tell the server is alive.
+import { createServer } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { Lobby, type LobbyOptions } from './rooms.ts';
 import { parseClientMessage, type Connection } from './protocol.ts';
@@ -16,7 +18,15 @@ export interface RunningServer {
 
 export function startServer(options: LobbyOptions & { port: number }): Promise<RunningServer> {
   const lobby = new Lobby(options);
-  const wss = new WebSocketServer({ port: options.port, maxPayload: SOCKET.maxMessageBytes });
+  const http = createServer((req, res) => {
+    if (req.method === 'GET' && (req.url === '/health' || req.url === '/')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, rooms: lobby.roomCount }));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  const wss = new WebSocketServer({ server: http, maxPayload: SOCKET.maxMessageBytes });
   const alive = new WeakMap<WebSocket, boolean>();
 
   wss.on('connection', (ws) => {
@@ -56,16 +66,16 @@ export function startServer(options: LobbyOptions & { port: number }): Promise<R
   }, SOCKET.heartbeatMs);
 
   return new Promise((resolve, reject) => {
-    wss.once('error', reject);
-    wss.once('listening', () => {
-      const address = wss.address();
+    http.once('error', reject);
+    http.listen(options.port, () => {
+      const address = http.address();
       resolve({
         port: typeof address === 'object' && address !== null ? address.port : options.port,
         lobby,
         close: () => new Promise<void>((done) => {
           clearInterval(heartbeat);
           for (const ws of wss.clients) ws.terminate();
-          wss.close(() => done());
+          wss.close(() => http.close(() => done()));
         }),
       });
     });

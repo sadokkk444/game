@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), server: ready for Render (#76)
+- Hosting chosen: Render, Frankfurt, free plan to start (decision logged). `render.yaml` and `docs/hosting.md` added; the server now answers `GET /health` and stops cleanly on SIGTERM.
+- Builds on #80 (merge order #77, #79, #80, then this).
+- Next: Sadok creates the Render account and the Blueprint after the merges, then posts the `wss://` address on #76 for Yusf.
+
 ## 2026-12-15 — Sadok (@sadokkk444), server: matchmaking (#76)
 - `find-match` works: the oldest public room with a free seat, or a new one; it starts by itself at 4 people or 30 s after the first, with bots in the empty seats and heroes for people who picked none. 36 server tests.
 - Builds on #79 (which builds on #77): merge #77, then #79, then this.

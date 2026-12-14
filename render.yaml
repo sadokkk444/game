@@ -1,0 +1,16 @@
+# Render settings for the game server (Stage 4, #76). See docs/hosting.md.
+# Render reads this file when you create a "Blueprint" from the GitHub repo.
+services:
+  - type: web
+    name: game-server
+    runtime: node
+    region: frankfurt          # the closest Render data center to Tunisia
+    plan: free                 # sleeps after 15 min without traffic; "starter" ($7/month) never sleeps
+    branch: main
+    autoDeploy: true           # every merge to main updates the server (matches in progress end)
+    buildCommand: npm ci
+    startCommand: npm run server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"            # the server runs the .ts files directly, which needs Node 24
