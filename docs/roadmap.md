@@ -8,7 +8,7 @@ We work on one stage at a time. **Nobody starts stage N+1 until every box of sta
 
 Inside a stage, Yusf and Sadok work in parallel on their own parts (see `CLAUDE.md` for who owns what).
 
-Current stage: **Stage 3**, waiting for both to say "Stage 3 done" in #71; then Stage 4 (Stage 1 done in #38, Stage 2 done in #55, on 2026-12-14).
+Current stage: **Stage 4**, tracked in #73 (Stage 1 done in #38 and Stage 2 in #55, on 2026-12-14; Stage 3 done in #71, on 2026-12-15).
 
 ## Stage 1: Lock the design
 
