@@ -4,7 +4,8 @@ export { createRng, roundSeed } from './rng.ts';
 export type { Rng } from './rng.ts';
 
 export type {
-  Answer, Battle, BattleSide, Governorate, GovernorateState, HeroId, MatchEvent, MatchState, Order, Phase,
+  Answer, ArmySize, GovernorateView, PlayerSummary, PlayerView, RoundResultView, SeenMove, SeenOrder, SeenOrders,
+  Battle, BattleSide, Governorate, GovernorateState, HeroId, MatchEvent, MatchState, Order, Phase,
   Player, PlayerOrders, Question, Redirect, RegionId, Resource, RoundResult, Team, Terrain, Theme, UnitType, Units,
 } from './types.ts';
 export { UNIT_TYPES, emptyUnits, subtractUnits, totalUnits } from './units.ts';
@@ -44,4 +45,11 @@ export {
 export type { GameMap, MatchSetup, PlayerSetup } from './match.ts';
 
 export { ARMY, checkMove, checkOrders, endRound, leaderOf, resolveRound, standings } from './round.ts';
-export type { MoveError, Standing } from './round.ts';
+export type { MoveError, OrderError, Standing } from './round.ts';
+
+export {
+  ECONOMY, applyEconomyOrders, buildingCost, checkEconomyOrder, completedRegions, emptyQueue, endRoundEconomy, payUpkeep,
+} from './economy.ts';
+export type { Building, EconomyError, Queued } from './economy.ts';
+
+export { armySize, resultViewFor, viewFor, visibleGovernorates } from './view.ts';
