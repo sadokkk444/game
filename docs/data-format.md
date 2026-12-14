@@ -500,6 +500,7 @@ type ServerError =
   | 'not-your-turn'           // a split pick out of turn
   | 'not-pickable'            // a governorate the player may not pick
   | 'already-answered'        // the first answer counts
+  | 'bad-redirect'            // Draxen's change of order refused (not his move, another start, a bad path)
   | 'bad-token';              // reconnect: unknown room, player or token
 ```
 
