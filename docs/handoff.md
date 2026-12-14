@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), first playtest notes (#57)
+- Done: `docs/playtests.md` with the first 5 matches (Yusf and friends against 3 bots): rounds feel the same, battles take too long, giving orders and the map numbers are confusing, nothing felt unfair, some want to play again.
+- Next for Yusf: UI fixes for the confusing parts (how-to for orders, a map legend, faster or skippable battles).
+- For Sadok: "rounds feel the same" may need rule changes; let's look at it with the simulator results (#56).
+
 ## 2026-12-14 — Yusf (@Yusf-afk), Stage 2 polish
 - Done: Sadok's notes from #49 and #52: the war is 20 minutes by default; the English list of names uses an English comma; spell, traitor, pact and rebel-return events have Arabic and English text; headings and bot and default player names follow a language switch; coo-0016 says "in US and UK measures".
 - Ticked my 4 Stage 2 boxes in `roadmap.md`.
