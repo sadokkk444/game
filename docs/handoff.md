@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), issue #46 (landscape prototype vs bots)
+- Done: the browser prototype is now one player against Sadok's easy bots (#50), in landscape: map in the middle, money and troops top left, round, war time and the 40 s planning timer top centre, ranking right, hero portrait and spell button bottom left, the order panel on the right.
+- Orders by dragging from your governorate to the target (tap to recruit or build); the move panel shows the win chance. Spells for every hero except Draxen (his needs the reveal step). Battles play on the map: armies march, losses fly up, captured governorates change colour. Governorate values shown on the map. True or false questions have two buttons.
+- Friends can still join on the same phone (pass-the-phone) next to the bots.
+- Built on #50 (and #48): merge #47, #48, #50, then this.
+
 ## 2026-12-14 — Sadok (@sadokkk444), stage 2 (bots)
 - Done: #44 easy bots (`botAnswer`, `botPick`, `botCapital`, `botOrders`) and `runMatch`, a headless match with bots in every seat. 200 tests.
 - 100 matches with 4 bots: 23.4 game minutes on average, about 18 rounds and 50 captures, no stuck phase. Wins by hero: Korrik 35, Draxen 33, Brakka 19, Veyra 13 (a first hint for stage 3).

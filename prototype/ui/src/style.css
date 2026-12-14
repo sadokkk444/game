@@ -90,3 +90,78 @@ button.on { background: #222; color: #fff; }
 .box { border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
 .box h4 { margin: 0 0 6px; font-size: 0.95em; }
 .map .recruits { fill: #1a7f37; font-weight: 700; text-anchor: middle; }
+
+/* ---------------------------------------------------------------- the game screen, landscape (#46) */
+#app.in-game { max-width: none; padding: 0; }
+.game {
+  display: grid; height: 100vh; height: 100dvh; overflow: hidden; gap: 6px; padding: 6px;
+  grid-template-columns: minmax(140px, 200px) minmax(0, 1fr) minmax(200px, 290px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.hud { background: rgba(255, 255, 255, 0.94); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; }
+.hud.tl { grid-column: 1; grid-row: 1; align-self: start; }
+.hud.bl { grid-column: 1; grid-row: 3; align-self: end; }
+.hud.rank { grid-column: 3; grid-row: 1; }
+.game .side { grid-column: 3; grid-row: 2 / 4; overflow-y: auto; min-height: 0; padding: 8px; }
+/* The map takes the whole middle column; the round and timer float over its top. */
+.game .map-area { grid-column: 2; grid-row: 1 / 4; min-height: 0; padding-top: 34px; display: flex; justify-content: center; align-items: center; }
+.hud.tc {
+  grid-column: 2; grid-row: 1; z-index: 2; align-self: start; justify-self: center;
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 2px 8px;
+}
+.game .side button.primary { width: 100%; }
+.money { display: flex; gap: 10px; font-size: 1.2rem; font-weight: 700; margin: 4px 0 2px; }
+.res.attack { color: #a3262a; }
+.res.defence { color: #1d5f8a; }
+.hud.rank ol { list-style: none; margin: 2px 0 0; padding: 0; }
+.hud.rank li { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 6px; align-items: center; padding: 1px 0; font-size: 0.9rem; }
+.hud.rank li.me { font-weight: 700; }
+.hud.rank .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planning-timer { font-weight: 700; color: var(--accent); }
+.planning-timer.hurry { color: var(--error); }
+.hero-card { display: flex; gap: 8px; align-items: center; }
+.portrait {
+  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  color: #fff; font-size: 1.6rem; font-weight: 800; border: 3px solid #222; text-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+}
+button.spell { background: #5b2a86; border-color: #5b2a86; color: #fff; margin-top: 4px; }
+button.spell:disabled { opacity: 0.45; cursor: not-allowed; }
+.tiny { font-size: 0.72rem; max-width: 150px; }
+.chance.good { color: #1a7f37; }
+.chance.even { color: #9a6700; }
+.chance.bad { color: var(--error); }
+
+/* The map fills the middle; its height decides its size. */
+.game .map { height: 100%; width: auto; max-width: 100%; aspect-ratio: auto; display: flex; flex-direction: column; }
+.game .map-main { height: calc(100% - 14px); width: auto; max-width: 100%; margin: 0 auto; touch-action: none; }
+.game .map-inset { width: 125px; right: -78px; bottom: 14px; }
+.game .credit { font-size: 0.6rem; white-space: nowrap; }
+.game .credit .legend { display: none; }
+.gov.draggable { cursor: grab; }
+.gov.draggable path { filter: brightness(1.05); }
+.drag-line { stroke: #111; stroke-dasharray: 4 3; stroke-linecap: round; pointer-events: none; }
+.value-n { font-weight: 800; fill: #3b2a05; }
+.army-token { font-weight: 800; fill: #fff; text-anchor: middle; pointer-events: none; }
+.loss { font-weight: 900; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; }
+.options.two { grid-template-columns: 1fr 1fr; }
+.option.true { border-color: #1a7f37; font-size: 1.2rem; text-align: center; }
+.option.false { border-color: var(--error); font-size: 1.2rem; text-align: center; }
+.bot-name { flex: 1 1 140px; padding: 8px; }
+
+/* A phone held upright: ask to turn it. */
+.rotate { display: none; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .rotate {
+    display: grid; place-items: center; position: fixed; inset: 0; z-index: 10; padding: 24px; text-align: center;
+    background: var(--paper); font-size: 1.3rem; font-weight: 700;
+  }
+}
+/* A short landscape phone: tighter HUD. */
+@media (max-height: 480px) {
+  .game { gap: 4px; padding: 4px; grid-template-columns: 140px minmax(0, 1fr) 230px; }
+  .hud { padding: 3px 6px; }
+  .money { font-size: 1rem; }
+  .portrait { width: 40px; height: 40px; font-size: 1.2rem; }
+  .game .side { font-size: 0.85rem; }
+  button { min-height: 32px; padding: 4px 10px; }
+}
