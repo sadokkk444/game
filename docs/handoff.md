@@ -19,6 +19,13 @@ Format:
 - Not done: pacts between teams in team mode (with your "team leader" idea).
 - Waiting: your reviews of #19, #20, #21 and this PR; merge order #19 → #20 → #21 → this one.
 
+## 2026-12-13 — Yusf (@Yusf-afk), issue #9 (first part)
+- Done: browser prototype in `prototype/ui/`, one phone passed between 2 to 6 players, Arabic (right to left) and English: setup, the split with questions, capitals, the round question, planning (moves and attacks with the estimated win chance and the engine's error codes), round results and the final ranking. Map drawn from OpenStreetMap outlines (`data/map-shapes.json`).
+- Run it: `npm install`, then `npm run dev`, and open http://localhost:5173.
+- Then (same PR, after reviewing and approving #19, #20, #21): the planning screen has recruiting, buildings, phantom armies and the bonus choice; each phone's map uses the engine's `viewFor`; results show the end-of-round events (region completed, upkeep). This branch now includes #21.
+- Next: spells and pacts with #6.
+- For Sadok: merge #19, #20, #21 in order, then #22.
+
 ## 2026-12-13 — Sadok (@sadokkk444), issue #5
 - Done: merged #13, #16, #18 and #17. #19 (codes, data format) and #20 (codes, missed picks) wait for review. Economy in `prototype/engine/src/economy.ts` and fog of war in `view.ts` (`viewFor`, `resultViewFor`). 148 tests.
 - Rule choices in `docs/decisions.md` (4 lines); please check them.
