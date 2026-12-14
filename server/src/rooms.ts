@@ -18,6 +18,8 @@ export const ROOMS = {
   thirdTeamSeats: 6,                                  // the room size where team 'C' (2 vs 2 vs 2) is allowed
   matchSize: 4,                                       // matchmaking: people per match
   matchWaitMs: 30_000,                                // matchmaking: start this long after the first person joined, bots in the empty seats
+  seatKeepMs: 30_000,                                 // before the match: a dropped player keeps their seat this long
+  maxRooms: 100,                                      // past this, new rooms get 'server-full' (protects the free server)
 } as const;
 
 interface Member {
@@ -28,6 +30,7 @@ interface Member {
   bot: boolean;
   token: string;
   conn?: Connection;
+  seatTimer?: () => void;   // before the match: frees the seat of a dropped player
 }
 
 interface Room {
@@ -78,12 +81,13 @@ export class Lobby {
     const { room, id } = seat;
     const member = room.members.find((m) => m.id === id);
     if (!member || member.conn !== conn) return;
-    if (!room.game) {
-      this.removeMember(room, member);
-      return;
-    }
     delete member.conn;
     this.broadcast(room, { type: 'player-connection', playerId: id, connected: false });
+    if (!room.game) {
+      // A reload or a phone that locks: keep the seat a little, so `reconnect` gets it back.
+      member.seatTimer = this.options.clock.after(ROOMS.seatKeepMs, () => this.removeMember(room, member));
+      return;
+    }
     this.closeLaterIfEmpty(room);
   }
 
@@ -141,6 +145,7 @@ export class Lobby {
     const name = cleanName(rawName);
     if (name === null) return 'bad-name';
     if (!Number.isInteger(seats) || seats < ROOMS.minSeats || seats > ROOMS.maxSeats) return 'bad-seats';
+    if (this.rooms.size >= ROOMS.maxRooms) return 'server-full';
     const room: Room = { code: this.newCode(), mode, seats, hostId: 'p1', members: [], nextId: 1, matchmaking: false };
     this.rooms.set(room.code, room);
     this.addMember(conn, room, name);
@@ -166,6 +171,7 @@ export class Lobby {
     if (name === null) return 'bad-name';
     let room = [...this.rooms.values()].find((r) => r.matchmaking && !r.game && r.members.length < r.seats);
     if (!room) {
+      if (this.rooms.size >= ROOMS.maxRooms) return 'server-full';
       const now = this.options.clock.now();
       const created: Room = {
         code: this.newCode(), mode: 'solo', seats: ROOMS.matchSize, hostId: 'p1', members: [], nextId: 1,
@@ -193,6 +199,8 @@ export class Lobby {
   }
 
   private removeMember(room: Room, member: Member): void {
+    member.seatTimer?.();
+    delete member.seatTimer;
     room.members = room.members.filter((m) => m !== member);
     const people = room.members.filter((m) => !m.bot);
     if (people.length === 0) {
@@ -215,8 +223,13 @@ export class Lobby {
   /** Starts the match: bots in the empty seats, and (matchmaking) heroes for people who picked none. */
   private launch(room: Room): void {
     if (room.game) return;
+    if (!room.members.some((m) => !m.bot && m.conn)) {   // matchmaking start with every person away: no match
+      this.closeRoom(room);
+      return;
+    }
     room.startTimer?.();
     delete room.startTimer;
+    for (const m of room.members) { m.seatTimer?.(); delete m.seatTimer; }   // away players stay, as disconnected players
     const random = this.options.random ?? Math.random;
     const free = HERO_IDS.filter((h) => !room.members.some((m) => m.hero === h));
     const takeHero = () => free.splice(Math.floor(random() * free.length), 1)[0]!;
@@ -266,18 +279,21 @@ export class Lobby {
     const old = this.seats.get(conn);
     if (old && (old.room !== room || old.id !== playerId)) return 'wrong-phase';
     if (member.conn && member.conn !== conn) this.seats.delete(member.conn);
+    const wasAway = member.conn === undefined;
+    member.seatTimer?.();
+    delete member.seatTimer;
     member.conn = conn;
     this.seats.set(conn, { room, id: playerId });
     room.closeTimer?.();
     delete room.closeTimer;
     this.send(conn, { type: 'joined', code: room.code, playerId, token });
-    this.sendRoom(room);
-    if (room.game) {
+    if (wasAway) {
       for (const other of room.members) {
         if (other !== member && other.conn) this.send(other.conn, { type: 'player-connection', playerId, connected: true });
       }
-      room.game.resync(playerId);
     }
+    this.sendRoom(room);
+    room.game?.resync(playerId);
     return null;
   }
 
@@ -290,7 +306,10 @@ export class Lobby {
     room.game?.stop();
     room.closeTimer?.();
     room.startTimer?.();
-    for (const m of room.members) if (m.conn) this.seats.delete(m.conn);
+    for (const m of room.members) {
+      m.seatTimer?.();
+      if (m.conn) this.seats.delete(m.conn);
+    }
     this.rooms.delete(room.code);
   }
 

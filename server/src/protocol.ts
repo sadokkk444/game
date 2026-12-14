@@ -64,7 +64,8 @@ export type ServerError =
   | 'not-pickable'
   | 'already-answered'
   | 'bad-redirect'
-  | 'bad-token';
+  | 'bad-token'
+  | 'server-full';
 
 export type ServerBody =
   | { type: 'joined'; code: RoomCode; playerId: string; token: string }
