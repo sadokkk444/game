@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), issue #32
+- Done: Yusf answered every design question (war, questions, phone, graphics, heroes, online). Answers are in `docs/yusf-design-answers.md`; map look examples in `art/map/map-style-examples.html`.
+- Big changes: landscape phone, realistic fantasy art (not anime), real-terrain map, questions only for the map split and round resources (no duels, no walls), general knowledge only.
+- For Sadok: please read the doc and comment on the PR. It affects #25 (v0.5 proposal), #28 and #29 (Tunisia questions).
+- Next: once agreed, update the design doc in one PR.
+
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #8
 - Done: first 100 questions in `data/questions/<theme>.json` (6 themes, 70 choice + 30 number), Arabic and English, each with a Wikipedia source. `node data/check-questions.mjs` checks them against the format.
 - Right answers are spread over the 4 positions (17/19/20/14).
