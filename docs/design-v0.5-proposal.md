@@ -85,13 +85,13 @@ The fall of a capital is the big moment of the game, as when a castle falls in t
 
 ## 3. Governorate value
 
-Each governorate gets a **value** from 1 to 3, based on its real population (2014 census, to check):
+Each governorate gets a **value** from 1 to 3, based on its real population (2024 census, Wikipedia "Governorates of Tunisia"; data in PR #31):
 
 | Value | Governorates |
 | --- | --- |
-| 3 (rich) | Tunis, Sfax, Nabeul, Sousse, Ben Arous, Ariana, Kairouan, Bizerte |
-| 2 | Monastir, Médenine, Kasserine, Sidi Bouzid, Mahdia, Jendouba, Manouba, Gabès, Gafsa, Béja |
-| 1 (poor) | Le Kef, Siliana, Zaghouan, Kébili, Tataouine, Tozeur |
+| 3 (rich, 550,000 people or more) | Tunis, Sfax, Nabeul, Sousse, Ben Arous, Ariana, Kairouan, Bizerte, Monastir |
+| 2 (300,000 to 550,000) | Médenine, Kasserine, Sidi Bouzid, Mahdia, Jendouba, Manouba, Gabès, Gafsa, Béja |
+| 1 (poor, under 300,000) | Le Kef, Siliana, Zaghouan, Kébili, Tataouine, Tozeur |
 
 **Income each round** (replaces the fixed +2 attack):
 
@@ -140,8 +140,8 @@ On top of the 3-round non-aggression pact:
 ## 7. Home-ground questions
 
 - About 1 duel in 3 uses a question **about the governorate being fought over** (its history, a famous place, a famous dish, a famous person).
-- This needs a new optional field in the question format: `governorate?: string` (a governorate `id`). That change to `docs/data-format.md` gets its own PR.
-- Yusf writes at least 5 questions per governorate (120 questions). Without them, any question is used.
+- This needs a new optional field in the question format: `governorate?: string` (a governorate `id`): PR #28.
+- 120 such questions, 5 per governorate, are in PR #29. They also work as normal questions if v0.5 is refused.
 
 ## 8. Two modes
 
@@ -172,7 +172,7 @@ Most of the engine stays. My estimate:
 | Players | A morale number and its events |
 | Pacts (#6) | Alliance type, shared vision in `viewFor`, moves through an ally |
 
-Data (Yusf's part): a `value` field for each governorate in `data/governorates.json`, and the optional `governorate` field for questions.
+Data (Yusf's part, already prepared): the `value` field for each governorate (draft PR #31), the optional `governorate` field for questions (PR #28), and 120 home-ground questions (PR #29).
 
 ## Suggested order, if agreed
 

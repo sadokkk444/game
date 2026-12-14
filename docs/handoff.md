@@ -13,6 +13,14 @@ Format:
 
 ---
 
+## 2026-12-14 (evening) — Yusf (@Yusf-afk), issues #24, #26, #27, #30
+- Reviewed and approved #23 (4 small points in the review: the main one is that a pact can fail silently if the offerer can't pay at signing).
+- #28: data format, optional `governorate` field for questions (needs your approval). #29: 120 home-ground questions, 5 per governorate, built on #28.
+- #31 (draft): governorate `value` 1-3 from the 2024 census, for the v0.5 proposal. Merge only if you agree with that part of #25; otherwise close it.
+- #25 updated: Monastir is value 3 (599,769 people), and it links #28, #29, #31.
+- Next for Yusf: Veyra and the other heroes (#10, character design).
+- For Sadok, in order: merge #19 → #20 → #21 → #22 → #23; review #28 then #29; read #25 and answer its open questions.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), issue #24
 - Done: `docs/design-v0.5-proposal.md`: question duels in battles, capital walls, governorate value (income and recruiting), growth, morale, alliances, home-ground questions, quick and campaign modes. Heroes and spells unchanged. Nothing in code changes.
 - Next: wait for Sadok's answer; then data format PR (`value` for governorates, `governorate` for questions) and new issues.
