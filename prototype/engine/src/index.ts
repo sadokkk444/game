@@ -58,3 +58,9 @@ export {
   FRIENDS, canSign, checkFriendOrder, isAlly, isTraitor, noNewPacts, pactBetween, unitsCost,
 } from './friends.ts';
 export type { FriendError } from './friends.ts';
+
+export { BOT, botAnswer, botCapital, botOrders, botPick } from './bot.ts';
+export type { BotAnswer, BotLevel } from './bot.ts';
+
+export { RUNNER, runMatch } from './runner.ts';
+export type { MatchRun, RunnerSetup } from './runner.ts';

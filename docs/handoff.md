@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Sadok (@sadokkk444), stage 2 (bots)
+- Done: #44 easy bots (`botAnswer`, `botPick`, `botCapital`, `botOrders`) and `runMatch`, a headless match with bots in every seat. 200 tests.
+- 100 matches with 4 bots: 23.4 game minutes on average, about 18 rounds and 50 captures, no stuck phase. Wins by hero: Korrik 35, Draxen 33, Brakka 19, Veyra 13 (a first hint for stage 3).
+- For Yusf: for the 3 bot seats, call `botAnswer` for questions, `botPick` in the split, `botCapital`, and `botOrders` in planning. They are pure and seeded.
+- Next: merge #47, #48, then this; stage 3 turns `runMatch` into the 1,000-match simulator.
+
 ## 2026-12-14 — Sadok (@sadokkk444), stage 2
 - Done: merged #42 (true or false). #43 engine: true or false (8 s), split picks must touch your land, round +2 with no fastest bonus, attack income 1 + values ÷ 2, recruit limit = value, upkeep 1 per 5, unique heroes. 184 tests.
 - New: `pickGovernorate` takes the map (5th argument); `pickableGovernorates` lists what a player may pick; `questionMs` gives each question's time; `attackIncome`.
