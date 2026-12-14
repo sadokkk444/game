@@ -6,6 +6,7 @@ const dir = new URL('./questions/', import.meta.url);
 const THEMES = new Set(['history', 'geography', 'sport', 'cooking', 'culture', 'science']);
 const PREFIX = { history: 'his', geography: 'geo', sport: 'spo', cooking: 'coo', culture: 'cul', science: 'sci' };
 const ARABIC = /[؀-ۿ]/;
+const GOVERNORATES = new Set(JSON.parse(readFileSync(new URL('./governorates.json', import.meta.url), 'utf8')).map((g) => g.id));
 
 const errors = [];
 const ids = new Set();
@@ -33,6 +34,7 @@ for (const [file, q] of questions) {
   else if (!ARABIC.test(q.text.ar)) errors.push(`${at}: text.ar has no Arabic letters`);
   if (typeof q.source !== 'string' || !/^https?:\/\//.test(q.source)) errors.push(`${at}: source must be a URL`);
   if (typeof q.answer !== 'number' || Number.isNaN(q.answer)) errors.push(`${at}: answer must be a number`);
+  if ('governorate' in q && !GOVERNORATES.has(q.governorate)) errors.push(`${at}: unknown governorate "${q.governorate}"`);
 
   if (q.kind === 'choice') {
     const { ar, en } = q.options ?? {};
@@ -61,4 +63,5 @@ const byTheme = [...THEMES].map((t) => `${t} ${count((q) => q.theme === t)}`).jo
 const positions = [0, 1, 2, 3].map((i) => count((q) => q.kind === 'choice' && q.answer === i)).join('/');
 console.log(`questions OK: ${questions.length} (${count((q) => q.kind === 'choice')} choice, ${count((q) => q.kind === 'number')} number)`);
 console.log(`by theme: ${byTheme}`);
+console.log(`about a governorate: ${count((q) => 'governorate' in q)}`);
 console.log(`right answer position 0/1/2/3: ${positions}`);

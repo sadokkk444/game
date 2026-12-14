@@ -4,6 +4,7 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | Questions may name the governorate they are about (optional `governorate` field, a governorate id) | Lets the game pick a question about a governorate (home-ground questions, #27, and the duels in the v0.5 proposal) |
 | 2026-12-13 | Split: with only one correct answer the winner takes both governorates; if nobody is right, a new question is asked for the same turn | The design names a runner-up but not what happens without one |
 | 2026-12-13 | Timers not given in the design (starting values): 10 s to pick a governorate in the split, 20 s for the capital choice, 10 s reveal step only when a Draxen spell was declared. A missed pick or capital choice takes the player's first free or owned governorate in map order | The phases need an end, and a fixed default keeps them deterministic |
 | 2026-12-13 | Cavalry 2-governorate move: the army is only cavalry (the hero may come), the middle governorate is the player's own, and none of the 3 governorates is mountains or desert | Turns "moves 2 governorates" and the terrain limits into one checkable rule |

@@ -47,6 +47,7 @@ interface Question {
   options?: { ar: string[]; en: string[] };  // 'choice' only, exactly 4, same order in both languages
   answer: number;             // 'choice': index 0-3 of the right option; 'number': the value
   margin?: number;            // 'number' only: an answer within ±margin counts as correct in the round question
+  governorate?: string;       // optional: the id of the governorate the question is about (see data/governorates.json)
   source: string;             // where the answer was checked (URL or book)
 }
 ```
