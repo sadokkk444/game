@@ -509,7 +509,7 @@ type ServerError =
 1. **Room.**
    - **Private room:** one phone sends `create-room`; friends send `join-room` with the code. Each phone gets `joined`, and every phone gets `room` (plus `player-joined`).
    - **Heroes:** players send `pick-hero`. The host sends `start-match`; the server adds bots to the empty seats (they pick heroes no one took) and sends `match-started`.
-   - **Matchmaking:** `find-match` puts the player in a public room with up to 4 people. The match starts when it is full, or 30 seconds after the first person joined (`startsAt`). Bots fill the rest. These numbers are starting values.
+   - **Matchmaking:** `find-match` puts the player in the oldest public room that has a free seat, or a new one; private rooms are never used. The match starts by itself when 4 people are in, or 30 seconds after the first person joined (`startsAt`). Bots fill the rest. Nobody starts it by hand (`start-match` gets `not-host`). Players may pick a hero while waiting; a person who picked none gets one nobody took. These numbers are starting values.
 2. **Split.** For each question the server sends `question`, then `question-result` when it closes. The players in `ranking` pick in turn with `pick`. Every change is sent as `view`. A player who doesn't pick in time gets a governorate picked for them (`autoPick`).
 3. **Capital.** Everyone sends `capital` in secret; then `view` shows all capitals.
 4. **Each round.**
