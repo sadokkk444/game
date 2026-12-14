@@ -16,7 +16,7 @@ import {
   terrainName, unitName,
 } from './i18n.ts';
 import type { ArmyMove, Fog, Hit } from './map.ts';
-import { PLAYER_COLOURS, SIZE_LETTER, animateRound, playerColour, renderMap, seen, seenArmy } from './map.ts';
+import { PLAYER_COLOURS, SIZE_LETTER, animateRound, playerColour, renderMap, seen, seenArmy, skipAnimation } from './map.ts';
 import './style.css';
 
 const HEROES: HeroId[] = ['veyra', 'korrik', 'draxen', 'brakka', 'tivor', 'mirell'];
@@ -30,6 +30,7 @@ let unnamed = new Set<string>();   // people who typed no name: "Player n" in th
 let clock = 0;               // virtual server time (ms): the engine's timers run on it, not on the wall clock
 let redraw: () => void = () => {};
 let stopTimer: () => void = () => {};
+let helpOpen = false;              // the help panel: how to give orders, and what the map shows
 
 // ------------------------------------------------------------------ helpers
 
@@ -388,6 +389,7 @@ function gameScreen(viewer: string, parts: GameParts): HTMLElement {
     war ? h('span', {}, ` · ${t('hudLeft', { m: minutesLeft })}`) : null,
     h('span', { class: 'planning-timer' }),
     war && isGreatWar(match, clock) ? h('div', { class: 'great-war' }, t('greatWar')) : null,
+    button(t('help'), () => { helpOpen = !helpOpen; if (!helpOpen) localStorage.setItem('howToSeen', '1'); redraw(); }, helpOpen ? 'help on' : 'help'),
     langButton(),
   );
   const { ranking } = standings(match);
@@ -405,7 +407,35 @@ function gameScreen(viewer: string, parts: GameParts): HTMLElement {
     h('div', { class: 'map-area' }, parts.map),
     h('div', { class: 'hud bl' }, parts.hero ?? heroCard(me.hero, viewer)),
     h('div', { class: 'side' }, parts.side),
+    helpOpen ? helpPanel() : null,
   );
+}
+
+/** Playtest #58: giving orders and the map's numbers were confusing. One panel explains both. */
+function helpPanel(): HTMLElement {
+  const close = () => { helpOpen = false; localStorage.setItem('howToSeen', '1'); redraw(); };
+  const mark = (cls: string, text: string) => h('span', { class: `mark ${cls}` }, text);
+  const lang = getLang();
+  const row = (sample: Node, text: string) => h('li', {}, h('span', { class: 'sample' }, sample), h('span', {}, text));
+  return h('div', { class: 'help-overlay' }, h('div', { class: 'help-card' },
+    h('div', { class: 'help-cols' },
+      h('div', {},
+        h('h3', {}, t('howToTitle')),
+        h('ol', { class: 'howto' }, ...(['howTo1', 'howTo2', 'howTo3', 'howTo4', 'howTo5'] as const).map((k) => h('li', {}, t(k))))),
+      h('div', {},
+        h('h3', {}, t('legendTitle')),
+        h('ul', { class: 'legend-list' },
+          row(mark('value', '2'), t('legendValue')),
+          row(mark('army', '5'), t('legendArmy')),
+          row(h('span', {}, mark('army', SIZE_LETTER[lang].small), mark('army', SIZE_LETTER[lang].medium), mark('army', SIZE_LETTER[lang].large)), t('legendSize')),
+          row(mark('recruits', '+2'), t('legendRecruits')),
+          row(mark('capital', '★'), t('legendCapital')),
+          row(mark('hero', '⚑'), t('legendHero')),
+          row(mark('fort', '▲ ◆ ◉'), t('legendBuildings')),
+          row(h('span', {}, ...PLAYER_COLOURS.slice(0, 3).map((c) => h('span', { class: 'dot', style: `background:${c}` })), h('span', { class: 'dot', style: 'background:#d9d4c7' })), t('legendColours')),
+        ))),
+    button(t('gotIt'), close, 'primary'),
+  ));
 }
 
 function heroCard(hero: HeroId, playerId: string, extra?: Node): HTMLElement {
@@ -703,9 +733,12 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
     return list;
   }
 
+  // The first time someone plans, the help opens by itself.
+  if (!localStorage.getItem('howToSeen')) helpOpen = true;
+
   // The planning timer (design: 40 s). When it runs out, the orders given so far are sent.
   let finished = false;
-  const finish = () => { if (finished) return; finished = true; stopTimer(); done(); };
+  const finish = () => { if (finished) return; finished = true; helpOpen = false; stopTimer(); done(); };
 
   show(() => {
     const left = spent();
@@ -757,9 +790,13 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
     return gameScreen(playerId, { map, side, hero });
   }, true);
 
-  const endsAt = performance.now() + TIMING.planningMs;
+  let endsAt = performance.now() + TIMING.planningMs;
+  let lastTick = performance.now();
   const timer = window.setInterval(() => {
-    const s = Math.max(0, Math.ceil((endsAt - performance.now()) / 1000));
+    const now = performance.now();
+    if (helpOpen) endsAt += now - lastTick;     // the timer waits while the help is open
+    lastTick = now;
+    const s = Math.max(0, Math.ceil((endsAt - now) / 1000));
     const el = document.querySelector('.planning-timer');
     if (el) { el.textContent = ` · ${t('planningLeft', { s })}`; el.classList.toggle('hurry', s <= 10); }
     if (s === 0) finish();
@@ -801,7 +838,9 @@ async function resolve(orders: Record<string, Order[]>): Promise<void> {
     const now = match;
     match = before;
     const map = renderMap({ game: true, state: before, fog: { kind: 'player', view: viewFor(before, viewer, GOVERNORATES) } });
-    show(() => gameScreen(viewer, { map, side: h('p', { class: 'muted' }, t('watchBattles')) }), true);
+    show(() => gameScreen(viewer, { map, side: h('div', {},
+      h('p', { class: 'muted' }, t('watchBattles')),
+      button(`⏭ ${t('skip')}`, skipAnimation, 'primary')) }), true);
     match = now;
     await animateRound(map, match, moves, hits, newOwners);
   }

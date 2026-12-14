@@ -13,6 +13,10 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), #59 help, legend and faster battles
+- Done, from the first playtest: a help panel (how to give orders + what the map shows), opened by itself on your first planning screen and later with the ? Help button; the planning timer waits while it is open. Battles are about 40% faster (2.3 s instead of 3.5 s) and have a Skip button.
+- Next: play again with friends and add a new entry to `docs/playtests.md`.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), Stage 2 polish
 - Done: Sadok's notes from #49 and #52: the war is 20 minutes by default; the English list of names uses an English comma; spell, traitor, pact and rebel-return events have Arabic and English text; headings and bot and default player names follow a language switch; coo-0016 says "in US and UK measures".
 - Ticked my 4 Stage 2 boxes in `roadmap.md`.
