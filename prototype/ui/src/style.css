@@ -189,3 +189,20 @@ button.help.on { background: #222; color: #fff; }
 .mark.capital { color: #7a1d1d; font-size: 1.1rem; border-radius: 0; }
 .mark.hero, .mark.fort { border-radius: 0; min-width: 0; }
 .help-card button.primary { width: 100%; }
+
+/* Online play: home and room screens (#83) */
+.online { max-width: 640px; margin: 0 auto; }
+.field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; max-width: 320px; }
+.home-buttons { display: grid; gap: 8px; max-width: 320px; }
+.home-buttons button.primary { margin-top: 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.choices button.chosen { background: var(--accent); border-color: var(--accent); color: #fff; }
+.choices button:disabled { opacity: 0.4; cursor: not-allowed; }
+.code-input { font-size: 1.6rem; letter-spacing: 0.3em; text-transform: uppercase; width: 8ch; text-align: center; }
+.room-code { font-size: 2.6rem; font-weight: 800; letter-spacing: 0.25em; margin: 4px 0 12px; color: var(--accent); }
+.room-players { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.room-players li { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.room-players li.away { opacity: 0.6; }
+.tag { font-size: 0.75rem; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+.connecting { background: #fff6d6; border: 1px solid #e6cf7a; border-radius: 8px; padding: 6px 10px; }
+.notice { color: var(--accent); font-weight: 600; }

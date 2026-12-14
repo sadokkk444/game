@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-15 — Yusf (@Yusf-afk), room screens (#83)
+- Reviewed and approved #79, #80, #81 (server, matchmaking, Render); answered on #76: team ids A/B/C, and Veyra opens the reveal step.
+- #83: the prototype now opens on a home screen: create a room, join with a code, find a match, or play against bots on this phone. Waiting room with the code, players, hero and team buttons, the host's Start, Leave; matchmaking countdown; "Connecting…" while the free server wakes; every server error in Arabic and English; reconnecting after a reload.
+- Tested with two browser tabs against `npm run server` on port 8091 (8080 is blocked by Windows on my PC). Use `?server=ws://localhost:PORT` or `?server=live`.
+- For Sadok: before a match starts, a dropped connection frees the seat right away, so a reload or a locked phone kicks you out. The page now rejoins the room once by itself, but keeping the seat for ~30 s on the server would be better.
+- Next for Yusf: playing the match itself online (questions, picks, capital, planning, reveal, results from the server).
+
 ## 2026-12-15 — Sadok (@sadokkk444), merges, golden values, reveal and teams (#76)
 - Merged #79, #80, #81 (server), #78 (600 questions, golden values and simulation report regenerated on it) and #75. Render now deploys `main`.
 - Format follow-up (this PR): a Veyra spell opens the reveal step too; team ids `A`/`B`/`C`, error `bad-team`. The server change follows in its own PR, built on this one.

@@ -11,6 +11,8 @@ import {
   rankAnswers, resolveRound, roundSeed, standings, startWar, totalUnits, UNIT_TYPES, viewFor,
 } from '@game/engine';
 import { GOVERNORATES, GOVERNORATE_LIST, QuestionDeck } from './data.ts';
+import { button, h } from './dom.ts';
+import { homeScreen, initOnline } from './online.ts';
 import {
   buildingName, getLang, heroName, heroSpell, orderErrorText, regionName, resourceName, setLang, sizeName, t,
   terrainName, unitName,
@@ -33,21 +35,6 @@ let stopTimer: () => void = () => {};
 let helpOpen = false;              // the help panel: how to give orders, and what the map shows
 
 // ------------------------------------------------------------------ helpers
-
-function h<K extends keyof HTMLElementTagNameMap>(
-  tag: K, props: Partial<Record<string, string>> = {}, ...children: (Node | string | null | false)[]
-): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) if (v !== undefined) e.setAttribute(k, v);
-  for (const c of children) if (c !== null && c !== false) e.append(c);
-  return e;
-}
-
-function button(label: string, onClick: () => void, cls = ''): HTMLButtonElement {
-  const b = h('button', { class: cls, type: 'button' }, label);
-  b.addEventListener('click', onClick);
-  return b;
-}
 
 /** Shows a screen. A game screen (the map with its HUD) fills the phone and has no top bar. */
 function show(build: () => Node, game = false): void {
@@ -168,6 +155,7 @@ function setupScreen(): void {
     const start = button(t('start'), startMatch, 'primary');
     start.disabled = !seats.some((s) => !s.bot);
     return h('section', { class: 'setup' },
+      button(t('back'), homeScreen, 'small'),
       h('p', { class: 'muted' }, `${t('subtitle')} · ${t('vsBots')}`),
       h('h2', {}, t('players')),
       list,
@@ -911,4 +899,5 @@ window.addEventListener('error', (e) => {
   if (e.error instanceof RuleError) alert(e.error.message);
 });
 
-setupScreen();
+initOnline({ show: (build) => show(build), playOnThisPhone: setupScreen });
+homeScreen();
