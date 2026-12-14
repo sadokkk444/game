@@ -1,0 +1,123 @@
+# Roadmap: building the game in stages
+
+Date: 2026-12-14. Based on Yusf's answers in `docs/yusf-design-answers.md`.
+
+## The one rule
+
+We work on one stage at a time. **Nobody starts stage N+1 until every box of stage N is ticked**, and both Yusf and Sadok have said "done" in the stage's issue. If a box can't be ticked, we fix it or we both agree, in writing in `docs/decisions.md`, to remove it from the stage.
+
+Inside a stage, Yusf and Sadok work in parallel on their own parts (see `CLAUDE.md` for who owns what).
+
+Current stage: **Stage 1**.
+
+## Stage 1: Lock the design
+
+Goal: one design document that both of us agree on, and no open work left from the old direction.
+
+Sadok:
+- [ ] Read `docs/yusf-design-answers.md` (PR #33) and agree or push back.
+- [ ] Merge or close his open PRs (#19, #20, #21, #23), so the engine starts the next stage from a clean `main`.
+
+Yusf:
+- [ ] Turn PR #25 into `docs/design-v0.5.md`: the full rules with Yusf's answers (no battle duels, no capital walls, adjacent map picks, general questions, landscape, realistic fantasy art).
+- [ ] Finish or close his open PRs (#22, #31).
+
+Both:
+- [ ] Decide how the Unity app will run the rules engine (the engine is TypeScript, Unity uses C#). Options: run the engine on the server only and play online only, embed a JavaScript runtime in Unity, or port the engine to C# later. Write the choice in `docs/decisions.md`.
+- [ ] Every number in v0.5 (costs, timings, bonuses) has a starting value.
+- [ ] `design-v0.5.md` merged. `CLAUDE.md` points to it instead of v0.4.
+
+Done when: all boxes ticked, and both say "Stage 1 done" in its issue.
+
+## Stage 2: The game works (ugly, in the browser)
+
+Goal: a full match against bots, start to finish, in the browser prototype. No art yet: coloured shapes are fine.
+
+Sadok (engine):
+- [ ] Map split: the winner of a question picks a free governorate that touches their land.
+- [ ] Round resources: right answers give a small bonus (as set in v0.5).
+- [ ] Battle: strength plus ±10% luck, and a function that returns the win chance before attacking.
+- [ ] Economy from governorate value 1 to 3.
+- [ ] Win: most governorates when time runs out; the big war in the last minutes.
+- [ ] Simple bots that play every phase.
+- [ ] Every rule has a test. `npm test` and `npm run typecheck` pass.
+
+Yusf (data and UI):
+- [ ] Data format: add true or false questions (own PR, Sadok approves).
+- [ ] 300 general-knowledge questions in Arabic and English (4-choice, number, true or false), each with a source. `check-questions` passes.
+- [ ] Prototype in landscape: drag from your governorate to the target, troop panel, win chance shown.
+- [ ] HUD: money and troops, timer, ranking, hero and spell button.
+- [ ] Battles shown on the map (armies move, numbers, colour change).
+
+Done when: one person can play a full 15 to 25 minute match against 3 bots in the browser with no crash and no stuck screen, 5 times in a row.
+
+## Stage 3: The game is fun
+
+Goal: the numbers feel right. Still no art.
+
+- [ ] Sadok: a simulator that runs 1,000 bot matches and reports match length, who wins and why.
+- [ ] Both: 5 test matches with friends (pass the laptop is fine here). Write what was boring, unfair or confusing in `docs/playtests.md`.
+- [ ] Both: change numbers until matches last 15 to 25 minutes and no strategy or hero wins much more than the others.
+- [ ] Every number change is in `design-v0.5.md` and `decisions.md`.
+
+Done when: friends who played say they want to play again, and the simulator shows no strategy or hero above a 60% win rate.
+
+## Stage 4: Online play (still in the browser)
+
+Goal: friends play from their own phones over the internet.
+
+Sadok (server):
+- [ ] Firebase (or the choice from stage 1): the server runs the engine and decides everything; phones only send orders.
+- [ ] Private rooms with a code, matchmaking with strangers, bots fill empty seats.
+- [ ] A player who drops can come back to the match.
+
+Yusf (screens):
+- [ ] Home, create room, join with code, find match, waiting room.
+- [ ] 300 more questions (600 in total).
+
+Done when: 4 phones on different networks finish a full match together, 3 times, with nobody stuck.
+
+## Stage 5: Art and look
+
+Goal: the game's final look is decided and drawn, before building it in 3D.
+
+Yusf:
+- [ ] Concept art for the 6 heroes in realistic fantasy style, each one easy to recognise from far away.
+- [ ] The 3 unit types, the 3 buildings, and the 4 player colours.
+- [ ] The real-terrain map: north green, centre steppe, south desert, sea, mountains.
+- [ ] Mockups of every screen in landscape (home, lobby, split, planning, reveal, results).
+
+Sadok:
+- [ ] Better bots (easy, normal, hard).
+- [ ] Prepare what the Unity app needs from the server (messages, game state format) in `docs/data-format.md`.
+
+Done when: both approve every drawing and mockup, and the art list is complete.
+
+## Stage 6: The real app in Unity (3D)
+
+Goal: the game in Unity, on Android and iPhone, with the stage 5 art.
+
+- [ ] Yusf: 3D map with real terrain, armies and battles on the map, HUD, all screens, Arabic right to left.
+- [ ] Yusf: hero 3D models (made or bought, then adjusted).
+- [ ] Sadok: connect Unity to the server; local matches against bots.
+- [ ] Both: the app runs smoothly on a cheap Android phone.
+
+Done when: a full online match plays in the Unity app on Android and iPhone, with the same results as the browser version.
+
+## Stage 7: Finish and polish
+
+- [ ] Epic orchestral music and sound effects (licensed or made for us).
+- [ ] A tutorial match that teaches the rules step by step.
+- [ ] Settings: language, sound, account.
+- [ ] 1,000 questions in total, checked twice.
+
+Done when: someone who has never seen the game can learn it from the tutorial alone.
+
+## Stage 8: Test and release
+
+- [ ] Closed test with 20 to 50 players (Google Play internal testing, TestFlight).
+- [ ] Fix everything that blocks a match.
+- [ ] Store pages in Arabic and English, privacy policy.
+- [ ] Release on Google Play, then the App Store.
+
+Done when: the game is live in the stores.
