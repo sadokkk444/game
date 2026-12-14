@@ -102,7 +102,7 @@ A battle is decided by the strength of the two armies, never by a question: numb
 
 **Strength** = sum of (units × type factor) × (1 + fort bonus + terrain + hero) × luck between 0.9 and 1.1.
 
-- Fort bonus for the defender: level 1 = +25%, level 2 = +50%.
+- Fort bonus for the defender: level 1 = +35%, level 2 = +70%.
 - The stronger side wins. The winner loses units in proportion to the loser's strength over its own, but always keeps at least one unit; the loser loses its army in that governorate.
 - If the attacker wins, the governorate passes to them and the fort is destroyed; other buildings stay.
 - A governorate that just changed owner cannot be attacked in the next round.
@@ -195,7 +195,7 @@ Each player picks one of six heroes. The hero travels with one army: a passive b
 | --- | --- | --- | --- |
 | **Veyra** | Scout | Her army ignores one fort level | Reveals the secret orders of two enemy governorates before resolution, including phantom armies there |
 | **Korrik** | Commander | +20% strength for his army when attacking | Free recruitment: 3 infantry in any governorate he owns |
-| **Draxen** | Strategist | +2 resources on each conquest | Changes one army's order after everyone's orders are revealed |
+| **Draxen** | Strategist | +1 resource on each conquest | Changes one army's order after everyone's orders are revealed |
 | **Brakka** | Guardian | +30% defence for the governorate she is in | Shield: the governorate cannot be captured this round |
 | **Tivor** | Engineer | Building in his governorate costs 1 less | When attacking, destroys one fort level before the battle |
 | **Mirell** | Steward | +1 resource every round | After a battle, half of her fallen units come back |
@@ -255,7 +255,7 @@ Each governorate can hold at most one building of each type. Buildings stay when
 
 | Building | Effect |
 | --- | --- |
-| Fort | Level 1 = +25% defence, level 2 = +50% (maximum) |
+| Fort | Level 1 = +35% defence, level 2 = +70% (maximum) |
 | Depot | +1 resource each round |
 | Watchtower | Reveals the exact number and types of units, phantom armies and buildings in neighbouring governorates |
 

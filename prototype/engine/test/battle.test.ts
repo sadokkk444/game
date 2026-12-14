@@ -49,7 +49,7 @@ describe('strength: units', () => {
   it('gives archers +50% when defending behind a fort', () => {
     const archers = army('p', u(0, 2));
     const attackers = army('e', u(0, 2));
-    expect(armyStrength(archers, attackers, { role: 'defender', terrain: 'coast', fort: 1 })).toBeCloseTo(2 * 1.5 * 1.5 * 1.25);
+    expect(armyStrength(archers, attackers, { role: 'defender', terrain: 'coast', fort: 1 })).toBeCloseTo(2 * 1.5 * 1.5 * 1.35);
     expect(armyStrength(archers, attackers, { role: 'defender', terrain: 'coast', fort: 0 })).toBe(3);
   });
 
@@ -61,9 +61,9 @@ describe('strength: units', () => {
 
 describe('strength: fort and terrain', () => {
   const four = army('p', u(4));
-  it('gives the defender +25% for a level-1 fort and +50% for level 2', () => {
-    expect(armyStrength(four, enemyInfantry, { ...defend, fort: 1 })).toBe(5);
-    expect(armyStrength(four, enemyInfantry, { ...defend, fort: 2 })).toBe(6);
+  it('gives the defender +35% for a level-1 fort and +70% for level 2', () => {
+    expect(armyStrength(four, enemyInfantry, { ...defend, fort: 1 })).toBeCloseTo(5.4);
+    expect(armyStrength(four, enemyInfantry, { ...defend, fort: 2 })).toBeCloseTo(6.8);
   });
 
   it('gives +30% defence in mountains', () => {
@@ -105,8 +105,8 @@ describe('strength: heroes and other bonuses', () => {
   it('Veyra: her army ignores one fort level', () => {
     const withVeyra = resolveAssault(assault({ fort: 2, defender: army('d', u(4)), attackers: [army('a', u(3), { hero: 'veyra' })] }), noLuck);
     const without = resolveAssault(assault({ fort: 2, defender: army('d', u(4)), attackers: [army('a', u(4))] }), noLuck);
-    expect(withVeyra.battles[0]!.sides[1]!.strength).toBe(5);  // as fort 1
-    expect(without.battles[0]!.sides[1]!.strength).toBe(6);    // fort 2
+    expect(withVeyra.battles[0]!.sides[1]!.strength).toBeCloseTo(5.4);  // as fort 1
+    expect(without.battles[0]!.sides[1]!.strength).toBeCloseTo(6.8);    // fort 2
   });
 
   it('Veyra against a level-1 fort also removes the archers\' fort bonus', () => {
@@ -172,9 +172,9 @@ describe('losses', () => {
     const r = resolveAssault(assault({ fort: 1, defender: army('d', u(5)), attackers: [army('a', u(10))] }), noLuck);
     const battle = r.battles[0]!;
     expect(battle.winner).toBe('a');
-    expect(battle.losses['a']).toEqual(u(6));   // 10 × 6.25 / 10, rounded
+    expect(battle.losses['a']).toEqual(u(7));   // 10 × 6.75 / 10, rounded
     expect(battle.losses['d']).toEqual(u(5));
-    expect(r.garrison.units).toEqual(u(4));
+    expect(r.garrison.units).toEqual(u(3));
   });
 });
 

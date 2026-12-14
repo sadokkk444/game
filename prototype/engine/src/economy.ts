@@ -16,7 +16,7 @@ export const ECONOMY = {
   fortMax: 2,
   depotBonus: 1,
   regionBonus: { 4: 3, 3: 2 } as Readonly<Record<number, number>>,  // region size -> bonus
-  draxenConquest: 2,
+  draxenConquest: 1,
   tivorDiscount: 1,
   mirellBonus: 1,
   maxUnitsPerGovernorate: 10,
