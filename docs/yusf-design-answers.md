@@ -71,8 +71,8 @@ Against the v0.5 proposal (PR #25):
 - Drop or park: home-ground questions about your own governorate, because questions are general knowledge only.
 
 Open points for Yusf and Sadok:
-- PR #29 adds 120 questions about the governorates. With "general knowledge only" they don't fit the main game. Options: keep them for a later Tunisia mode, or close the PR.
-- PR #28 (the `governorate` field on questions) is only needed if #29 stays.
+- PR #29 (120 questions about the governorates) is closed: Yusf chose general knowledge only. Its branch is kept in case we add a Tunisia mode later.
+- PR #28 (the `governorate` field on questions) was only needed for #29.
 - Veyra and the other heroes need new art in the realistic fantasy style.
 
 ## Next step
