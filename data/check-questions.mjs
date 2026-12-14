@@ -46,8 +46,12 @@ for (const [file, q] of questions) {
   } else if (q.kind === 'number') {
     if ('options' in q) errors.push(`${at}: number questions have no options`);
     if (typeof q.margin !== 'number' || q.margin < 0) errors.push(`${at}: number question needs a margin >= 0`);
+  } else if (q.kind === 'true-false') {
+    if ('options' in q) errors.push(`${at}: true-false questions have no options`);
+    if ('margin' in q) errors.push(`${at}: margin is only for number questions`);
+    if (q.answer !== 0 && q.answer !== 1) errors.push(`${at}: true-false answer must be 1 (true) or 0 (false)`);
   } else {
-    errors.push(`${at}: kind must be "choice" or "number"`);
+    errors.push(`${at}: kind must be "choice", "number" or "true-false"`);
   }
 }
 
@@ -59,6 +63,7 @@ if (errors.length) {
 const count = (pred) => questions.filter(([, q]) => pred(q)).length;
 const byTheme = [...THEMES].map((t) => `${t} ${count((q) => q.theme === t)}`).join(', ');
 const positions = [0, 1, 2, 3].map((i) => count((q) => q.kind === 'choice' && q.answer === i)).join('/');
-console.log(`questions OK: ${questions.length} (${count((q) => q.kind === 'choice')} choice, ${count((q) => q.kind === 'number')} number)`);
+console.log(`questions OK: ${questions.length} (${count((q) => q.kind === 'choice')} choice, ${count((q) => q.kind === 'number')} number, ${count((q) => q.kind === 'true-false')} true-false)`);
 console.log(`by theme: ${byTheme}`);
 console.log(`right answer position 0/1/2/3: ${positions}`);
+if (count((q) => q.kind === 'true-false')) console.log(`true-false answers true/false: ${count((q) => q.kind === 'true-false' && q.answer === 1)}/${count((q) => q.kind === 'true-false' && q.answer === 0)}`);
