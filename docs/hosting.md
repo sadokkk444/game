@@ -4,18 +4,16 @@ The server (`server/`, #76) runs on **Render**, in its Frankfurt region. Why Ren
 
 ## Address
 
-- Phones connect to `wss://<service-name>.onrender.com` (the exact address is shown on the Render dashboard once the service exists).
-- `https://<service-name>.onrender.com/health` answers `{"ok":true,"rooms":N}` when the server is up.
+- Phones connect to **`wss://game-server-6fdd.onrender.com`**.
+- `https://game-server-6fdd.onrender.com/health` answers `{"ok":true,"rooms":N}` when the server is up.
 - On a computer, `npm run server` starts the same server at `ws://localhost:8080`.
 
-## Setting it up (once, by Sadok)
+## How it is set up (2026-12-15)
 
-1. Create a Render account at render.com and connect it to GitHub (allow access to `sadokkk444/game`).
-2. In the dashboard: **New → Blueprint**, pick the repo. Render reads `render.yaml` and creates the `game-server` web service (Frankfurt, free plan, Node 24).
-3. Wait for the first deploy, then open `/health` to check it.
-4. Post the address on #76 for Yusf.
-
-After that, every merge to `main` deploys again by itself.
+- Sadok's Render account, service `game-server`, Frankfurt, free plan, Node 24 (`NODE_VERSION=24`), build `npm ci`, start `npm run server`, health check `/health`. The same settings are in `render.yaml`.
+- It was created as a plain web service from the **public repo URL**, without connecting GitHub to Render. So it **does not deploy by itself**: after a change, press **Manual Deploy** on the Render dashboard.
+- It deploys the **`feature/76-hosting`** branch until the server PRs are merged. Then change the branch to `main` in the service's **Settings**.
+- To get deploys on every merge instead, connect GitHub to Render and recreate it as a **Blueprint** from `render.yaml`.
 
 ## Things to know
 
