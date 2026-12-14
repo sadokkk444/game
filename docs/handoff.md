@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Sadok (@sadokkk444), stage 2 merges
+- Merged #47, #48, #50, #52, #49, #51 in that order. `main`: 200 tests, type check, build, 24 governorates and 300 questions OK.
+- Ticked my 7 Stage 2 engine boxes in `roadmap.md` (this PR).
+- Left for Stage 2: Yusf's boxes, and 5 matches in a row against 3 bots with the **20-minute** war (the prototype defaults to 10 minutes; the goal says 15 to 25).
+- Small UI notes for Yusf are in my review on #52.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), issue #45 (questions)
 - Done: 240 choice and number questions (40 per theme): 42 Tunisia-focused questions replaced with general ones (8 world-famous ones kept: Carthage, Hannibal, Punic Wars, Ibn Khaldun, El Jem, Tatooine, the capital, couscous), and 140 new. Right answers 45/45/45/45 over the 4 positions.
 - 60 true or false questions (10 per theme, 30 true / 30 false) are in a second PR, to merge after #42 and the engine part (#41 in #43).
