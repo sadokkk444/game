@@ -72,7 +72,7 @@ Against the v0.5 proposal (PR #25):
 
 Open points for Yusf and Sadok:
 - PR #29 (120 questions about the governorates) is closed: Yusf chose general knowledge only. Its branch is kept in case we add a Tunisia mode later.
-- PR #28 (the `governorate` field on questions) was only needed for #29.
+- PR #28 (the `governorate` field on questions) is closed too: it was only needed for #29. The data format doesn't change.
 - Veyra and the other heroes need new art in the realistic fantasy style.
 
 ## Next step
