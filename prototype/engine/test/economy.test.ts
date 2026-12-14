@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY, checkOrders, endRound, resolveRound } from '../src/index.ts';
+import { ECONOMY, attackIncome, checkOrders, endRound, resolveRound } from '../src/index.ts';
 import type { MatchState, Order, PlayerOrders } from '../src/index.ts';
 import { T0, map, move, noLuck, ordersOf, u, warState } from './helpers.ts';
 
@@ -34,9 +34,29 @@ describe('recruiting', () => {
   });
 
   it('refuses what the player cannot afford, counting earlier orders', () => {
-    const s = quiet({ tunis: ['a', u(0)] });
-    expect(checkOrders(s, map, 'a', [recruit('tunis', 'cavalry', 3), recruit('tunis', 'infantry', 2)]))
+    const s = quiet({ tunis: ['a', u(0)], ariana: ['a', u(0)] });
+    expect(checkOrders(s, map, 'a', [recruit('tunis', 'cavalry', 3), recruit('ariana', 'infantry', 2)]))
       .toEqual([null, 'not-enough-attack']);
+  });
+
+  it('at most the governorate\'s value in units per round (Tunis 3, Zaghouan 1)', () => {
+    const s = quiet({ tunis: ['a', u(0)], zaghouan: ['a', u(0)] });
+    expect(checkOrders(s, map, 'a', [recruit('tunis', 'infantry', 2), recruit('tunis', 'archer', 1), recruit('tunis', 'infantry', 1)]))
+      .toEqual([null, null, 'recruit-limit']);
+    expect(checkOrders(s, map, 'a', [recruit('zaghouan', 'infantry', 2)])).toEqual(['recruit-limit']);
+  });
+
+  it('the limit holds at resolution too', () => {
+    const s = quiet({ tunis: ['a', u(0)] });
+    const r = resolve(s, [ordersOf('a', [recruit('tunis', 'infantry', 2), recruit('tunis', 'infantry', 1), recruit('tunis', 'infantry', 1)])]);
+    expect(r.newState.governorates['tunis']!.recruiting).toEqual(u(3));
+  });
+
+  it('Korrik\'s free infantry do not count toward the limit', () => {
+    const s = quiet({ tunis: ['a', u(0)] });
+    player(s, 'a').hero = 'korrik';
+    const r = resolve(s, [ordersOf('a', [{ type: 'spell', hero: 'korrik', target: 'tunis' }, recruit('tunis', 'infantry', 3)])]);
+    expect(r.newState.governorates['tunis']!.recruiting).toEqual(u(6));
   });
 
   it('refuses more than 10 units in a governorate, counting recruits', () => {
@@ -115,9 +135,13 @@ describe('phantom armies', () => {
 });
 
 describe('gains at the end of the round', () => {
-  it('income: +2 attack and +2 defence', () => {
-    const e = endRound(quiet({ tunis: ['a', u(0)] }), midWar, map).state;
+  it('income: attack 1 + (sum of values ÷ 2), defence +2', () => {
+    const e = endRound(quiet({ tunis: ['a', u(0)] }), midWar, map).state;          // value 3 → 1 + 1
     expect([player(e, 'a').attack, player(e, 'a').defence]).toEqual([12, 12]);
+    // The design's example: values 3, 2, 2, 1 → 1 + 8 ÷ 2 = 5.
+    const s = quiet({ tunis: ['a', u(0)], manouba: ['a', u(0)], beja: ['a', u(0)], zaghouan: ['a', u(0)] });
+    expect(attackIncome(s, map, 'a')).toBe(5);
+    expect(attackIncome(s, map, 'b')).toBe(1);                                     // no land: 1
   });
 
   it('income is doubled in the Great War', () => {
@@ -136,11 +160,11 @@ describe('gains at the end of the round', () => {
 
   it('a complete region gives +2 (3 governorates) or +3 (4 governorates)', () => {
     const three = endRound(quiet({ nabeul: ['a', u(0)], zaghouan: ['a', u(0)], bizerte: ['a', u(0)] }), midWar, map).state;
-    expect(player(three, 'a').attack).toBe(12 + 2);
+    expect(player(three, 'a').attack).toBe(10 + 4 + 2);       // values 3 + 1 + 3 → income 4
     const four = endRound(quiet({ tunis: ['a', u(0)], ariana: ['a', u(0)], 'ben-arous': ['a', u(0)], manouba: ['a', u(0)] }), midWar, map).state;
-    expect(player(four, 'a').attack).toBe(12 + 3);
+    expect(player(four, 'a').attack).toBe(10 + 6 + 3);        // values 3 + 3 + 3 + 2 → income 6
     const part = endRound(quiet({ tunis: ['a', u(0)], ariana: ['a', u(0)], 'ben-arous': ['a', u(0)] }), midWar, map).state;
-    expect(player(part, 'a').attack).toBe(12);
+    expect(player(part, 'a').attack).toBe(10 + 5);
   });
 
   it('Mirell gives +1 every round', () => {
@@ -174,31 +198,30 @@ describe('conquests and regions during the round', () => {
 });
 
 describe('upkeep', () => {
-  it('costs 1 attack per 10 units', () => {
+  it('costs 1 attack per 5 units', () => {
     const s = quiet({ tunis: ['a', u(10)], ariana: ['a', u(10)], manouba: ['a', u(5)] });
     const e = endRound(s, midWar, map).state;
-    expect(player(e, 'a').attack).toBe(10 + 2 - 2);
+    expect(player(e, 'a').attack).toBe(10 + 5 - 5);           // income 1 + 8 ÷ 2; 25 units
   });
 
   it('removes the cheapest units first, from the largest stack, when the player cannot pay', () => {
     const s = quiet({ tunis: ['a', u(4, 6)], ariana: ['a', u(6, 4)], manouba: ['a', u(0, 10)], bizerte: ['a', u(0, 5)] });
-    player(s, 'a').attack = 0;          // +2 income → 2 attack; 35 units would cost 3
+    player(s, 'a').attack = 0;          // +6 income → 6 attack pays for 34 units; 35 would cost 7
     const r = endRound(s, midWar, map);
     const g = r.state.governorates;
-    // 6 units go: 6 infantry, taken from the largest infantry stacks first.
-    const infantryLeft = g['tunis']!.units.infantry + g['ariana']!.units.infantry;
-    expect(infantryLeft).toBe(4);
+    // 1 unit goes: an infantry, from the largest infantry stack (ariana).
+    expect([g['tunis']!.units.infantry, g['ariana']!.units.infantry]).toEqual([4, 5]);
     expect(g['manouba']!.units.archer).toBe(10);
     expect(player(r.state, 'a').attack).toBe(0);
     expect(r.events).toEqual([{ type: 'upkeep-removed', player: 'a', removed: expect.any(Object) }]);
     const removed = r.events[0]!.type === 'upkeep-removed' ? r.events[0]!.removed : {};
-    expect(Object.values(removed).reduce((n, x) => n + x.infantry + x.archer + x.cavalry, 0)).toBe(6);
+    expect(Object.values(removed).reduce((n, x) => n + x.infantry + x.archer + x.cavalry, 0)).toBe(1);
   });
 
   it('counts recruits ready this round', () => {
     const s = quiet({ tunis: ['a', u(6)] });
     s.governorates['tunis']!.recruiting = u(4);
-    expect(player(endRound(s, midWar, map).state, 'a').attack).toBe(10 + 2 - 1);
+    expect(player(endRound(s, midWar, map).state, 'a').attack).toBe(10 + 2 - 2);   // 10 units
   });
 
   it('the costs come from ECONOMY', () => {

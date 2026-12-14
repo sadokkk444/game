@@ -25,6 +25,10 @@ export function numberQuestion(id = 'n1', answer = 1956, margin = 2): Question {
   return { id, theme: 'history', kind: 'number', answer, margin, source: 'test', text: { ar: 'سؤال', en: 'Question' } };
 }
 
+export function trueFalseQuestion(id = 't1', answer = 1): Question {
+  return { id, theme: 'science', kind: 'true-false', answer, source: 'test', text: { ar: 'جملة', en: 'Statement' } };
+}
+
 export function newMatch(players = ['a', 'b', 'c']): MatchState {
   const heroes = ['veyra', 'korrik', 'draxen', 'brakka', 'tivor', 'mirell'] as const;
   return createMatch({

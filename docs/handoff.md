@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Sadok (@sadokkk444), stage 2
+- Done: merged #42 (true or false). #43 engine: true or false (8 s), split picks must touch your land, round +2 with no fastest bonus, attack income 1 + values ÷ 2, recruit limit = value, upkeep 1 per 5, unique heroes. 184 tests.
+- New: `pickGovernorate` takes the map (5th argument); `pickableGovernorates` lists what a player may pick; `questionMs` gives each question's time; `attackIncome`.
+- For Yusf: the UI needs `map` in its `pickGovernorate` call and the `recruit-limit` message (#47) on this branch before merge.
+- Next: #44, the bots and the full-match runner.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), issue #40 (Stage 2 starts)
 - Done: true or false questions in the data format (`kind: 'true-false'`, `answer` 1 or 0, no options) and in `check-questions.mjs`. Roadmap: Stage 1 ticked, current stage set to 2.
 - For Sadok: please approve (data format change). The engine part is issue #41: `'true-false'` checked like `'choice'`, 8 s timer.

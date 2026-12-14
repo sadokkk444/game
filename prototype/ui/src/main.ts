@@ -4,7 +4,7 @@ import type { Answer, Army, Building, HeroId, MatchEvent, MatchState, Order, Que
 import {
   ECONOMY, RuleError, START, buildingCost, TIMING, assaultWinChance, beginRoundQuestion, beginSplitQuestion, checkOrders, correctPlayers,
   createMatch, createRng, emptyUnits, endRound, endRoundQuestion, endSplitQuestion, isGreatWar, leaderOf,
-  pickGovernorate, rankAnswers, resolveRound, roundSeed, standings, startWar, totalUnits, UNIT_TYPES, viewFor,
+  pickGovernorate, pickableGovernorates, questionMs, rankAnswers, resolveRound, roundSeed, standings, startWar, totalUnits, UNIT_TYPES, viewFor,
 } from '@game/engine';
 import { GOVERNORATES, GOVERNORATE_LIST, QuestionDeck } from './data.ts';
 import {
@@ -234,14 +234,15 @@ function splitTurn(): void {
 
 function pickTurn(): void {
   const picker = match.split!.pickOrder[0]!;
+  const pickable = new Set(pickableGovernorates(match, picker, GOVERNORATES));
   show(() => h('section', {},
     h('h2', {}, t('winnerPicks', { name: nameOf(picker) })),
     renderMap({
       state: match,
       fog: { kind: 'all' },
-      selectable: (id) => match.governorates[id]!.owner === null,
+      selectable: (id) => pickable.has(id),
       onPick: (id) => {
-        match = pickGovernorate(match, picker, id, clock);
+        match = pickGovernorate(match, picker, id, clock, GOVERNORATES);
         if (match.phase === 'capital') capitalTurn();
         else if (match.split!.pickOrder.length) pickTurn();
         else splitTurn();
@@ -286,9 +287,10 @@ function capitalTurn(): void {
 
 function roundQuestion(q: Question): void {
   const heading = t('roundQuestionTitle', { n: match.round });
-  askEveryone(q, TIMING.questionMs, heading, (answers) => {
+  const limit = questionMs(q, 'round');
+  askEveryone(q, limit, heading, (answers) => {
     const correct = correctPlayers(q, answers);
-    clock += TIMING.questionMs;
+    clock += limit;
     match = endRoundQuestion(match, q, answers, clock);
     show(() => h('section', {},
       h('h2', {}, heading),
