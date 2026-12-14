@@ -25,7 +25,7 @@ Do not change files in the other person's area. If you need something there, ope
 ## Start of every session
 
 1. `git pull` on `main`.
-2. Read `docs/handoff.md` (latest entries at the top).
+2. Read `docs/handoff.md` (latest entries at the top), and check the current stage in `docs/roadmap.md`. Only work on tasks of the current stage: the next stage starts only when every box of this one is ticked and both people said "done".
 3. Check the open issues assigned to the person you work with: `gh issue list --assignee @me`.
 4. Ask which issue to work on if it isn't clear.
 
