@@ -34,13 +34,13 @@ Done when: all boxes ticked, and both say "Stage 1 done" in its issue.
 Goal: a full match against bots, start to finish, in the browser prototype. No art yet: coloured shapes are fine.
 
 Sadok (engine):
-- [ ] Map split: the winner of a question picks a free governorate that touches their land.
-- [ ] Round resources: right answers give a small bonus (as set in v0.5).
-- [ ] Battle: strength plus ±10% luck, and a function that returns the win chance before attacking.
-- [ ] Economy from governorate value 1 to 3.
-- [ ] Win: most governorates when time runs out; the big war in the last minutes.
-- [ ] Simple bots that play every phase.
-- [ ] Every rule has a test. `npm test` and `npm run typecheck` pass.
+- [x] Map split: the winner of a question picks a free governorate that touches their land. #48
+- [x] Round resources: right answers give a small bonus (as set in v0.5). #48 (+2, no fastest bonus)
+- [x] Battle: strength plus ±10% luck, and a function that returns the win chance before attacking. `resolveAssault`, `assaultWinChance` (#4)
+- [x] Economy from governorate value 1 to 3. #48 (income, recruit limit, upkeep 1 per 5)
+- [x] Win: most governorates when time runs out; the big war in the last minutes. `standings`, `isGreatWar`
+- [x] Simple bots that play every phase. #50 (`runMatch` plays a full match)
+- [x] Every rule has a test. `npm test` and `npm run typecheck` pass. 200 tests on `main`
 
 Yusf (data and UI):
 - [x] Data format: add true or false questions (own PR, Sadok approves): #40.
