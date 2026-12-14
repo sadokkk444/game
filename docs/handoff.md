@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-15 — Yusf (@Yusf-afk), Stage 4 start, 300 new questions (#73, #74)
+- Opened #73 (Stage 4 checklist) and #75 (roadmap: current stage is Stage 4).
+- #74: 300 new questions, 50 per theme (30 choice, 10 number, 10 true or false), Arabic and English. `check-questions`: 600 OK, answers 90/90/90/90, true/false 60/60. Every answer's keyword was found on its Wikipedia source page by a script.
+- Needs Sadok: the 2 golden-seed tests in `simulate.test.ts` change with the bigger question bank. Please regenerate them on this branch.
+- Next for Yusf: the room screens, once we agree on the phone ↔ server messages in `data-format.md`.
+
 ## 2026-12-15 — Sadok (@sadokkk444), server: ready for Render (#76)
 - Hosting chosen: Render, Frankfurt, free plan to start (decision logged). `render.yaml` and `docs/hosting.md` added; the server now answers `GET /health` and stops cleanly on SIGTERM.
 - Builds on #80 (merge order #77, #79, #80, then this).

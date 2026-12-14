@@ -8,5 +8,15 @@
   {"id":"coo-0047","theme":"cooking","kind":"true-false","text":{"ar":"تحتوي السوشي دائمًا على السمك النيء.","en":"Sushi always contains raw fish."},"answer":0,"source":"https://en.wikipedia.org/wiki/Sushi"},
   {"id":"coo-0048","theme":"cooking","kind":"true-false","text":{"ar":"البيض البني أكثر فائدة للصحة من البيض الأبيض.","en":"Brown eggs are healthier than white eggs."},"answer":0,"source":"https://en.wikipedia.org/wiki/Egg_as_food"},
   {"id":"coo-0049","theme":"cooking","kind":"true-false","text":{"ar":"موطن الكاجو الأصلي هو أمريكا الجنوبية.","en":"Cashew nuts come originally from South America."},"answer":1,"source":"https://en.wikipedia.org/wiki/Cashew"},
-  {"id":"coo-0050","theme":"cooking","kind":"true-false","text":{"ar":"شاي النعناع هو المشروب الوطني لليابان.","en":"Mint tea is the national drink of Japan."},"answer":0,"source":"https://en.wikipedia.org/wiki/Japanese_tea"}
+  {"id":"coo-0050","theme":"cooking","kind":"true-false","text":{"ar":"شاي النعناع هو المشروب الوطني لليابان.","en":"Mint tea is the national drink of Japan."},"answer":0,"source":"https://en.wikipedia.org/wiki/Japanese_tea"},
+  {"id":"coo-0091","theme":"cooking","kind":"true-false","text":{"ar":"أصل البطاطا من إفريقيا.","en":"Potatoes come from Africa."},"answer":0,"source":"https://en.wikipedia.org/wiki/Potato"},
+  {"id":"coo-0092","theme":"cooking","kind":"true-false","text":{"ar":"يُصنع الزبادي بتجميد الحليب.","en":"Yoghurt is made by freezing milk."},"answer":0,"source":"https://en.wikipedia.org/wiki/Yogurt"},
+  {"id":"coo-0093","theme":"cooking","kind":"true-false","text":{"ar":"البسمتي نوع من الأرز.","en":"Basmati is a type of rice."},"answer":1,"source":"https://en.wikipedia.org/wiki/Basmati"},
+  {"id":"coo-0094","theme":"cooking","kind":"true-false","text":{"ar":"تُصنع البابريكا من الفلفل المجفف.","en":"Paprika is made from dried peppers."},"answer":1,"source":"https://en.wikipedia.org/wiki/Paprika"},
+  {"id":"coo-0095","theme":"cooking","kind":"true-false","text":{"ar":"تنمو حبوب القهوة على أشجار النخيل.","en":"Coffee beans grow on palm trees."},"answer":0,"source":"https://en.wikipedia.org/wiki/Coffee_bean"},
+  {"id":"coo-0096","theme":"cooking","kind":"true-false","text":{"ar":"الأرز هو الغذاء الأساسي لأكثر من نصف سكان العالم.","en":"Rice is the main food of more than half of the world's people."},"answer":1,"source":"https://en.wikipedia.org/wiki/Rice"},
+  {"id":"coo-0097","theme":"cooking","kind":"true-false","text":{"ar":"ينمو التمر على أشجار النخيل.","en":"Dates grow on palm trees."},"answer":1,"source":"https://en.wikipedia.org/wiki/Date_palm"},
+  {"id":"coo-0098","theme":"cooking","kind":"true-false","text":{"ar":"في علم النبات، الأفوكادو من الخضار.","en":"In botany, an avocado is a vegetable."},"answer":0,"source":"https://en.wikipedia.org/wiki/Avocado"},
+  {"id":"coo-0099","theme":"cooking","kind":"true-false","text":{"ar":"يُصنع زيت الزيتون بعصر الزيتون.","en":"Olive oil is made by pressing olives."},"answer":1,"source":"https://en.wikipedia.org/wiki/Olive_oil"},
+  {"id":"coo-0100","theme":"cooking","kind":"true-false","text":{"ar":"الخيار نوع من الحمضيات.","en":"Cucumbers are a kind of citrus fruit."},"answer":0,"source":"https://en.wikipedia.org/wiki/Cucumber"}
 ]

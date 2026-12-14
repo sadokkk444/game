@@ -8,5 +8,15 @@
   {"id":"sci-0047","theme":"science","kind":"true-false","text":{"ar":"للإنسان ثلاث رئات.","en":"Humans have three lungs."},"answer":0,"source":"https://en.wikipedia.org/wiki/Lung"},
   {"id":"sci-0048","theme":"science","kind":"true-false","text":{"ar":"يتكوّن الماء من الهيدروجين والأكسجين.","en":"Water is made of hydrogen and oxygen."},"answer":1,"source":"https://en.wikipedia.org/wiki/Water"},
   {"id":"sci-0049","theme":"science","kind":"true-false","text":{"ar":"تطلق النباتات الأكسجين أثناء التمثيل الضوئي.","en":"Plants release oxygen during photosynthesis."},"answer":1,"source":"https://en.wikipedia.org/wiki/Photosynthesis"},
-  {"id":"sci-0050","theme":"science","kind":"true-false","text":{"ar":"الأرض هي أكبر كوكب في المجموعة الشمسية.","en":"The Earth is the largest planet in the Solar System."},"answer":0,"source":"https://en.wikipedia.org/wiki/Earth"}
+  {"id":"sci-0050","theme":"science","kind":"true-false","text":{"ar":"الأرض هي أكبر كوكب في المجموعة الشمسية.","en":"The Earth is the largest planet in the Solar System."},"answer":0,"source":"https://en.wikipedia.org/wiki/Earth"},
+  {"id":"sci-0091","theme":"science","kind":"true-false","text":{"ar":"الجليد أكثف من الماء السائل، لذلك يغرق فيه.","en":"Ice is denser than liquid water, so it sinks in water."},"answer":0,"source":"https://en.wikipedia.org/wiki/Ice"},
+  {"id":"sci-0092","theme":"science","kind":"true-false","text":{"ar":"لا تستطيع طيور البطريق الطيران.","en":"Penguins cannot fly."},"answer":1,"source":"https://en.wikipedia.org/wiki/Penguin"},
+  {"id":"sci-0093","theme":"science","kind":"true-false","text":{"ar":"الشمس تدور حول الأرض.","en":"The Sun goes around the Earth."},"answer":0,"source":"https://en.wikipedia.org/wiki/Heliocentrism"},
+  {"id":"sci-0094","theme":"science","kind":"true-false","text":{"ar":"يشترك الإنسان مع الشمبانزي في معظم حمضه النووي.","en":"Humans share most of their DNA with chimpanzees."},"answer":1,"source":"https://en.wikipedia.org/wiki/Chimpanzee"},
+  {"id":"sci-0095","theme":"science","kind":"true-false","text":{"ar":"لقلب الإنسان أربع حجرات.","en":"The human heart has four chambers."},"answer":1,"source":"https://en.wikipedia.org/wiki/Heart"},
+  {"id":"sci-0096","theme":"science","kind":"true-false","text":{"ar":"الحيتان أسماك.","en":"Whales are fish."},"answer":0,"source":"https://en.wikipedia.org/wiki/Whale"},
+  {"id":"sci-0097","theme":"science","kind":"true-false","text":{"ar":"البرق أبرد من سطح الشمس.","en":"Lightning is colder than the surface of the Sun."},"answer":0,"source":"https://en.wikipedia.org/wiki/Lightning"},
+  {"id":"sci-0098","theme":"science","kind":"true-false","text":{"ar":"لا يمكن للصوت أن ينتقل في الفراغ.","en":"Sound cannot travel through empty space (a vacuum)."},"answer":1,"source":"https://en.wikipedia.org/wiki/Sound"},
+  {"id":"sci-0099","theme":"science","kind":"true-false","text":{"ar":"للأخطبوط ثلاثة قلوب.","en":"An octopus has three hearts."},"answer":1,"source":"https://en.wikipedia.org/wiki/Octopus"},
+  {"id":"sci-0100","theme":"science","kind":"true-false","text":{"ar":"المضادات الحيوية تقتل الفيروسات.","en":"Antibiotics kill viruses."},"answer":0,"source":"https://en.wikipedia.org/wiki/Antibiotic"}
 ]
