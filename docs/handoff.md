@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), issue #45 (questions)
+- Done: 240 choice and number questions (40 per theme): 42 Tunisia-focused questions replaced with general ones (8 world-famous ones kept: Carthage, Hannibal, Punic Wars, Ibn Khaldun, El Jem, Tatooine, the capital, couscous), and 140 new. Right answers 45/45/45/45 over the 4 positions.
+- 60 true or false questions (10 per theme, 30 true / 30 false) are in a second PR, to merge after #42 and the engine part (#41 in #43).
+- Every source page checked on Wikipedia; uncertain facts checked against the article text.
+- Next for Yusf: #46, the landscape prototype.
+
 ## 2026-12-14 — Yusf (@Yusf-afk), issue #46 (landscape prototype vs bots)
 - Done: the browser prototype is now one player against Sadok's easy bots (#50), in landscape: map in the middle, money and troops top left, round, war time and the 40 s planning timer top centre, ranking right, hero portrait and spell button bottom left, the order panel on the right.
 - Orders by dragging from your governorate to the target (tap to recruit or build); the move panel shows the win chance. Spells for every hero except Draxen (his needs the reveal step). Battles play on the map: armies march, losses fly up, captured governorates change colour. Governorate values shown on the map. True or false questions have two buttons.
