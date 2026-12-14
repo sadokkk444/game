@@ -4,7 +4,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import type { Governorate, HeroId, Question, Team } from '@game/engine';
 import type { Clock } from './clock.ts';
 import { Game, type Seat } from './game.ts';
-import { HERO_IDS, type ClientMessage, type Connection, type RoomPlayer, type RoomView, type ServerBody, type ServerError } from './protocol.ts';
+import { HERO_IDS, type ClientMessage, type Connection, type RoomPlayer, type RoomView, type ServerBody, type ServerError, TEAM_IDS, type TeamId } from './protocol.ts';
 
 /** Starting values for rooms. */
 export const ROOMS = {
@@ -14,7 +14,8 @@ export const ROOMS = {
   minSeats: 2,
   maxSeats: 6,
   closeAfterMs: 10 * 60_000,                          // a room closes 10 minutes after its last person disconnects
-  teams: ['A', 'B'],                                  // default teams for players who picked none
+  teams: ['A', 'B'],                                  // teams always in use; 'C' only in a 6-seat room, if someone picks it
+  thirdTeamSeats: 6,                                  // the room size where team 'C' (2 vs 2 vs 2) is allowed
   matchSize: 4,                                       // matchmaking: people per match
   matchWaitMs: 30_000,                                // matchmaking: start this long after the first person joined, bots in the empty seats
 } as const;
@@ -23,7 +24,7 @@ interface Member {
   id: string;
   name: string;
   hero?: HeroId;
-  team?: string;
+  team?: TeamId;
   bot: boolean;
   token: string;
   conn?: Connection;
@@ -109,8 +110,8 @@ export class Lobby {
       case 'pick-team': {
         if (game) return 'match-started';
         if (room.mode !== 'teams') return 'team-mode-only';
-        const team = m.team.trim();
-        if (team.length === 0 || team.length > ROOMS.nameMax) return 'bad-name';
+        const team = TEAM_IDS.find((t) => t === m.team);
+        if (team === undefined || (team === 'C' && room.seats !== ROOMS.thirdTeamSeats)) return 'bad-team';
         member.team = team;
         this.sendRoom(room);
         return null;
@@ -229,8 +230,9 @@ export class Lobby {
     if (room.mode === 'teams') {
       for (const m of room.members) {
         if (m.team !== undefined) continue;
-        const size = (t: string) => room.members.filter((x) => x.team === t).length;
-        m.team = [...ROOMS.teams].sort((a, b) => size(a) - size(b))[0]!;
+        const size = (t: TeamId) => room.members.filter((x) => x.team === t).length;
+        const inUse: TeamId[] = room.members.some((x) => x.team === 'C') ? [...ROOMS.teams, 'C'] : [...ROOMS.teams];
+        m.team = inUse.sort((a, b) => size(a) - size(b))[0]!;
       }
       const names = [...new Set(room.members.map((m) => m.team!))];
       teams = names.map((t) => ({ id: t, name: t, members: room.members.filter((m) => m.team === t).map((m) => m.id) }));

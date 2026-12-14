@@ -9,7 +9,7 @@ export interface RoomPlayer {
   id: string;
   name: string;
   hero?: HeroId;
-  team?: string;
+  team?: TeamId;
   bot: boolean;
   connected: boolean;
 }
@@ -32,7 +32,7 @@ export type ClientMessage =
   | { type: 'join-room'; code: RoomCode; name: string }
   | { type: 'find-match'; name: string }
   | { type: 'pick-hero'; hero: HeroId }
-  | { type: 'pick-team'; team: string }
+  | { type: 'pick-team'; team: string }    // a TeamId; any other string gets 'bad-team'
   | { type: 'start-match' }
   | { type: 'leave-room' }
   | { type: 'answer'; questionId: string; value: number }
@@ -41,6 +41,10 @@ export type ClientMessage =
   | { type: 'orders'; round: number; orders: Order[] }
   | { type: 'redirect'; redirect: Redirect }
   | { type: 'reconnect'; code: RoomCode; playerId: string; token: string };
+
+/** Team ids in team mode: 'C' only in a 6-seat room (2 vs 2 vs 2). */
+export type TeamId = 'A' | 'B' | 'C';
+export const TEAM_IDS: readonly TeamId[] = ['A', 'B', 'C'];
 
 export type ServerError =
   | 'bad-message'
@@ -51,6 +55,7 @@ export type ServerError =
   | 'match-started'
   | 'hero-taken'
   | 'team-mode-only'
+  | 'bad-team'
   | 'not-host'
   | 'heroes-missing'
   | 'not-in-room'
