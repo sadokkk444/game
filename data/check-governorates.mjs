@@ -23,6 +23,7 @@ for (const g of govs) {
   if (!g.name?.ar || !g.name?.en) errors.push(`${g.id}: needs an Arabic and an English name`);
   if (!(g.region in REGIONS)) errors.push(`${g.id}: unknown region "${g.region}"`);
   if (!TERRAINS.has(g.terrain)) errors.push(`${g.id}: unknown terrain "${g.terrain}"`);
+  if (![1, 2, 3].includes(g.value)) errors.push(`${g.id}: value must be 1, 2 or 3`);
   if (!Array.isArray(g.neighbours) || g.neighbours.length === 0) errors.push(`${g.id}: no neighbours`);
 }
 
