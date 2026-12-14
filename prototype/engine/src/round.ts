@@ -23,45 +23,52 @@ function heroIsFree(player: Player, round: number): boolean {
   return player.heroWoundedUntilRound === undefined || player.heroWoundedUntilRound < round;
 }
 
+/** Why a move is refused. The UI shows each code as a message in Arabic and English. */
+export type MoveError =
+  | 'unknown-player' | 'unknown-governorate' | 'path-length' | 'not-neighbour' | 'not-your-governorate'
+  | 'not-whole-units' | 'no-units' | 'not-enough-units' | 'hero-not-there' | 'hero-wounded'
+  | 'hero-already-moving' | 'cavalry-only' | 'path-not-own' | 'cavalry-terrain' | 'team-mate'
+  | 'protected' | 'over-10-units';
+
 /**
  * Checks one move order against the state at the start of the round.
- * Returns null if the move is allowed, or the reason it is not.
+ * Returns null if the move is allowed, or a code saying why not.
  * `alreadySent` counts the units the player's earlier moves already take from each governorate.
  */
 export function checkMove(
   state: MatchState, map: GameMap, playerId: string, order: MoveOrder,
   alreadySent: Record<string, Units> = {},
-): string | null {
+): MoveError | null {
   const player = state.players.find((p) => p.id === playerId);
-  if (!player) return 'unknown player';
+  if (!player) return 'unknown-player';
   const { path, units } = order;
-  if (path.length < 2 || path.length > 3) return 'a move goes 1 or 2 governorates';
-  if (!path.every((id) => map[id] && state.governorates[id])) return 'unknown governorate';
+  if (path.length < 2 || path.length > 3) return 'path-length';
+  if (!path.every((id) => map[id] && state.governorates[id])) return 'unknown-governorate';
   for (let i = 1; i < path.length; i++) {
-    if (!map[path[i - 1]!]!.neighbours.includes(path[i]!)) return `${path[i - 1]} and ${path[i]} are not neighbours`;
+    if (!map[path[i - 1]!]!.neighbours.includes(path[i]!)) return 'not-neighbour';
   }
   const start = path[0]!;
   const target = path[path.length - 1]!;
-  if (state.governorates[start]!.owner !== playerId) return 'the army must start in your governorate';
-  if (!isWholeUnits(units)) return 'units must be whole numbers';
-  if (totalUnits(units) === 0 && !order.withHero) return 'the move has no units';
+  if (state.governorates[start]!.owner !== playerId) return 'not-your-governorate';
+  if (!isWholeUnits(units)) return 'not-whole-units';
+  if (totalUnits(units) === 0 && !order.withHero) return 'no-units';
 
   const sent = alreadySent[start] ?? emptyUnits();
   const there = state.governorates[start]!.units;
   if (units.infantry + sent.infantry > there.infantry
     || units.archer + sent.archer > there.archer
-    || units.cavalry + sent.cavalry > there.cavalry) return 'not enough ready units there';
+    || units.cavalry + sent.cavalry > there.cavalry) return 'not-enough-units';
 
   if (order.withHero) {
-    if (player.heroAt !== start) return 'your hero is not there';
-    if (!heroIsFree(player, state.round)) return 'your hero is wounded this round';
+    if (player.heroAt !== start) return 'hero-not-there';
+    if (!heroIsFree(player, state.round)) return 'hero-wounded';
   }
 
   if (path.length === 3) {
-    if (units.infantry > 0 || units.archer > 0) return 'only cavalry move 2 governorates';
-    if (state.governorates[path[1]!]!.owner !== playerId) return 'a 2-governorate move must pass through your own governorate';
+    if (units.infantry > 0 || units.archer > 0) return 'cavalry-only';
+    if (state.governorates[path[1]!]!.owner !== playerId) return 'path-not-own';
     if (path.some((id) => map[id]!.terrain === 'mountains' || map[id]!.terrain === 'desert')) {
-      return 'cavalry move only 1 governorate in mountains or desert';
+      return 'cavalry-terrain';
     }
   }
 
@@ -69,11 +76,39 @@ export function checkMove(
   if (targetOwner !== playerId) {
     const teammate = player.team !== undefined
       && state.players.some((p) => p.id === targetOwner && p.team === player.team);
-    if (teammate) return 'moving into a team mate\'s governorate is not supported yet';
+    if (teammate) return 'team-mate';
     const protectedUntil = state.governorates[target]!.protectedUntilRound;
-    if (protectedUntil !== undefined && protectedUntil >= state.round) return 'this governorate was just captured and cannot be attacked this round';
+    if (protectedUntil !== undefined && protectedUntil >= state.round) return 'protected';
   }
   return null;
+}
+
+/**
+ * Checks all of a player's orders in order, the way resolution sees them: one result per order,
+ * null for an allowed move and for every other kind of order. An order with an error is ignored
+ * at resolution. Checks what one order cannot see alone: units already sent by earlier moves,
+ * the hero going with one army only, and at most 10 units attacking one governorate.
+ */
+export function checkOrders(state: MatchState, map: GameMap, playerId: string, orders: Order[]): (MoveError | null)[] {
+  const sent: Record<string, Units> = {};
+  const toTarget: Record<string, number> = {};
+  let heroUsed = false;
+  return orders.map((order) => {
+    if (order.type !== 'move') return null;
+    if (order.withHero && heroUsed) return 'hero-already-moving';
+    const error = checkMove(state, map, playerId, order, sent);
+    if (error) return error;
+    const target = order.path[order.path.length - 1]!;
+    if (state.governorates[target]!.owner !== playerId) {
+      const total = (toTarget[target] ?? 0) + totalUnits(order.units);
+      if (total > ARMY.maxUnitsPerGovernorate) return 'over-10-units';
+      toTarget[target] = total;
+    }
+    const start = order.path[0]!;
+    sent[start] = addUnits(sent[start] ?? emptyUnits(), order.units);
+    if (order.withHero) heroUsed = true;
+    return null;
+  });
 }
 
 /** The leader: the player with strictly the most governorates at the start of the round; nobody on a tie. */
@@ -140,24 +175,11 @@ export function resolveRound(
   // 2. Valid moves leave.
   const moves: Move[] = [];
   for (const { playerId, orders: list } of revealed) {
-    const sent: Record<string, Units> = {};
-    const toTarget: Record<string, number> = {};
-    let heroUsed = false;
-    for (const order of list) {
-      if (order.type !== 'move') continue;
-      const withHero = order.withHero === true && !heroUsed;
-      const checked = { ...order, withHero };
-      if (checkMove(next, map, playerId, checked, sent) !== null) continue;
-      // Several armies of one player against one governorate are merged: at most 10 units together.
-      const target = order.path[order.path.length - 1]!;
-      const attacking = next.governorates[target]!.owner !== playerId;
-      if (attacking && (toTarget[target] ?? 0) + totalUnits(order.units) > ARMY.maxUnitsPerGovernorate) continue;
-      if (attacking) toTarget[target] = (toTarget[target] ?? 0) + totalUnits(order.units);
-      const start = order.path[0]!;
-      sent[start] = addUnits(sent[start] ?? emptyUnits(), order.units);
-      if (withHero) heroUsed = true;
-      moves.push({ player: playerId, path: [...order.path], units: { ...order.units }, withHero });
-    }
+    const results = checkOrders(next, map, playerId, list);
+    list.forEach((order, i) => {
+      if (order.type !== 'move' || results[i] !== null) return;
+      moves.push({ player: playerId, path: [...order.path], units: { ...order.units }, withHero: order.withHero === true });
+    });
   }
   for (const m of moves) {
     const start = next.governorates[m.path[0]!]!;
