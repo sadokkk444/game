@@ -16,6 +16,7 @@ interface Governorate {
   name: { ar: string; en: string };
   region: RegionId;
   terrain: Terrain;
+  value: 1 | 2 | 3;           // wealth from real population (2024 census): 3 = 550,000 or more, 2 = 300,000 to 550,000, 1 = less
   neighbours: string[];       // ids of governorates sharing a land border
 }
 ```
@@ -28,6 +29,7 @@ Example:
   "name": { "ar": "القيروان", "en": "Kairouan" },
   "region": "centre-west",
   "terrain": "plains",
+  "value": 3,
   "neighbours": ["siliana", "zaghouan", "sousse", "mahdia", "sfax", "sidi-bouzid", "kasserine"]
 }
 ```
