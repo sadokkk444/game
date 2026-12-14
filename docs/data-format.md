@@ -44,14 +44,16 @@ type Theme = 'history' | 'geography' | 'sport' | 'cooking' | 'culture' | 'scienc
 interface Question {
   id: string;                 // e.g. "geo-0042"
   theme: Theme;
-  kind: 'choice' | 'number';
+  kind: 'choice' | 'number' | 'true-false';
   text: { ar: string; en: string };
   options?: { ar: string[]; en: string[] };  // 'choice' only, exactly 4, same order in both languages
-  answer: number;             // 'choice': index 0-3 of the right option; 'number': the value
+  answer: number;             // 'choice': index 0-3 of the right option; 'number': the value; 'true-false': 1 = true, 0 = false
   margin?: number;            // 'number' only: an answer within ±margin counts as correct in the round question
   source: string;             // where the answer was checked (URL or book)
 }
 ```
+
+A `'true-false'` question has no `options` and no `margin`: the UI shows the two buttons "True" / "صحيح" and "False" / "خطأ" itself. The text is a statement, not a question. Time: 8 s. In the split the first correct answer wins; in the round a correct answer counts like a correct choice.
 
 ## Match state
 
@@ -150,7 +152,7 @@ Answers are timed and checked by the server. Phones only send them.
 interface Answer {
   playerId: string;
   questionId: string;
-  value: number;              // option index for 'choice', the number for 'number'
+  value: number;              // option index for 'choice', the number for 'number', 1 or 0 for 'true-false'
   receivedAt: number;         // server time, ms
 }
 ```

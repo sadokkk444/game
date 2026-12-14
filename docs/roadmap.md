@@ -8,24 +8,24 @@ We work on one stage at a time. **Nobody starts stage N+1 until every box of sta
 
 Inside a stage, Yusf and Sadok work in parallel on their own parts (see `CLAUDE.md` for who owns what).
 
-Current stage: **Stage 1**.
+Current stage: **Stage 2** (Stage 1 done: both said so in #38 on 2026-12-14).
 
 ## Stage 1: Lock the design
 
 Goal: one design document that both of us agree on, and no open work left from the old direction.
 
 Sadok:
-- [ ] Read `docs/yusf-design-answers.md` (PR #33) and agree or push back.
-- [ ] Merge or close his open PRs (#19, #20, #21, #23), so the engine starts the next stage from a clean `main`.
+- [x] Read `docs/yusf-design-answers.md` (PR #33) and agree or push back.
+- [x] Merge or close his open PRs (#19, #20, #21, #23), so the engine starts the next stage from a clean `main`.
 
 Yusf:
-- [ ] Turn PR #25 into `docs/design-v0.5.md`: the full rules with Yusf's answers (no battle duels, no capital walls, adjacent map picks, general questions, landscape, realistic fantasy art).
-- [ ] Finish or close his open PRs (#22, #31).
+- [x] Turn PR #25 into `docs/design-v0.5.md`: the full rules with Yusf's answers (no battle duels, no capital walls, adjacent map picks, general questions, landscape, realistic fantasy art).
+- [x] Finish or close his open PRs (#22, #31).
 
 Both:
 - [x] Decide how the Unity app will run the rules engine (the engine is TypeScript, Unity uses C#). Options: run the engine on the server only and play online only, embed a JavaScript runtime in Unity, or port the engine to C# later. Write the choice in `docs/decisions.md`. **Chosen: the server only** (`decisions.md`, 2026-12-14).
-- [ ] Every number in v0.5 (costs, timings, bonuses) has a starting value.
-- [ ] `design-v0.5.md` merged. `CLAUDE.md` points to it instead of v0.4.
+- [x] Every number in v0.5 (costs, timings, bonuses) has a starting value.
+- [x] `design-v0.5.md` merged. `CLAUDE.md` points to it instead of v0.4.
 
 Done when: all boxes ticked, and both say "Stage 1 done" in its issue.
 
@@ -43,7 +43,7 @@ Sadok (engine):
 - [ ] Every rule has a test. `npm test` and `npm run typecheck` pass.
 
 Yusf (data and UI):
-- [ ] Data format: add true or false questions (own PR, Sadok approves).
+- [x] Data format: add true or false questions (own PR, Sadok approves): #40.
 - [ ] 300 general-knowledge questions in Arabic and English (4-choice, number, true or false), each with a source. `check-questions` passes.
 - [ ] Prototype in landscape: drag from your governorate to the target, troop panel, win chance shown.
 - [ ] HUD: money and troops, timer, ranking, hero and spell button.

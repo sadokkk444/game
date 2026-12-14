@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-14 — Yusf (@Yusf-afk), issue #40 (Stage 2 starts)
+- Done: true or false questions in the data format (`kind: 'true-false'`, `answer` 1 or 0, no options) and in `check-questions.mjs`. Roadmap: Stage 1 ticked, current stage set to 2.
+- For Sadok: please approve (data format change). The engine part is issue #41: `'true-false'` checked like `'choice'`, 8 s timer.
+- Next for Yusf: 300 general-knowledge questions (4-choice, number, true or false), then the landscape prototype screen.
+
 ## 2026-12-14 — Sadok (@sadokkk444), stage 1
 - Done: merged #19, #20, #21, #22, then #33, #35, #25 (design v0.5) and #31 (governorate values). Conflicts in handoff/decisions fixed by keeping both sides.
 - Decided: the rules engine runs on the server only; the Unity app holds no rules (this PR).
