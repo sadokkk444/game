@@ -133,18 +133,18 @@ describe('the same seed gives the same numbers on every computer', () => {
       seed: 'golden', heroes: ['veyra', 'korrik', 'draxen', 'brakka'], styles: ['aggressive', 'balanced', 'defensive', 'balanced'],
       governorates, questions,
     });
-    expect(r.winner).toBe('bot3');
-    expect(r.gameMs).toBe(1_388_982);
-    expect(r.events.filter((e) => e.type === 'captured')).toHaveLength(58);
+    expect(r.winner).toBe('bot4');
+    expect(r.gameMs).toBe(1_391_927);
+    expect(r.events.filter((e) => e.type === 'captured')).toHaveLength(56);
     expect(r.ranking.map((s) => [s.player, s.governorates, s.controlPoints])).toEqual([
-      ['bot3', 13, 173], ['bot1', 6, 138], ['bot4', 3, 133], ['bot2', 2, 60],
+      ['bot4', 16, 205], ['bot3', 6, 136], ['bot1', 1, 93], ['bot2', 1, 70],
     ]);
   });
 
   it('20 simulated matches', () => {
     const r = buildReport(simulate({ matches: 20, seed: 'golden', governorates, questions }));
     expect(r.byHero.map((g) => [g.key, g.wins])).toEqual([
-      ['korrik', 6], ['draxen', 5], ['tivor', 4], ['mirell', 4], ['veyra', 1], ['brakka', 0],
+      ['korrik', 6], ['draxen', 4], ['tivor', 4], ['mirell', 5], ['veyra', 1], ['brakka', 0],
     ]);
   });
 });

@@ -16,31 +16,31 @@ Mean 23.0 min (10% 22.7, median 23.0, 90% 23.3); 100% last 15 to 25 minutes; 18.
 
 | Hero | Seats | Wins | Win rate | Fair share | Final governorates | Captures | Spells |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| draxen | 662 | 238 | **36%** | 25% | 7.5 | 15.6 | 0.0 |
-| mirell | 689 | 189 | **27%** | 25% | 6.4 | 14.8 | 1.8 |
-| korrik | 668 | 171 | **26%** | 25% | 6.1 | 14.9 | 1.9 |
-| veyra | 644 | 147 | **23%** | 25% | 5.7 | 13.8 | 1.9 |
-| brakka | 666 | 135 | **20%** | 25% | 5.3 | 13.2 | 1.7 |
-| tivor | 671 | 120 | **18%** | 25% | 5.0 | 13.1 | 1.4 |
+| draxen | 662 | 187 | **28%** | 25% | 6.4 | 14.0 | 0.0 |
+| korrik | 668 | 187 | **28%** | 25% | 6.4 | 14.6 | 1.9 |
+| mirell | 689 | 190 | **28%** | 25% | 6.5 | 14.7 | 1.8 |
+| veyra | 644 | 153 | **24%** | 25% | 5.9 | 13.6 | 1.9 |
+| tivor | 671 | 150 | **22%** | 25% | 5.4 | 12.9 | 1.4 |
+| brakka | 666 | 133 | **20%** | 25% | 5.4 | 12.8 | 1.7 |
 
 | Style | Seats | Wins | Win rate | Fair share | Final governorates | Captures | Spells |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| aggressive | 1364 | 465 | **34%** | 25% | 7.3 | 20.4 | 1.5 |
-| balanced | 1343 | 414 | **31%** | 25% | 6.9 | 14.3 | 1.5 |
-| defensive | 1293 | 121 | **9%** | 25% | 3.6 | 7.7 | 1.4 |
+| aggressive | 1364 | 427 | **31%** | 25% | 6.9 | 19.6 | 1.5 |
+| balanced | 1343 | 415 | **31%** | 25% | 6.9 | 13.7 | 1.5 |
+| defensive | 1293 | 158 | **12%** | 25% | 4.1 | 7.7 | 1.4 |
 
 | Seat | Seats | Wins | Win rate | Fair share | Final governorates | Captures | Spells |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1000 | 228 | **23%** | 25% | 5.8 | 14.1 | 1.5 |
-| 2 | 1000 | 251 | **25%** | 25% | 6.1 | 14.2 | 1.5 |
-| 3 | 1000 | 279 | **28%** | 25% | 6.4 | 14.6 | 1.4 |
-| 4 | 1000 | 242 | **24%** | 25% | 5.8 | 14.0 | 1.5 |
+| 1 | 1000 | 218 | **22%** | 25% | 5.8 | 13.7 | 1.5 |
+| 2 | 1000 | 252 | **25%** | 25% | 6.1 | 13.7 | 1.5 |
+| 3 | 1000 | 276 | **28%** | 25% | 6.4 | 14.2 | 1.4 |
+| 4 | 1000 | 254 | **25%** | 25% | 5.7 | 13.4 | 1.4 |
 
 ## Why
 
-- A leader after the split wins 43% of matches; a leader after round 3, 63%.
-- The single leader changes 2.2 times a match.
-- 56.9 captures a match; 19% of them in the Great War.
-- The winner lost their capital in 25% of matches; 0.7 players a match become rebels.
+- A leader after the split wins 44% of matches; a leader after round 3, 64%.
+- The single leader changes 2.3 times a match.
+- 55.1 captures a match; 19% of them in the Great War.
+- The winner lost their capital in 21% of matches; 0.6 players a match become rebels.
 - 0% of matches end in a tie decided by a number question.
 

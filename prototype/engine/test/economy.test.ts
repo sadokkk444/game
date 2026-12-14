@@ -183,11 +183,11 @@ describe('gains at the end of the round', () => {
 });
 
 describe('conquests and regions during the round', () => {
-  it('Draxen gains +2 of the player\'s choice for each capture', () => {
+  it('Draxen gains +1 of the player\'s choice for each capture', () => {
     const s = quiet({ tunis: ['a', u(6)], sfax: ['b', u(1)], ariana: ['b', u(1)] });
     player(s, 'a').hero = 'draxen';
     const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6))])]);
-    expect(player(r.newState, 'a').attack).toBe(12);
+    expect(player(r.newState, 'a').attack).toBe(11);
   });
 
   it('announces a region completed by a capture', () => {

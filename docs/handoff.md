@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-14 — Sadok (@sadokkk444), first tuning
+- Ran Yusf's tests A to D (1,000 matches, seeds s1 and s2); results on #62. D (Draxen +1, forts 35% / 70%) is best: heroes 20–30%, Draxen 28–30%, defensive 9–12%, 23 min.
+- This PR makes D the rule: engine, tests, `design-v0.5.md`, `decisions.md`, `simulation-report.md`. Builds on #64 (merge it first).
+- Next: Yusf's playtest with friends on these numbers; defensive play still needs a rule idea.
+
 ## 2026-12-14 — Sadok (@sadokkk444), #63 same seed everywhere
 - Fixed #63: the bot shuffled with `sort(() => rng() - 0.5)`, which draws a different count of random numbers on different Node versions. Now `shuffled()` (Fisher-Yates, in `rng.ts`) everywhere. Golden-seed tests catch it next time. 216 tests.
 - `docs/simulation-report.md` regenerated (the numbers moved a little; same conclusions).

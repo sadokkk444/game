@@ -4,6 +4,7 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-14 | First tuning (Stage 3, #62): Draxen gains +1 per capture (was +2); forts give +35% / +70% (were +25% / +50%) | Simulator, 1,000 matches on seeds s1 and s2: Draxen 36% → 28–30%, every hero 20–30% (fair 25%), defensive style 7–9% → 9–12%, matches still 23 min. Defensive is still weak: needs a rule idea after the next playtest |
 | 2026-12-14 | Bot styles (starting values): aggressive attacks from a 50% win chance and leaves nobody home; balanced from 65%, leaving 1; defensive from 80%, leaving 2, with the round bonus on defence. The simulator draws a style for each bot | So the simulator can compare strategies, not only heroes (stage 3 goal: no strategy above 60%) |
 | 2026-12-14 | Easy bots (starting values): right answer 60% of the time, answer after 1.5 s to 80% of the question time; attack only with a 65% win chance or more, leaving 1 unit home; recruit infantry, keeping enough attack for upkeep; forts with defence; a spell 30% of the rounds; accept half of the pact offers. Bots plan from their own fogged view | Good enough to play a full match against in stage 2; harder bots in stage 5. Fogged view, so bots never cheat |
 | 2026-12-14 | True or false questions: `kind: 'true-false'`, `answer` 1 = true, 0 = false, no `options` or `margin`; the UI writes the two button labels | Keeps `answer` and `Answer.value` numbers, like the other kinds, so the engine checks answers the same way |

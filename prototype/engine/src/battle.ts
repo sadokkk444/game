@@ -11,7 +11,7 @@ export const BATTLE = {
   counterBonus: 0.5,        // a unit against the type it beats
   archerFortBonus: 0.5,     // archers defending behind a fort
   cavalryPlainsBonus: 0.25, // cavalry attacking into plains
-  fortBonus: [0, 0.25, 0.5] as readonly number[],
+  fortBonus: [0, 0.35, 0.7] as readonly number[],
   mountainsDefence: 0.3,
   desertAttack: -0.1,
   korrikAttack: 0.2,
