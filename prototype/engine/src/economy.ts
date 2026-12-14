@@ -17,6 +17,7 @@ export const ECONOMY = {
   depotBonus: 1,
   regionBonus: { 4: 3, 3: 2 } as Readonly<Record<number, number>>,  // region size -> bonus
   draxenConquest: 1,
+  spoilsShare: 0.5,                     // a winning defender gains this share of the attacker's lost units' cost (#66)
   tivorDiscount: 1,
   mirellBonus: 1,
   maxUnitsPerGovernorate: 10,

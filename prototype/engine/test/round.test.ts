@@ -10,7 +10,10 @@ describe('a round with no orders', () => {
   it('keeps every army in place, defending', () => {
     const s = warState({ tunis: ['a', u(5)], sfax: ['b', u(3)] });
     const r = resolve(s, []);
-    expect(r.newState.governorates).toEqual(s.governorates);
+    // Nothing moves; every owned governorate is dug in for next round (#66).
+    const expected: MatchState['governorates'] = JSON.parse(JSON.stringify(s.governorates));
+    for (const gov of Object.values(expected)) if (gov.owner !== null) gov.dugInRound = 2;
+    expect(r.newState.governorates).toEqual(expected);
     expect(r.battles).toEqual([]);
     expect(r.events).toEqual([]);
   });

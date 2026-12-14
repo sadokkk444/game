@@ -206,7 +206,11 @@ function addUnits(a: Units, b: Units): Units {
  * 8. Pacts: betrayals are marked, then accepted offers (and offers both players made to each other)
  *    are signed and paid; this round's other offers wait for an answer next round; ended pacts go.
  * 9. Wounded heroes go back to the capital; players with no governorate become rebels.
- * Draxen gains +2 of the player's choice for each governorate he captures.
+ * 10. Dig in: a governorate its owner held all round, with no units leaving it (no move, no attack),
+ *    is dug in next round (+8% defence). Recruits arriving do not break it.
+ * Draxen gains +1 of the player's choice for each governorate he captures. A defender who wins
+ * a battle in their own governorate gains half (rounded down) of the attacker's lost units' cost
+ * as attack (spoils of defence).
  */
 export function resolveRound(
   state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng, map: GameMap,
@@ -295,12 +299,14 @@ export function resolveRound(
 
   // 3. Moves into own governorates.
   const attacks: Move[] = [];
+  const stayedHome = new Set<Move>();                    // cancelled moves: the army never left
   for (const m of moves) {
     const target = next.governorates[to(m)]!;
     if (target.owner !== m.player) { attacks.push(m); continue; }
     if (totalUnits(target.units) + totalUnits(m.units) > ARMY.maxUnitsPerGovernorate) {
       const start = next.governorates[m.path[0]!]!;
       start.units = addUnits(start.units, m.units);       // cancelled: the army stays home
+      stayedHome.add(m);
       if (m.withHero) findPlayer(next, m.player).heroAt = m.path[0]!;
       continue;
     }
@@ -368,10 +374,21 @@ export function resolveRound(
     };
     const terrain = map[at]!.terrain;
     const result = resolveAssault({
-      at, terrain, fort: gov.fort, defender, attackers: attackers.map(armyOf), leader,
+      at, terrain, fort: gov.fort, defender, attackers: attackers.map(armyOf), leader, dugIn: gov.dugInRound === round,
     }, rng);
     battles.push(...result.battles);
     result.wounded.forEach((id) => wounded.add(id));
+
+    // Spoils of defence: only the battle against the defender counts, not the attackers' fight.
+    const assault = result.battles.find((b) => b.kind === 'assault');
+    if (owner && !result.captured && assault?.winner === ownerId) {
+      const lost = Object.entries(assault.losses).reduce((sum, [p, units]) => sum + (p === ownerId ? 0 : unitsCost(units)), 0);
+      const attack = Math.floor(lost * ECONOMY.spoilsShare);
+      if (attack > 0) {
+        owner.attack += attack;
+        events.push({ type: 'spoils', player: owner.id, at, attack });
+      }
+    }
 
     gov.units = { ...result.garrison.units };
     gov.fort = result.fort;
@@ -525,6 +542,13 @@ export function resolveRound(
       next.pactOffers = (next.pactOffers ?? []).filter((o) => o.from !== player.id && o.to !== player.id);
       events.push({ type: 'became-rebel', player: player.id });
     }
+  }
+
+  // 10. Dig in for next round.
+  const left = new Set(moves.filter((m) => !m.rebel && !stayedHome.has(m)).map((m) => m.path[0]!));
+  for (const [id, gov] of Object.entries(next.governorates)) {
+    if (gov.owner !== null && gov.owner === state.governorates[id]!.owner && !left.has(id)) gov.dugInRound = round + 1;
+    else delete gov.dugInRound;
   }
 
   return { round, revealedOrders: revealed, redirects: applied, battles, events, newState: next };

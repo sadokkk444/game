@@ -421,7 +421,9 @@ function helpPanel(): HTMLElement {
     h('div', { class: 'help-cols' },
       h('div', {},
         h('h3', {}, t('howToTitle')),
-        h('ol', { class: 'howto' }, ...(['howTo1', 'howTo2', 'howTo3', 'howTo4', 'howTo5'] as const).map((k) => h('li', {}, t(k))))),
+        h('ol', { class: 'howto' }, ...(['howTo1', 'howTo2', 'howTo3', 'howTo4', 'howTo5'] as const).map((k) => h('li', {}, t(k)))),
+        h('h3', {}, t('defendTitle')),
+        h('ul', { class: 'howto' }, ...(['defendDigIn', 'defendSpoils'] as const).map((k) => h('li', {}, t(k))))),
       h('div', {},
         h('h3', {}, t('legendTitle')),
         h('ul', { class: 'legend-list' },
@@ -871,6 +873,7 @@ async function resolve(orders: Record<string, Order[]>): Promise<void> {
         : e.type === 'traitor' ? t('evTraitor', { player: nameOf(e.player) })
         : e.type === 'pact-signed' ? t('evPact', { a: nameOf(e.a), b: nameOf(e.b), r: e.untilRound })
         : e.type === 'rebel-returned' ? t('evRebelReturned', { player: nameOf(e.player), at: govName(e.at) })
+        : e.type === 'spoils' ? t('evSpoils', { player: nameOf(e.player), at: govName(e.at), attack: e.attack })
         : (e satisfies never, '');
       events.append(h('li', {}, text));
     }

@@ -100,12 +100,14 @@ A battle is decided by the strength of the two armies, never by a question: numb
 
 ### Resolving a battle
 
-**Strength** = sum of (units × type factor) × (1 + fort bonus + terrain + hero) × luck between 0.9 and 1.1.
+**Strength** = sum of (units × type factor) × (1 + fort bonus + terrain + hero + dig in) × luck between 0.9 and 1.1.
 
 - Fort bonus for the defender: level 1 = +35%, level 2 = +70%.
+- **Dig in:** if no units left a governorate and it did not attack in the previous round, and its owner held it for that whole round, its defenders get **+8%** this round. Units arriving and recruits do not break it. Players see it on the governorates they can see.
 - The stronger side wins. The winner loses units in proportion to the loser's strength over its own, but always keeps at least one unit; the loser loses its army in that governorate.
 - If the attacker wins, the governorate passes to them and the fort is destroyed; other buildings stay.
 - A governorate that just changed owner cannot be attacked in the next round.
+- **Spoils of defence:** when a defender wins a battle in their own governorate, they gain **attack equal to half (rounded down) of the attack cost of the units the attacker lost** in that battle. Example: the attacker loses 2 cavalry and 1 infantry (3 + 3 + 1 = 7), so the defender gains 3 attack. In a double attack only the battle against the defender counts; crossed attacks and neutral garrisons give no spoils.
 
 ### Special cases
 
@@ -242,6 +244,7 @@ Two resources: **attack** recruits units and pays upkeep, **defence** builds bui
 | Correct answer to the round question | +2 of the player's choice |
 | Complete region | +2 or +3 each round |
 | Depot | +1 of the player's choice each round |
+| Winning a defence | Half the attack cost of the attacker's lost units (spoils of defence) |
 | Infantry / archer / cavalry | 1 / 2 / 3 attack |
 | Phantom army | 2 attack |
 | Upkeep | 1 attack per 5 units, each round |
