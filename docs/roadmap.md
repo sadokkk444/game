@@ -83,7 +83,7 @@ Goal: the game's final look is decided and drawn, before building it in 3D.
 
 Yusf:
 - [ ] Concept art for the 6 heroes in realistic fantasy style, each one easy to recognise from far away.
-- [ ] The 3 unit types, the 3 buildings, and the 4 player colours.
+- [ ] The 3 unit types, the 3 buildings, and the 6 player colours.
 - [ ] The real-terrain map: north green, centre steppe, south desert, sea, mountains.
 - [ ] Mockups of every screen in landscape (home, lobby, split, planning, reveal, results).
 
