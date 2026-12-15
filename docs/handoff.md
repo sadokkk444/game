@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-15 — Yusf
+- Done: first version of the Stage 5 art in `art/` (#99): the 6 heroes, units in 6 colours, buildings, icons, and 8 landscape mockups. The fixes for the next version are in `art/README.md`.
+- Next: the terrain map alone, one screen in Arabic, then redo the mockups on the real Tunisia map with the real numbers.
+- For Sadok: review #99; change "4 player colours" to 6 in the roadmap and #96; the planning mockup needs no new server data beyond #98.
+
 ## 2026-12-15 — Yusf (@Yusf-afk), online playtest: Stage 4 "done when" met (#73)
 - Played online with friends: 4 or more phones on different networks, 3 or more full matches, nothing went wrong, and everyone liked it (`docs/playtests.md`).
 - #93 (reconnect fix from Sadok's review of #91) is open: please review and merge it before more online play.
