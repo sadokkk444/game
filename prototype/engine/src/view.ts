@@ -1,12 +1,12 @@
 // Fog of war: docs/design-v0.4.md "Fog of war", docs/data-format.md "Fog of war: what a phone receives".
 // The full MatchState never leaves the server; each phone gets only its player's view.
 import type { GameMap } from './match.ts';
-import { findPlayer } from './match.ts';
+import { TIMING, findPlayer, ownedBy, pickableGovernorates } from './match.ts';
 import type {
   ArmySize, GovernorateView, MatchState, Order, PlayerOrders, PlayerSummary, PlayerView, RoundResult,
   RoundResultView, SeenOrder, SeenOrders,
 } from './types.ts';
-import { checkOrders } from './round.ts';
+import { checkOrders, standings } from './round.ts';
 import { totalUnits } from './units.ts';
 
 /** Small 1-3, medium 4-6, large 7-10. */
@@ -36,6 +36,19 @@ export function visibleGovernorates(state: MatchState, map: GameMap, playerId: s
     if (gov.watchtower) for (const n of map[id]?.neighbours ?? []) visible.add(n);
   }
   return visible;
+}
+
+/**
+ * Governorates the player may choose now: during the split, the free governorates they may pick
+ * when it is their turn; during the capital choice, their own governorates.
+ */
+function pickableFor(state: MatchState, playerId: string, map: GameMap): string[] | undefined {
+  if (state.phase === 'split' && state.split?.pickOrder[0] === playerId) return pickableGovernorates(state, playerId, map);
+  if (state.phase === 'capital') {
+    const owned = ownedBy(state, playerId);
+    return owned.length > 0 ? owned : undefined;
+  }
+  return undefined;
 }
 
 /** What one player's phone receives. */
@@ -76,10 +89,16 @@ export function viewFor(state: MatchState, playerId: string, map: GameMap, myOrd
   });
 
   const { governorates: _g, players: _p, seedSecret: _s, ...rest } = state;
+  const pickable = pickableFor(state, playerId, map);
   return {
     playerId,
-    state: { ...rest, governorates, players },
+    state: {
+      ...rest, governorates, players,
+      ...(state.warEndsAt !== undefined ? { greatWarAt: state.warEndsAt - TIMING.greatWarMs } : {}),
+    },
     ...(myOrders ? { myOrders } : {}),
+    ranking: standings(state).ranking,
+    ...(pickable ? { pickable } : {}),
   };
 }
 
