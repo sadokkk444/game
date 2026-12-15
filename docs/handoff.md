@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), kept seat, server limits, Stage 4 boxes (#76)
+- Merged #82, #84 and #85 (room screens, tested against the live server); the live server runs `main` (ff288b4).
+- Before a match, a dropped player keeps their seat 30 s; at most 100 rooms and 600 connections, else `server-full`. Format in its own PR, server built on it.
+- Ticked Sadok's 3 Stage 4 boxes. Left: Yusf's match screens online, then the 4-phone test (3 full matches).
+
 ## 2026-12-15 — Yusf (@Yusf-afk), room screens (#83)
 - Reviewed and approved #79, #80, #81 (server, matchmaking, Render); answered on #76: team ids A/B/C, and Veyra opens the reveal step.
 - #83: the prototype now opens on a home screen: create a room, join with a code, find a match, or play against bots on this phone. Waiting room with the code, players, hero and team buttons, the host's Start, Leave; matchmaking countdown; "Connecting…" while the free server wakes; every server error in Arabic and English; reconnecting after a reload.

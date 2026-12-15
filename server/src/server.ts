@@ -8,6 +8,7 @@ import { parseClientMessage, type Connection } from './protocol.ts';
 export const SOCKET = {
   maxMessageBytes: 64 * 1024,
   heartbeatMs: 30_000,      // a phone that doesn't answer a ping in 30 s is disconnected
+  maxConnections: 600,      // past this, a new connection gets 'server-full' and is closed (protects the free server)
 } as const;
 
 export interface RunningServer {
@@ -16,7 +17,8 @@ export interface RunningServer {
   close(): Promise<void>;
 }
 
-export function startServer(options: LobbyOptions & { port: number }): Promise<RunningServer> {
+export function startServer(options: LobbyOptions & { port: number; maxConnections?: number }): Promise<RunningServer> {
+  const maxConnections = options.maxConnections ?? SOCKET.maxConnections;
   const lobby = new Lobby(options);
   const http = createServer((req, res) => {
     if (req.method === 'GET' && (req.url === '/health' || req.url === '/')) {
@@ -30,6 +32,11 @@ export function startServer(options: LobbyOptions & { port: number }): Promise<R
   const alive = new WeakMap<WebSocket, boolean>();
 
   wss.on('connection', (ws) => {
+    if (wss.clients.size > maxConnections) {
+      ws.send(JSON.stringify({ now: options.clock.now(), type: 'error', code: 'server-full' }));
+      ws.close(1013, 'server full');   // 1013: try again later
+      return;
+    }
     alive.set(ws, true);
     ws.on('pong', () => alive.set(ws, true));
     const conn: Connection = {

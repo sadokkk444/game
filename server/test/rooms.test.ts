@@ -107,13 +107,15 @@ describe('heroes, leaving and starting', () => {
   });
 
   it('when the host leaves, the next person becomes host; the last one out closes the room', () => {
-    const { host, code, phone, lobby } = roomWithHost();
+    const { host, code, phone, lobby, clock } = roomWithHost();
     const yusf = phone();
     yusf.say({ type: 'join-room', code, name: 'Yusf' });
     host.say({ type: 'leave-room' });
     expect(yusf.last('player-left')!.playerId).toBe('p1');
     expect(yusf.last('room')!.room).toMatchObject({ host: 'p2', players: [{ id: 'p2' }] });
     lobby.disconnect(yusf);
+    expect(lobby.roomCount).toBe(1);               // the seat is kept 30 s
+    clock.advance(ROOMS.seatKeepMs);
     expect(lobby.roomCount).toBe(0);
   });
 
@@ -191,5 +193,81 @@ describe('messages from phones', () => {
     p.say({ type: 'pick', at: 'tunis' });
     p.say({ type: 'start-match' });
     expect(p.errors()).toEqual(['not-in-room', 'not-in-room']);
+  });
+});
+
+describe('a dropped connection before the match', () => {
+  function twoInRoom() {
+    const s = roomWithHost();
+    const yusf = s.phone();
+    yusf.say({ type: 'join-room', code: s.code, name: 'Yusf' });
+    yusf.say({ type: 'pick-hero', hero: 'mirell' });
+    return { ...s, yusf, seat: yusf.last('joined')! };
+  }
+
+  it('keeps the seat 30 s: coming back in time keeps the hero, and the others are told', () => {
+    const { host, yusf, seat, lobby, clock, phone, code } = twoInRoom();
+    lobby.disconnect(yusf);
+    expect(host.last('player-connection')).toMatchObject({ playerId: 'p2', connected: false });
+    expect(host.last('room')!.room.players).toHaveLength(2);
+    clock.advance(ROOMS.seatKeepMs - 1);
+    const back = phone();
+    back.say({ type: 'reconnect', code, playerId: seat.playerId, token: seat.token });
+    expect(back.errors()).toEqual([]);
+    expect(back.last('joined')!.playerId).toBe('p2');
+    expect(back.last('room')!.room.players[1]).toMatchObject({ id: 'p2', hero: 'mirell', connected: true });
+    expect(host.last('player-connection')).toMatchObject({ playerId: 'p2', connected: true });
+    clock.advance(ROOMS.seatKeepMs);
+    expect(host.last('room')!.room.players).toHaveLength(2);   // the timer was stopped
+  });
+
+  it('after 30 s the seat is freed, and a host who is gone passes host on', () => {
+    const { host, yusf, lobby, clock, phone, code } = twoInRoom();
+    const hostSeat = host.last('joined')!;
+    lobby.disconnect(host);
+    clock.advance(ROOMS.seatKeepMs);
+    expect(yusf.last('player-left')!.playerId).toBe('p1');
+    expect(yusf.last('room')!.room).toMatchObject({ host: 'p2', players: [{ id: 'p2' }] });
+    const late = phone();
+    late.say({ type: 'reconnect', code, playerId: hostSeat.playerId, token: hostSeat.token });
+    expect(late.errors()).toEqual(['bad-token']);
+  });
+
+  it('if the match starts while a player is away, they stay in it as a disconnected player', () => {
+    const { host, yusf, lobby, clock } = twoInRoom();
+    lobby.disconnect(yusf);
+    host.say({ type: 'pick-hero', hero: 'veyra' });
+    host.say({ type: 'start-match' });
+    clock.advance(ROOMS.seatKeepMs);
+    const room = host.last('room')!.room;
+    expect(room.started).toBe(true);
+    expect(room.players.find((p) => p.id === 'p2')).toMatchObject({ bot: false, connected: false });
+    expect(host.all('player-left')).toHaveLength(0);
+  });
+
+  it('when every person is away for 30 s, the room closes and no timer is left', () => {
+    const { host, yusf, lobby, clock } = twoInRoom();
+    lobby.disconnect(host);
+    lobby.disconnect(yusf);
+    clock.advance(ROOMS.seatKeepMs);
+    expect(lobby.roomCount).toBe(0);
+    expect(clock.pending()).toBe(0);
+  });
+});
+
+describe('server limits', () => {
+  it('past 100 rooms, a new room gets "server-full"; joining an existing room still works', () => {
+    const { phone } = setup();
+    const hosts = Array.from({ length: ROOMS.maxRooms }, (_, i) => {
+      const p = phone();
+      p.say({ type: 'create-room', name: `H${i}`, mode: 'solo', seats: 2 });
+      return p;
+    });
+    const extra = phone();
+    extra.say({ type: 'create-room', name: 'Extra', mode: 'solo', seats: 2 });
+    extra.say({ type: 'find-match', name: 'Extra' });
+    expect(extra.errors()).toEqual(['server-full', 'server-full']);
+    extra.say({ type: 'join-room', code: hosts[0]!.last('joined')!.code, name: 'Extra' });
+    expect(extra.last('joined')!.playerId).toBe('p2');
   });
 });
