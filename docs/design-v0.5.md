@@ -55,7 +55,7 @@ flowchart RL
 
 ### Room and setup
 
-A player creates a private room and friends join with a code, or the player asks for a match and the server finds other players. Empty seats are filled by bots. Each player picks the mode (solo or teams), then their hero. Two players cannot pick the same hero.
+A player creates a private room and friends join with a code, or the player asks for a match and the server finds other players. Empty seats are filled by bots, at one of three levels: easy, normal or hard (what each does is in `decisions.md`; who picks the level in a room is still open). Each player picks the mode (solo or teams), then their hero. Two players cannot pick the same hero.
 
 ### Governorate split
 
