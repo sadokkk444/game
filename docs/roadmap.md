@@ -8,7 +8,7 @@ We work on one stage at a time. **Nobody starts stage N+1 until every box of sta
 
 Inside a stage, Yusf and Sadok work in parallel on their own parts (see `CLAUDE.md` for who owns what).
 
-Current stage: **Stage 4**, tracked in #73 (Stage 1 done in #38 and Stage 2 in #55, on 2026-12-14; Stage 3 done in #71, on 2026-12-15).
+Current stage: **Stage 5**, tracked in #96 (Stage 1 done in #38 and Stage 2 in #55, on 2026-12-14; Stage 3 done in #71 and Stage 4 in #73, on 2026-12-15).
 
 ## Stage 1: Lock the design
 
@@ -83,7 +83,7 @@ Goal: the game's final look is decided and drawn, before building it in 3D.
 
 Yusf:
 - [ ] Concept art for the 6 heroes in realistic fantasy style, each one easy to recognise from far away.
-- [ ] The 3 unit types, the 3 buildings, and the 4 player colours.
+- [ ] The 3 unit types, the 3 buildings, and the 6 player colours.
 - [ ] The real-terrain map: north green, centre steppe, south desert, sea, mountains.
 - [ ] Mockups of every screen in landscape (home, lobby, split, planning, reveal, results).
 
