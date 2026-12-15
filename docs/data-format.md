@@ -507,7 +507,8 @@ type ServerError =
   | 'not-pickable'            // a governorate the player may not pick
   | 'already-answered'        // the first answer counts
   | 'bad-redirect'            // Draxen's change of order refused (not his move, another start, a bad path)
-  | 'bad-token';              // reconnect: unknown room, player or token
+  | 'bad-token'               // reconnect: unknown room, player or token (or the seat was already freed)
+  | 'server-full';            // too many rooms or connections on the server: try again later
 ```
 
 ### How a match goes over the network
@@ -533,5 +534,7 @@ type ServerError =
 
 - **What the phone keeps:** the phone saves `code`, `playerId` and `token` from `joined`. The `token` is a secret, so other players can't take the seat.
 - **Coming back:** if the connection drops, the phone sends `reconnect` with them. The server answers `joined`, `room`, and then everything needed to continue: the current `view`, plus the open `question` or `reveal` if one is running.
+- **Before the match starts:** a player whose connection drops keeps their seat for **30 seconds** (others see `player-connection` with `connected: false`). Coming back with `reconnect` in time keeps the seat, the hero and the team, and others see `connected: true`. After 30 seconds the seat is freed (`player-left`), and a host who is gone passes host to the next person. `leave-room` frees the seat at once. If the match starts while a player is away, they are a disconnected player in it, as below.
 - **While a player is away:** others see `player-connection` with `connected: false`. The match goes on: the player answers no questions and their armies stay in place, defending. Bots never play for them.
 - **Closing a room:** the server keeps a room for 10 minutes after its last person disconnects, then closes it.
+- **Limits:** the server holds at most **100 rooms** and **600 connections** at once. Past that, `create-room` and a `find-match` that needs a new room get `server-full`, and a new connection gets `server-full` and is closed. Joining an existing room still works. These numbers are starting values.
