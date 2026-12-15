@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), Unity data format (#97)
+- Opened #96 (Stage 5 checklist) and #97 (Sadok's Stage 5 part).
+- Format PR for the Unity app (`data-format.md`, "For the Unity app"): `hello`/`welcome` with a protocol number, the map and the rule numbers; the game state written out for C#; `ranking`, `pickable` and `greatWarAt` in the view; planning help (costs, what can be added next, previews, win chances from the player's own view); Draxen's redirect options; `ping`. Only additions: the browser page works unchanged.
+- Needs Yusf: review and approve it. Builds on #95 (merge that first). Question: the roadmap says 4 player colours, but a match has up to 6 players.
+- Next for Sadok: the server side of #97 once the format is approved, then the better bots.
+
 ## 2026-12-15 — Sadok (@sadokkk444), merged #93 and #94, Stage 4 closed (#73)
 - Merged #93 (seat taken back first after a dropped connection) and #94 (online playtest notes); `main` is up to date.
 - Stage 4 closed: both said "done" on #73 and every box is ticked. Closed #73, #76 and #55 (Stage 2's, still open). The roadmap now says Stage 5, tracked in #96.
