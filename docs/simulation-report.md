@@ -43,3 +43,22 @@ Mean 23.0 min (10% 22.7, median 23.0, 90% 23.3); 100% last 15 to 25 minutes; 18.
 - 53.7 captures a match; 19% of them in the Great War.
 - The winner lost their capital in 20% of matches; 0.5 players a match become rebels.
 - 0% of matches end in a tie decided by a number question.
+
+## Bot levels (#97)
+
+Three levels: easy (the bots above), normal and hard; what each does is in `decisions.md`. Made with `npm run simulate -- --matches 1000 --seed s1 --levels easy,normal,hard`, which draws a level for each seat (4 bots), and the same with `--seed s2`, `--levels normal` and `--levels hard`.
+
+Mixed levels, 1,000 matches each (fair share 25%):
+
+| Level | Win rate, seed s1 | Win rate, seed s2 | Final governorates (s1) |
+| --- | ---: | ---: | ---: |
+| hard | **44%** | **44%** | 9.8 |
+| normal | **25%** | **25%** | 6.1 |
+| easy | **7%** | **6%** | 2.3 |
+
+What makes the difference (200 matches each, seed `ab`, before normal got counter units): hard bots that answer like easy ones still win 46%, but hard bots that plan like easy ones only 38%. Most of hard's lead is its planning. Normal with only joined attacks did no better than easy once it answered like easy (13% and 12%); counter units are what put it between the two.
+
+Every bot at one level, seed s1, 1,000 matches: no flags, and matches last 22.3 min (normal) and 22.5 min (hard).
+
+- Normal: heroes 21–30% (Draxen highest); styles aggressive 30%, balanced 26%, defensive 18%.
+- Hard: heroes 23–28% (Korrik highest); styles aggressive 37%, balanced 30%, defensive **8%**. Among hard bots, defending is weaker still than among easy ones (11–14%).

@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), bot levels (#97)
+- Normal and hard bots in the engine; easy is unchanged (golden values the same). `npm run simulate -- --levels easy,normal,hard` draws a level per seat: hard 44%, normal 25%, easy 6–7% over 1,000 matches on s1 and s2. Details in `decisions.md` and `simulation-report.md`. 252 tests.
+- Fixed: a Tivor bot read hidden forts when choosing his spell's attack.
+- Not yet: the server and the browser page still use easy bots. Picking a level in a room needs a format change (`create-room`, `RoomView`), after #98.
+- For Yusf: on one phone, `botOrders(..., level)` and `botAnswer(..., level)` take `'normal'` or `'hard'` if you want a level picker. Who picks the level in a room is open: the host?
+
 ## 2026-12-15 — Sadok (@sadokkk444), merged #93 and #94, Stage 4 closed (#73)
 - Merged #93 (seat taken back first after a dropped connection) and #94 (online playtest notes); `main` is up to date.
 - Stage 4 closed: both said "done" on #73 and every box is ticked. Closed #73, #76 and #55 (Stage 2's, still open). The roadmap now says Stage 5, tracked in #96.
