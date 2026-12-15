@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), merged #95, #98, #101, #100 and #99
+- Merged in the agreed order, keeping both sides where the docs clashed (decisions, handoff, roadmap). `main`: typecheck clean, engine 280 and server 60 tests pass. Closed #97: both of Sadok's Stage 5 boxes are ticked.
+- Next for Sadok: one format PR for Yusf's two answers on #99: a `ready` message (planning ends when every player still in the match is ready; bots count as ready; changing orders takes it back), and the bot level picked by the host in the waiting room (matchmaking uses normal). Then the server side.
+- For Yusf: the next version of the art with the review notes on #99. The biggest is the 6 heroes in every mockup. Also the terrain map alone, and the Arabic screen (prompt and notes on #99).
+
 ## 2026-12-15 — Sadok (@sadokkk444), the server side of the Unity format (#97)
 - Server PR on top of #98: `hello`/`welcome` (`old-app` closes an app too old), `ping`/`pong`, `orders-checked` with each order's cost and win chance plus what may be added next (also when planning starts and after a reconnect), `preview`/`preview-checked` (10 a second at most), the view's `ranking`, `pickable` and `greatWarAt`, and Draxen's `redirects` at the reveal.
 - The engine works it all out (`planning.ts`), from what the player sees only; `checkOrders` gives the same results as before. The browser page works unchanged.
