@@ -8,7 +8,7 @@ We work on one stage at a time. **Nobody starts stage N+1 until every box of sta
 
 Inside a stage, Yusf and Sadok work in parallel on their own parts (see `CLAUDE.md` for who owns what).
 
-Current stage: **Stage 4**, tracked in #73 (Stage 1 done in #38 and Stage 2 in #55, on 2026-12-14; Stage 3 done in #71, on 2026-12-15).
+Current stage: **Stage 5**, tracked in #96 (Stage 1 done in #38 and Stage 2 in #55, on 2026-12-14; Stage 3 done in #71 and Stage 4 in #73, on 2026-12-15).
 
 ## Stage 1: Lock the design
 
@@ -83,13 +83,13 @@ Goal: the game's final look is decided and drawn, before building it in 3D.
 
 Yusf:
 - [ ] Concept art for the 6 heroes in realistic fantasy style, each one easy to recognise from far away.
-- [ ] The 3 unit types, the 3 buildings, and the 4 player colours.
+- [ ] The 3 unit types, the 3 buildings, and the 6 player colours.
 - [ ] The real-terrain map: north green, centre steppe, south desert, sea, mountains.
 - [ ] Mockups of every screen in landscape (home, lobby, split, planning, reveal, results).
 
 Sadok:
-- [ ] Better bots (easy, normal, hard).
-- [ ] Prepare what the Unity app needs from the server (messages, game state format) in `docs/data-format.md`.
+- [x] Better bots (easy, normal, hard). (#97: `npm run simulate -- --levels easy,normal,hard`; picking the level in a room comes with the next format change)
+- [x] Prepare what the Unity app needs from the server (messages, game state format) in `docs/data-format.md`. (#98 the format, #101 the server sends it)
 
 Done when: both approve every drawing and mockup, and the art list is complete.
 

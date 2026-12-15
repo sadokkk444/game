@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { armySize, resolveRound, resultViewFor, viewFor } from '../src/index.ts';
+import { TIMING, armySize, pickableGovernorates, resolveRound, resultViewFor, standings, viewFor } from '../src/index.ts';
 import type { MatchState } from '../src/index.ts';
-import { map, move, noLuck, ordersOf, u, warState } from './helpers.ts';
+import { map, move, newMatch, noLuck, ordersOf, u, warState } from './helpers.ts';
 
 function scene(): MatchState {
   const s = warState({ tunis: ['a', u(3)], sfax: ['b', u(2)], ariana: ['b', u(5, 1)], gabes: ['b', u(8)] });
@@ -109,5 +109,39 @@ describe('the reveal as each phone sees it', () => {
     expect(v.battles).toEqual(r.battles);
     expect(v.events).toEqual(r.events);
     expect(v.view.playerId).toBe('b');
+  });
+});
+
+describe('ranking, picks and the Great War in the view (#97)', () => {
+  it('every view has the current ranking, first place first', () => {
+    const s = scene();
+    const v = viewFor(s, 'a', map);
+    expect(v.ranking).toEqual(standings(s).ranking);
+    expect(v.ranking[0]!.player).toBe('c');
+  });
+
+  it('greatWarAt is 3 minutes before the end of the war, and absent before the war', () => {
+    const s = scene();
+    expect(viewFor(s, 'a', map).state.greatWarAt).toBe(s.warEndsAt! - TIMING.greatWarMs);
+    delete s.warEndsAt;
+    expect(viewFor(s, 'a', map).state.greatWarAt).toBeUndefined();
+  });
+
+  it('in the split, only the player whose turn it is gets the governorates they may pick', () => {
+    const s = newMatch();
+    s.phase = 'split';
+    s.governorates['tunis']!.owner = 'a';
+    s.split = { questionIndex: 1, pickOrder: ['a', 'b'] };
+    expect(viewFor(s, 'a', map).pickable).toEqual(pickableGovernorates(s, 'a', map));
+    expect(viewFor(s, 'a', map).pickable).toEqual(['ariana', 'ben-arous', 'manouba']);
+    expect(viewFor(s, 'b', map).pickable).toBeUndefined();
+  });
+
+  it('during the capital choice, a player may pick any of their governorates', () => {
+    const s = scene();
+    s.phase = 'capital';
+    expect(viewFor(s, 'b', map).pickable).toEqual(['ariana', 'sfax', 'gabes']);
+    s.phase = 'planning';
+    expect(viewFor(s, 'b', map).pickable).toBeUndefined();
   });
 });

@@ -23,7 +23,8 @@ export interface RunnerSetup {
   heroes: HeroId[];         // one per bot, 2 to 6, all different
   governorates: Governorate[];
   questions: Question[];
-  level?: BotLevel;
+  level?: BotLevel;         // every bot's level; 'easy' when left out
+  levels?: BotLevel[];      // one per bot, instead of `level`
   styles?: BotStyle[];      // one per bot; 'balanced' when left out
 }
 
@@ -49,6 +50,7 @@ export function runMatch(setup: RunnerSetup): MatchRun {
   const level = setup.level ?? 'easy';
   const deck = questionDeck(setup.questions, rng);
   const ids = setup.heroes.map((_, i) => `bot${i + 1}`);
+  const levelOf = (playerId: string): BotLevel => setup.levels?.[ids.indexOf(playerId)] ?? level;
   let now: number = RUNNER.startAt;
   let state = createMatch({
     matchId: `run-${setup.seed}`,
@@ -62,7 +64,7 @@ export function runMatch(setup: RunnerSetup): MatchRun {
   // Everyone answers; the question ends when all have answered, or when its time is up.
   const ask = (question: Question, limit: number): { answers: Answer[]; endsAt: number } => {
     const answers = ids.map((playerId) => {
-      const a = botAnswer(question, limit, rng, level);
+      const a = botAnswer(question, limit, rng, levelOf(playerId));
       return { playerId, questionId: question.id, value: a.value, receivedAt: now + a.delayMs };
     });
     const endsAt = Math.min(now + limit, Math.max(...answers.map((a) => a.receivedAt)));
@@ -109,7 +111,7 @@ export function runMatch(setup: RunnerSetup): MatchRun {
     state = endRoundQuestion(state, question, answers, now);
     // Secret planning, then resolution.
     const orders: PlayerOrders[] = ids.map((playerId) => ({
-      playerId, round: state.round, orders: botOrders(state, playerId, map, rng, level, setup.styles?.[ids.indexOf(playerId)] ?? 'balanced'),
+      playerId, round: state.round, orders: botOrders(state, playerId, map, rng, levelOf(playerId), setup.styles?.[ids.indexOf(playerId)] ?? 'balanced'),
     }));
     now += TIMING.planningMs;
     const result = resolveRound(state, orders, [], createRng(roundSeed(state.matchId, state.round, state.seedSecret)), map);
@@ -133,7 +135,7 @@ export function runMatch(setup: RunnerSetup): MatchRun {
     const tieQuestion = numbers.length > 0 ? numbers[Math.floor(rng() * numbers.length)]! : deck();
     const limit = questionMs(tieQuestion, 'split');
     const answers = tied.map((playerId) => {
-      const a = botAnswer(tieQuestion, limit, rng, level);
+      const a = botAnswer(tieQuestion, limit, rng, levelOf(playerId));
       return { playerId, questionId: tieQuestion.id, value: a.value, receivedAt: now + a.delayMs };
     });
     winner = rankAnswers(tieQuestion, answers)[0] ?? tied[0]!;

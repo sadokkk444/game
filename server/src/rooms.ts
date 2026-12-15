@@ -1,10 +1,11 @@
 // Rooms with a code: create, join, pick heroes, start with bots in the empty seats, leave, reconnect.
 // docs/data-format.md, "Online play: phone ↔ server messages".
 import { randomBytes, randomInt } from 'node:crypto';
+import { rulesView } from '@game/engine';
 import type { Governorate, HeroId, Question, Team } from '@game/engine';
 import type { Clock } from './clock.ts';
 import { Game, type Seat } from './game.ts';
-import { HERO_IDS, type ClientMessage, type Connection, type RoomPlayer, type RoomView, type ServerBody, type ServerError, TEAM_IDS, type TeamId } from './protocol.ts';
+import { HERO_IDS, MIN_PROTOCOL, PROTOCOL, type ClientMessage, type Connection, type RoomPlayer, type RoomView, type ServerBody, type ServerError, TEAM_IDS, type TeamId } from './protocol.ts';
 
 /** Starting values for rooms. */
 export const ROOMS = {
@@ -58,6 +59,7 @@ export class Lobby {
   private readonly options: LobbyOptions;
   private readonly rooms = new Map<string, Room>();
   private readonly seats = new Map<Connection, { room: Room; id: string }>();
+  private readonly rules = rulesView();
 
   constructor(options: LobbyOptions) {
     this.options = options;
@@ -93,6 +95,17 @@ export class Lobby {
 
   private dispatch(conn: Connection, m: ClientMessage): ServerError | null {
     switch (m.type) {
+      case 'hello':
+        if (m.protocol < MIN_PROTOCOL || m.protocol > PROTOCOL) {
+          this.send(conn, { type: 'error', code: 'old-app' });
+          conn.close?.();
+          return null;
+        }
+        this.send(conn, { type: 'welcome', protocol: PROTOCOL, rules: this.rules, governorates: this.options.governorates });
+        return null;
+      case 'ping':
+        this.send(conn, { type: 'pong' });
+        return null;
       case 'create-room': return this.create(conn, m.name, m.mode, m.seats);
       case 'join-room': return this.join(conn, m.code, m.name);
       case 'find-match': return this.findMatch(conn, m.name);
@@ -135,6 +148,7 @@ export class Lobby {
       case 'capital': return game ? game.capital(id, m.at) : 'wrong-phase';
       case 'orders': return game ? game.orders(id, m.round, m.orders) : 'wrong-phase';
       case 'redirect': return game ? game.redirect(id, m.redirect) : 'wrong-phase';
+      case 'preview': return game ? game.preview(id, m.round, m.id, m.order) : null;   // no answer outside planning
     }
   }
 

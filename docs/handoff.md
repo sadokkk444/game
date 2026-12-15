@@ -13,10 +13,35 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), the server side of the Unity format (#97)
+- Server PR on top of #98: `hello`/`welcome` (`old-app` closes an app too old), `ping`/`pong`, `orders-checked` with each order's cost and win chance plus what may be added next (also when planning starts and after a reconnect), `preview`/`preview-checked` (10 a second at most), the view's `ranking`, `pickable` and `greatWarAt`, and Draxen's `redirects` at the reveal.
+- The engine works it all out (`planning.ts`), from what the player sees only; `checkOrders` gives the same results as before. The browser page works unchanged.
+- Also: the roadmap and #96 now say 6 player colours (in #95); reviewed and approved #99 with notes for the next version of the art.
+- Needs Yusf: merge #95, then #98, then this PR (and #100, the bots). The handoff and roadmap lines will need "keep both" when they meet.
+- Question for Yusf (#99): should "I'm Done" end planning early once everyone pressed it? That needs a small `ready` message.
+
+## 2026-12-15 — Sadok (@sadokkk444), bot levels (#97)
+- Normal and hard bots in the engine; easy is unchanged (golden values the same). `npm run simulate -- --levels easy,normal,hard` draws a level per seat: hard 44%, normal 25%, easy 6–7% over 1,000 matches on s1 and s2. Details in `decisions.md` and `simulation-report.md`. 252 tests.
+- Fixed: a Tivor bot read hidden forts when choosing his spell's attack.
+- Not yet: the server and the browser page still use easy bots. Picking a level in a room needs a format change (`create-room`, `RoomView`), after #98.
+- For Yusf: on one phone, `botOrders(..., level)` and `botAnswer(..., level)` take `'normal'` or `'hard'` if you want a level picker. Who picks the level in a room is open: the host?
+
 ## 2026-12-15 — Yusf
 - Done: first version of the Stage 5 art in `art/` (#99): the 6 heroes, units in 6 colours, buildings, icons, and 8 landscape mockups. The fixes for the next version are in `art/README.md`.
 - Next: the terrain map alone, one screen in Arabic, then redo the mockups on the real Tunisia map with the real numbers.
 - For Sadok: review #99; change "4 player colours" to 6 in the roadmap and #96; the planning mockup needs no new server data beyond #98.
+
+## 2026-12-15 — Sadok (@sadokkk444), Unity data format (#97)
+- Opened #96 (Stage 5 checklist) and #97 (Sadok's Stage 5 part).
+- Format PR for the Unity app (`data-format.md`, "For the Unity app"): `hello`/`welcome` with a protocol number, the map and the rule numbers; the game state written out for C#; `ranking`, `pickable` and `greatWarAt` in the view; planning help (costs, what can be added next, previews, win chances from the player's own view); Draxen's redirect options; `ping`. Only additions: the browser page works unchanged.
+- Needs Yusf: review and approve it. Builds on #95 (merge that first). Question: the roadmap says 4 player colours, but a match has up to 6 players.
+- Next for Sadok: the server side of #97 once the format is approved, then the better bots.
+
+## 2026-12-15 — Sadok (@sadokkk444), merged #93 and #94, Stage 4 closed (#73)
+- Merged #93 (seat taken back first after a dropped connection) and #94 (online playtest notes); `main` is up to date.
+- Stage 4 closed: both said "done" on #73 and every box is ticked. Closed #73, #76 and #55 (Stage 2's, still open). The roadmap now says Stage 5, tracked in #96.
+- Next for Sadok (Stage 5): better bots (easy, normal, hard), and the server messages and game state the Unity app needs, in `docs/data-format.md` (its own PR, Yusf approves).
+- For Yusf: Stage 5 art (heroes, units, buildings, colours, real-terrain map, screen mockups).
 
 ## 2026-12-15 — Yusf (@Yusf-afk), online playtest: Stage 4 "done when" met (#73)
 - Played online with friends: 4 or more phones on different networks, 3 or more full matches, nothing went wrong, and everyone liked it (`docs/playtests.md`).

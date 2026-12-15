@@ -4,7 +4,7 @@ export { createRng, roundSeed, shuffled } from './rng.ts';
 export type { Rng } from './rng.ts';
 
 export type {
-  Answer, ArmySize, GovernorateView, PlayerSummary, PlayerView, RoundResultView, SeenMove, SeenOrder, SeenOrders,
+  Answer, ArmySize, GovernorateView, MatchStateView, PlayerSummary, PlayerView, RoundResultView, SeenMove, SeenOrder, SeenOrders,
   Battle, BattleSide, Governorate, GovernorateState, HeroId, MatchEvent, MatchState, Order, Pact, PactOffer, Phase,
   Player, PlayerOrders, Question, Redirect, RegionId, Resource, RoundResult, Team, Terrain, Theme, UnitType, Units,
 } from './types.ts';
@@ -54,12 +54,17 @@ export type { Building, EconomyError, Queued } from './economy.ts';
 
 export { armySize, resultViewFor, revealedFor, viewFor, visibleGovernorates } from './view.ts';
 
+export { defenceAsSeen, orderDetails, planningOptions, previewOrder, redirectOptions, rulesView } from './planning.ts';
+export type {
+  GovernorateOptions, OrderDetail, PlanningOptions, RedirectOption, RulesView, SpellOption, Target,
+} from './planning.ts';
+
 export {
   FRIENDS, canSign, checkFriendOrder, isAlly, isTraitor, noNewPacts, pactBetween, unitsCost,
 } from './friends.ts';
 export type { FriendError } from './friends.ts';
 
-export { BOT, BOT_STYLES, STYLE, botAnswer, botCapital, botOrders, botPick } from './bot.ts';
+export { BOT, BOT_LEVELS, BOT_STYLES, STYLE, botAnswer, botCapital, botOrders, botPick } from './bot.ts';
 export type { BotAnswer, BotLevel, BotStyle } from './bot.ts';
 
 export { RUNNER, runMatch } from './runner.ts';

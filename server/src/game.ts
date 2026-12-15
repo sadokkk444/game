@@ -3,8 +3,9 @@
 import {
   TIMING, autoPick, beginRoundQuestion, beginSplitQuestion, botAnswer, botCapital, botOrders, botPick, buildMap,
   checkOrders, checkRedirect, correctPlayers, createMatch, createRng, endRound, endRoundQuestion,
-  endSplitQuestion, ownedBy, pickGovernorate, pickableGovernorates, questionMs, rankAnswers, resolveRound,
-  resultViewFor, revealedFor, roundSeed, shuffled, standings, startWar, viewFor,
+  endSplitQuestion, orderDetails, ownedBy, pickGovernorate, pickableGovernorates, planningOptions, previewOrder,
+  questionMs, rankAnswers, redirectOptions, resolveRound, resultViewFor, revealedFor, roundSeed, shuffled, standings,
+  startWar, viewFor,
 } from '@game/engine';
 import type {
   Answer, GameMap, Governorate, HeroId, MatchState, Order, PlayerOrders, PlayerView, Question, Redirect, Rng, Team,
@@ -16,6 +17,7 @@ import type { QuestionView, ServerBody, ServerError } from './protocol.ts';
 export const SERVER = {
   pauseMs: 2_000,           // after a split question nobody won, or after the last pick, before the next question
   botPickMs: 2_000,         // a bot picks its governorate after 2 s
+  previewsPerSecond: 10,    // a phone's previews past this in one second get no answer (#97)
 } as const;
 
 export interface Seat {
@@ -67,6 +69,7 @@ export class Game {
   private readonly bots: Set<string>;
   private open: Open = { kind: 'resolution' };
   private timers: (() => void)[] = [];
+  private readonly previews = new Map<string, number[]>();   // player -> times of their answered previews in the last second
 
   constructor(setup: GameSetup) {
     this.setup = setup;
@@ -119,8 +122,10 @@ export class Game {
     const open = this.open;
     if (open.kind === 'question') {
       this.send(playerId, { type: 'question', question: questionView(open.question), phase: open.phase === 'round' ? 'round' : 'split', endsAt: open.endsAt });
+    } else if (open.kind === 'planning') {
+      this.send(playerId, this.checked(open, playerId));
     } else if (open.kind === 'reveal') {
-      this.send(playerId, { type: 'reveal', round: this.state.round, orders: this.seenOrders(open, playerId), endsAt: open.endsAt });
+      this.send(playerId, this.revealFor(open, playerId));
     } else if (open.kind === 'over') {
       this.send(playerId, { type: 'match-over', ranking: standings(this.state).ranking, winner: open.winner, tieBreak: open.tieBreak });
     }
@@ -159,14 +164,35 @@ export class Game {
   orders(playerId: string, round: number, orders: Order[]): ServerError | null {
     const open = this.open;
     if (open.kind !== 'planning' || round !== this.state.round) return 'wrong-phase';
-    let results;
+    let checked;
     try {
-      results = checkOrders(this.state, this.map, playerId, orders);
+      checked = this.checked(open, playerId, orders);
     } catch {
       return 'bad-message';
     }
     open.orders.set(playerId, orders);
-    this.send(playerId, { type: 'orders-checked', round, results });
+    this.send(playerId, checked);
+    return null;
+  }
+
+  /**
+   * Checks one more order after the player's orders, without keeping it (#97). Outside planning,
+   * for another round, or past SERVER.previewsPerSecond in a second, there is no answer.
+   */
+  preview(playerId: string, round: number, id: number, order: Order): ServerError | null {
+    const open = this.open;
+    if (open.kind !== 'planning' || round !== this.state.round) return null;
+    const recent = (this.previews.get(playerId) ?? []).filter((t) => t > this.now - 1_000);
+    this.previews.set(playerId, recent);
+    if (recent.length >= SERVER.previewsPerSecond) return null;
+    recent.push(this.now);
+    let checked;
+    try {
+      checked = previewOrder(this.state, this.map, playerId, open.orders.get(playerId) ?? [], order);
+    } catch {
+      return 'bad-message';
+    }
+    this.send(playerId, { type: 'preview-checked', round, id, ...checked });
     return null;
   }
 
@@ -290,9 +316,15 @@ export class Game {
   private startPlanning(): void {
     const orders = new Map<string, Order[]>();
     for (const id of this.bots) orders.set(id, botOrders(this.state, id, this.map, this.rng));
-    this.open = { kind: 'planning', orders };
+    const open: Open = { kind: 'planning', orders };
+    this.open = open;
     this.after(this.state.phaseEndsAt - this.now, () => this.endPlanning());
-    this.sendViews();
+    // Each phone gets the planning view, then what it may order (#97). A phone that already sent
+    // orders gets them checked again.
+    for (const id of this.people) {
+      this.send(id, { type: 'view', view: this.viewOf(id) });
+      this.send(id, this.checked(open, id));
+    }
   }
 
   private endPlanning(): void {
@@ -316,9 +348,7 @@ export class Game {
     this.state = { ...clone(before), phase: 'reveal', phaseEndsAt: endsAt };
     const open: Open = { kind: 'reveal', before, orders: all, redirects: new Map(), endsAt, draxen };
     this.open = open;
-    for (const id of this.people) {
-      this.send(id, { type: 'reveal', round: before.round, orders: this.seenOrders(open, id), endsAt });
-    }
+    for (const id of this.people) this.send(id, this.revealFor(open, id));
     this.sendViews();
     this.after(TIMING.revealMs, () => this.resolve(before, all, [...open.redirects.values()]));
   }
@@ -382,6 +412,27 @@ export class Game {
       if (revealed.length > 0) view.revealed = revealed;
     }
     return view;
+  }
+
+  /** The engine's checks of a player's orders, what each costs and does, and what they may add (#97). */
+  private checked(open: Extract<Open, { kind: 'planning' }>, playerId: string, orders = open.orders.get(playerId) ?? []): ServerBody {
+    return {
+      type: 'orders-checked',
+      round: this.state.round,
+      results: checkOrders(this.state, this.map, playerId, orders),
+      details: orderDetails(this.state, this.map, playerId, orders),
+      options: planningOptions(this.state, this.map, playerId, orders),
+    };
+  }
+
+  /** The reveal as one player sees it; the Draxen player also gets the moves he may change (#97). */
+  private revealFor(open: Extract<Open, { kind: 'reveal' }>, playerId: string): ServerBody {
+    const mine = open.orders.find((po) => po.playerId === playerId);
+    const redirects = open.draxen && mine ? redirectOptions(open.before, this.map, mine) : [];
+    return {
+      type: 'reveal', round: open.before.round, orders: this.seenOrders(open, playerId), endsAt: open.endsAt,
+      ...(redirects.length > 0 ? { redirects } : {}),
+    };
   }
 
   private seenOrders(open: Extract<Open, { kind: 'reveal' }>, playerId: string) {
