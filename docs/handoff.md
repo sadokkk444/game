@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-15 — Yusf (@Yusf-afk), the match online (#88) and the page online (#89)
+- Approved #86 and #87 (seat kept 30 s, server limits); `server-full` now has its Arabic and English text.
+- #88: the page plays the whole match from the server: questions, split picks, capital, planning (orders sent on every change, `orders-checked` shown, server timer), reveal (Draxen's orders and change of one move, Veyra's two governorates), battles animated, round results, `match-over` ranking. Reconnecting mid-match puts you back on the right screen. Online, Draxen's spell is declared in planning.
+- Tested on `npm run server` (port 8091): a 1-person + 2-bots match up to round 9, and a 2-person match (English + Arabic) up to round 4, with Veyra's and Draxen's reveals. Not seen yet: the end screen (the war lasts 20 minutes).
+- #90: GitHub Pages workflow. **Sadok: Settings → Pages → Source: GitHub Actions**, then the page is at https://sadokkk444.github.io/game/.
+- Next: the 4-phone test, 3 full matches.
+
 ## 2026-12-15 — Sadok (@sadokkk444), kept seat, server limits, Stage 4 boxes (#76)
 - Merged #82, #84 and #85 (room screens, tested against the live server); the live server runs `main` (ff288b4).
 - Before a match, a dropped player keeps their seat 30 s; at most 100 rooms and 600 connections, else `server-full`. Format in its own PR, server built on it.
