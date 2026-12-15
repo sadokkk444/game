@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), the server side of the Unity format (#97)
+- Server PR on top of #98: `hello`/`welcome` (`old-app` closes an app too old), `ping`/`pong`, `orders-checked` with each order's cost and win chance plus what may be added next (also when planning starts and after a reconnect), `preview`/`preview-checked` (10 a second at most), the view's `ranking`, `pickable` and `greatWarAt`, and Draxen's `redirects` at the reveal.
+- The engine works it all out (`planning.ts`), from what the player sees only; `checkOrders` gives the same results as before. The browser page works unchanged.
+- Also: the roadmap and #96 now say 6 player colours (in #95); reviewed and approved #99 with notes for the next version of the art.
+- Needs Yusf: merge #95, then #98, then this PR (and #100, the bots). The handoff and roadmap lines will need "keep both" when they meet.
+- Question for Yusf (#99): should "I'm Done" end planning early once everyone pressed it? That needs a small `ready` message.
+
 ## 2026-12-15 — Sadok (@sadokkk444), Unity data format (#97)
 - Opened #96 (Stage 5 checklist) and #97 (Sadok's Stage 5 part).
 - Format PR for the Unity app (`data-format.md`, "For the Unity app"): `hello`/`welcome` with a protocol number, the map and the rule numbers; the game state written out for C#; `ranking`, `pickable` and `greatWarAt` in the view; planning help (costs, what can be added next, previews, win chances from the player's own view); Draxen's redirect options; `ping`. Only additions: the browser page works unchanged.

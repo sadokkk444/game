@@ -89,7 +89,7 @@ Yusf:
 
 Sadok:
 - [ ] Better bots (easy, normal, hard).
-- [ ] Prepare what the Unity app needs from the server (messages, game state format) in `docs/data-format.md`.
+- [x] Prepare what the Unity app needs from the server (messages, game state format) in `docs/data-format.md`. (#98 the format, #101 the server sends it)
 
 Done when: both approve every drawing and mockup, and the art list is complete.
 

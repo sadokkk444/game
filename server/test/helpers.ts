@@ -14,6 +14,7 @@ export const questions = readdirSync(questionsDir).filter((f) => f.endsWith('.js
 export class Phone implements Connection {
   readonly inbox: ServerMessage[] = [];
   readonly lobby: Lobby;
+  closed = false;
 
   constructor(lobby: Lobby) {
     this.lobby = lobby;
@@ -21,6 +22,10 @@ export class Phone implements Connection {
 
   send(message: ServerMessage): void {
     this.inbox.push(message);
+  }
+
+  close(): void {
+    this.closed = true;
   }
 
   say(message: ClientMessage): void {

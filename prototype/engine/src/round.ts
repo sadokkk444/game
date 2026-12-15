@@ -4,17 +4,17 @@ import { resolveAssault, resolveCrossed } from './battle.ts';
 import {
   ECONOMY, applyEconomyOrders, checkEconomyOrder, completedRegions, emptyQueue, endRoundEconomy, isEconomyOrder,
 } from './economy.ts';
-import type { EconomyError } from './economy.ts';
+import type { EconomyError, Queued } from './economy.ts';
 import {
   FRIENDS, canSign, checkFriendOrder, emptyFriendQueue, isFriendOrder, pactBetween, unitsCost,
 } from './friends.ts';
-import type { FriendError, SpellOrder } from './friends.ts';
+import type { FriendError, FriendQueue, SpellOrder } from './friends.ts';
 import type { Army } from './battle.ts';
 import { TIMING, clone, findPlayer, isGreatWar, ownedBy } from './match.ts';
 import type { GameMap } from './match.ts';
 import type { Rng } from './rng.ts';
 import type {
-  Battle, MatchEvent, MatchState, Order, PactOffer, Player, PlayerOrders, Redirect, RoundResult, Units,
+  Battle, MatchEvent, MatchState, Order, PactOffer, Player, PlayerOrders, Redirect, RoundResult, Standing, Units,
 } from './types.ts';
 import { UNIT_TYPES, emptyUnits, totalUnits } from './units.ts';
 
@@ -93,6 +93,111 @@ export function checkMove(
   return null;
 }
 
+/** What a player's earlier orders in the list already use, while their orders are checked one by one. */
+export interface OrderChecks {
+  results: (OrderError | null)[];
+  costs: { attack: number; defence: number }[];   // what each order spends (0 for an order with an error)
+  sent: Record<string, Units>;          // units that valid moves take from each governorate
+  toTarget: Record<string, number>;     // units that valid attacks send to each governorate
+  queued: Queued;
+  fq: FriendQueue;
+  heroUsed: boolean;
+}
+
+function freshChecks(): OrderChecks {
+  return { results: [], costs: [], sent: {}, toTarget: {}, queued: emptyQueue(), fq: emptyFriendQueue(), heroUsed: false };
+}
+
+function copyChecks(c: OrderChecks): OrderChecks {
+  const q = c.queued;
+  return {
+    results: [...c.results],
+    costs: [...c.costs],
+    sent: Object.fromEntries(Object.entries(c.sent).map(([k, u]) => [k, { ...u }])),
+    toTarget: { ...c.toTarget },
+    queued: {
+      attack: q.attack, defence: q.defence, recruits: { ...q.recruits }, forts: { ...q.forts },
+      buildings: new Set(q.buildings), recruited: { ...q.recruited },
+    },
+    fq: { spell: c.fq.spell, rebelArmy: c.fq.rebelArmy, offers: new Set(c.fq.offers), accepts: new Set(c.fq.accepts) },
+    heroUsed: c.heroUsed,
+  };
+}
+
+/** Checks the next order of the list against what the earlier ones use, and adds what it uses. */
+function checkNext(state: MatchState, map: GameMap, playerId: string, order: Order, c: OrderChecks): OrderError | null {
+  const known = state.players.some((p) => p.id === playerId);
+  const before = { attack: c.queued.attack, defence: c.queued.defence };
+  const error = ((): OrderError | null => {
+    if (isEconomyOrder(order)) {
+      if (!known) return 'unknown-player';
+      return checkEconomyOrder(state, map, playerId, order, c.queued);
+    }
+    if (isFriendOrder(order)) {
+      if (!known) return 'unknown-player';
+      return checkFriendOrder(state, map, playerId, order, c.queued, c.fq);
+    }
+    if (order.type !== 'move') return null;
+    if (order.withHero && c.heroUsed) return 'hero-already-moving';
+    const moveError = checkMove(state, map, playerId, order, c.sent);
+    if (moveError) return moveError;
+    const target = order.path[order.path.length - 1]!;
+    if (state.governorates[target]!.owner !== playerId) {
+      const total = (c.toTarget[target] ?? 0) + totalUnits(order.units);
+      if (total > ARMY.maxUnitsPerGovernorate) return 'over-10-units';
+      c.toTarget[target] = total;
+    }
+    const start = order.path[0]!;
+    c.sent[start] = addUnits(c.sent[start] ?? emptyUnits(), order.units);
+    if (order.withHero) c.heroUsed = true;
+    return null;
+  })();
+  c.results.push(error);
+  c.costs.push(error === null
+    ? { attack: c.queued.attack - before.attack, defence: c.queued.defence - before.defence }
+    : { attack: 0, defence: 0 });
+  return error;
+}
+
+/** Tivor's spell names one of the player's own valid attacks, by its index in the list. */
+function tivorError(state: MatchState, playerId: string, orders: Order[], results: (OrderError | null)[], i: number): OrderError | null {
+  const order = orders[i];
+  if (order?.type !== 'spell' || order.hero !== 'tivor' || results[i] !== null) return results[i] ?? null;
+  const target = orders[order.move!];
+  if (target?.type !== 'move' || results[order.move!] !== null
+    || state.governorates[target.path[target.path.length - 1]!]!.owner === playerId) return 'bad-target';
+  return null;
+}
+
+/**
+ * checkOrders, with what the orders use: each order's cost, and what one more order would find
+ * (see `checkOneMore`).
+ */
+export function checkOrderList(state: MatchState, map: GameMap, playerId: string, orders: Order[]): OrderChecks {
+  const c = freshChecks();
+  for (const order of orders) checkNext(state, map, playerId, order, c);
+  const results = c.results.map((_, i) => tivorError(state, playerId, orders, c.results, i));
+  results.forEach((r, i) => {
+    if (r !== null && c.results[i] === null) c.costs[i] = { attack: 0, defence: 0 };
+  });
+  c.results = results;
+  return c;
+}
+
+/**
+ * Checks one more order after `orders` (already checked into `checks`) without keeping it:
+ * the same result as checkOrders gives it at the end of the list.
+ */
+export function checkOneMore(
+  state: MatchState, map: GameMap, playerId: string, orders: Order[], checks: OrderChecks, order: Order,
+): { error: OrderError | null; cost: { attack: number; defence: number } } {
+  const c = copyChecks(checks);
+  checkNext(state, map, playerId, order, c);
+  const i = orders.length;
+  const error = tivorError(state, playerId, [...orders, order], c.results, i);
+  return { error, cost: error === null ? c.costs[i]! : { attack: 0, defence: 0 } };
+}
+
 /**
  * Checks all of a player's orders in order, the way resolution sees them: one result per order,
  * null for an allowed move and for every other kind of order. An order with an error is ignored
@@ -101,45 +206,7 @@ export function checkMove(
  * resources and building slots taken by earlier recruit, build and phantom orders.
  */
 export function checkOrders(state: MatchState, map: GameMap, playerId: string, orders: Order[]): (OrderError | null)[] {
-  const sent: Record<string, Units> = {};
-  const toTarget: Record<string, number> = {};
-  const queued = emptyQueue();
-  const fq = emptyFriendQueue();
-  let heroUsed = false;
-  const known = state.players.some((p) => p.id === playerId);
-  const results = orders.map((order): OrderError | null => {
-    if (isEconomyOrder(order)) {
-      if (!known) return 'unknown-player';
-      return checkEconomyOrder(state, map, playerId, order, queued);
-    }
-    if (isFriendOrder(order)) {
-      if (!known) return 'unknown-player';
-      return checkFriendOrder(state, map, playerId, order, queued, fq);
-    }
-    if (order.type !== 'move') return null;
-    if (order.withHero && heroUsed) return 'hero-already-moving';
-    const error = checkMove(state, map, playerId, order, sent);
-    if (error) return error;
-    const target = order.path[order.path.length - 1]!;
-    if (state.governorates[target]!.owner !== playerId) {
-      const total = (toTarget[target] ?? 0) + totalUnits(order.units);
-      if (total > ARMY.maxUnitsPerGovernorate) return 'over-10-units';
-      toTarget[target] = total;
-    }
-    const start = order.path[0]!;
-    sent[start] = addUnits(sent[start] ?? emptyUnits(), order.units);
-    if (order.withHero) heroUsed = true;
-    return null;
-  });
-
-  // Tivor's spell names one of the player's own valid attacks, by its index in the list.
-  orders.forEach((order, i) => {
-    if (order.type !== 'spell' || order.hero !== 'tivor' || results[i] !== null) return;
-    const target = orders[order.move!];
-    if (target?.type !== 'move' || results[order.move!] !== null
-      || state.governorates[target.path[target.path.length - 1]!]!.owner === playerId) results[i] = 'bad-target';
-  });
-  return results;
+  return checkOrderList(state, map, playerId, orders).results;
 }
 
 /**
@@ -570,11 +637,7 @@ export function endRound(state: MatchState, now: number, map: GameMap): { state:
   return { state: next, events };
 }
 
-export interface Standing {
-  player: string;
-  governorates: number;
-  controlPoints: number;
-}
+export type { Standing } from './types.ts';
 
 /**
  * Ranking: most governorates, then most control points. `tied` lists the players still tied
