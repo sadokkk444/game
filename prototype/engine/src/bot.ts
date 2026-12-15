@@ -197,7 +197,7 @@ export function botOrders(
 
   // 2. A spell, sometimes, when the hero has one that fits.
   if (rng() < cfg.spellChance) {
-    for (const spell of spellCandidates(state, playerId, orders, border, enemyNeighbours)) {
+    for (const spell of spellCandidates(state, view, playerId, orders, border, enemyNeighbours)) {
       if (tryAdd(spell)) break;
     }
   }
@@ -347,7 +347,7 @@ function guessFort(state: MatchState, seen: GovernorateView, at: string): 0 | 1 
 
 /** Spells the bot's hero could cast this round, best first. checkOrders decides which are allowed. */
 function spellCandidates(
-  state: MatchState, playerId: string, orders: Order[], border: string[],
+  state: MatchState, view: PlayerView, playerId: string, orders: Order[], border: string[],
   enemyNeighbours: (id: string) => string[],
 ): Order[] {
   const me = findPlayer(state, playerId);
@@ -361,7 +361,12 @@ function spellCandidates(
       return seen.length >= 2 ? [{ type: 'spell', hero: 'veyra', targets: [seen[0]!, seen[1]!] }] : [];
     }
     case 'tivor': {
-      const move = orders.findIndex((o) => o.type === 'move' && (state.governorates[o.path[o.path.length - 1]!]?.fort ?? 0) > 0);
+      // An attack on a fort it knows of: one it can see, or a capital's (forts are hidden otherwise).
+      const fortKnown = (to: string) => {
+        const seen = view.state.governorates[to];
+        return seen !== undefined && guessFort(state, seen, to) > 0;
+      };
+      const move = orders.findIndex((o) => o.type === 'move' && fortKnown(o.path[o.path.length - 1]!));
       return move >= 0 ? [{ type: 'spell', hero: 'tivor', move }] : [];
     }
     case 'mirell':

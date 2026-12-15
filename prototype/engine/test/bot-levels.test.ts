@@ -142,6 +142,25 @@ describe('bot levels plan their orders', () => {
   });
 });
 
+describe('bots never see hidden forts', () => {
+  // 'a' (Tivor) attacks b's Ariana, Tunis's only enemy neighbour, which has a fort. Tivor's spell is for attacks on forts.
+  const tivorSpell = (watchtower: boolean) => {
+    const s = warState({ tunis: ['a', u(8)], 'ben-arous': ['a', u(2)], manouba: ['a', u(2)], tataouine: ['b', u(2)], ariana: ['b', u(1)] });
+    s.players.find((p) => p.id === 'a')!.hero = 'tivor';
+    s.governorates['ariana']!.fort = 1;
+    s.governorates['tunis']!.watchtower = watchtower;
+    return botOrders(s, 'a', map, createRng('tivor'), 'hard').some((o) => o.type === 'spell');
+  };
+
+  it('Tivor casts his spell on a fort it can see', () => {
+    expect(tivorSpell(true)).toBe(true);
+  });
+
+  it('but not on a hidden one', () => {
+    expect(tivorSpell(false)).toBe(false);
+  });
+});
+
 describe('bot levels in full matches', () => {
   it('every level finishes matches of 2 to 6 bots', () => {
     const heroes: HeroId[] = ['veyra', 'korrik', 'draxen', 'brakka', 'tivor', 'mirell'];
