@@ -1,6 +1,6 @@
 // The balancing simulator (stage 3): many seeded bot matches, then a report on match length,
 // who wins and why. Pure: the same options always give the same report.
-import { BOT_STYLES, type BotStyle } from './bot.ts';
+import { BOT_STYLES, type BotLevel, type BotStyle } from './bot.ts';
 import { createRng, shuffled } from './rng.ts';
 import { runMatch, type MatchRun } from './runner.ts';
 import type { Governorate, HeroId, Question } from './types.ts';
@@ -21,6 +21,7 @@ export interface SimulationOptions {
   questions: Question[];
   players?: number[];       // bot counts to cycle through, 2 to 6; default [4]
   styles?: BotStyle[];      // styles to draw from; default all three
+  levels?: BotLevel[];      // levels to draw from, one per seat; default every bot easy
 }
 
 /** What one match says about each bot. */
@@ -29,6 +30,7 @@ export interface SeatSummary {
   seat: number;             // 1 = first in id order (ties in battle go by id order)
   hero: HeroId;
   style: BotStyle;
+  level: BotLevel;
   afterSplit: number;
   final: number;
   captures: number;
@@ -62,15 +64,20 @@ export function simulate(options: SimulationOptions): MatchSummary[] {
     const players = counts[i % counts.length]!;
     const heroes = shuffled(HEROES, rng).slice(0, players);
     const seatStyles = heroes.map(() => styles[Math.floor(rng() * styles.length)]!);
+    // Drawn only when asked for, so runs without levels stay the same as before levels existed.
+    const levels = options.levels;
+    const seatLevels = levels ? heroes.map(() => levels[Math.floor(rng() * levels.length)]!) : undefined;
     const seed = `${options.seed}-${i}`;
-    const run = runMatch({ seed, heroes, styles: seatStyles, governorates: options.governorates, questions: options.questions });
-    summaries.push(summarize(run, seed, seatStyles));
+    const run = runMatch({
+      seed, heroes, styles: seatStyles, ...(seatLevels ? { levels: seatLevels } : {}), governorates: options.governorates, questions: options.questions,
+    });
+    summaries.push(summarize(run, seed, seatStyles, seatLevels));
   }
   return summaries;
 }
 
 /** The numbers the report needs from one match. */
-export function summarize(run: MatchRun, seed: string, styles: BotStyle[]): MatchSummary {
+export function summarize(run: MatchRun, seed: string, styles: BotStyle[], levels?: BotLevel[]): MatchSummary {
   const ids = run.state.players.map((p) => p.id);
   const captures = run.events.filter((e) => e.type === 'captured');
   const seats: SeatSummary[] = run.state.players.map((p, i) => ({
@@ -78,6 +85,7 @@ export function summarize(run: MatchRun, seed: string, styles: BotStyle[]): Matc
     seat: i + 1,
     hero: p.hero,
     style: styles[i] ?? 'balanced',
+    level: levels?.[i] ?? 'easy',
     afterSplit: run.afterSplit[p.id] ?? 0,
     final: run.ranking.find((r) => r.player === p.id)?.governorates ?? 0,
     captures: captures.filter((e) => e.by === p.id).length,
@@ -123,6 +131,7 @@ export interface SimulationReport {
   rounds: number;
   byHero: GroupStats[];
   byStyle: GroupStats[];
+  byLevel: GroupStats[];     // not flagged: harder bots should win more
   bySeat: GroupStats[];
   byPlayers: { players: number; matches: number; minutes: number }[];
   why: {
@@ -164,6 +173,7 @@ export function buildReport(summaries: MatchSummary[]): SimulationReport {
   };
   const byHero = group((s) => s.hero);
   const byStyle = group((s) => s.style);
+  const byLevel = group((s) => s.level);
   const bySeat = group((s) => String(s.seat)).sort((a, b) => Number(a.key) - Number(b.key));
   const playerCounts = [...new Set(summaries.map((s) => s.players))].sort((a, b) => a - b);
   const allCaptures = summaries.reduce((sum, s) => sum + s.captures, 0);
@@ -181,6 +191,7 @@ export function buildReport(summaries: MatchSummary[]): SimulationReport {
     rounds: mean(summaries.map((s) => s.rounds)),
     byHero,
     byStyle,
+    byLevel,
     bySeat,
     byPlayers: playerCounts.map((players) => {
       const list = summaries.filter((s) => s.players === players);
@@ -247,6 +258,8 @@ export function formatReport(report: SimulationReport, title = 'Simulation repor
     table('Hero', report.byHero),
     '',
     table('Style', report.byStyle),
+    '',
+    table('Level', report.byLevel),
     '',
     table('Seat', report.bySeat),
     '',

@@ -59,7 +59,7 @@ export {
 } from './friends.ts';
 export type { FriendError } from './friends.ts';
 
-export { BOT, BOT_STYLES, STYLE, botAnswer, botCapital, botOrders, botPick } from './bot.ts';
+export { BOT, BOT_LEVELS, BOT_STYLES, STYLE, botAnswer, botCapital, botOrders, botPick } from './bot.ts';
 export type { BotAnswer, BotLevel, BotStyle } from './bot.ts';
 
 export { RUNNER, runMatch } from './runner.ts';

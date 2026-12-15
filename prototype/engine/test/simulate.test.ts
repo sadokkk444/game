@@ -13,7 +13,7 @@ const questions = [cooking, culture, geography, history, science, sport].flat() 
 
 function seat(id: string, hero: HeroId, extra: Partial<SeatSummary> = {}): SeatSummary {
   return {
-    id, seat: Number(id.slice(1)), hero, style: 'balanced', afterSplit: 6, final: 6, captures: 10, spells: 1,
+    id, seat: Number(id.slice(1)), hero, style: 'balanced', level: 'easy', afterSplit: 6, final: 6, captures: 10, spells: 1,
     lostCapital: false, becameRebel: false, ...extra,
   };
 }
