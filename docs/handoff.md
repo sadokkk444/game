@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-15 — Sadok (@sadokkk444), reviewed and merged #93 and #94
+- Merged #93 (seat taken back first after a dropped connection) and #94 (online playtest notes); `main` is up to date.
+- Stage 4: every box in `docs/roadmap.md` is ticked and Yusf said "done" on #73. Still waiting on Sadok's "done" on #73; then close #73 and #76 and move the roadmap to Stage 5.
+- Next for Sadok (Stage 5): better bots (easy, normal, hard), and the server messages and game state the Unity app needs, in `docs/data-format.md` (its own PR, Yusf approves).
+- For Yusf: Stage 5 art (heroes, units, buildings, colours, real-terrain map, screen mockups).
+
 ## 2026-12-15 — Yusf (@Yusf-afk), online playtest: Stage 4 "done when" met (#73)
 - Played online with friends: 4 or more phones on different networks, 3 or more full matches, nothing went wrong, and everyone liked it (`docs/playtests.md`).
 - #93 (reconnect fix from Sadok's review of #91) is open: please review and merge it before more online play.
