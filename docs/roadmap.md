@@ -67,13 +67,13 @@ Done when: friends who played say they want to play again, and the simulator sho
 Goal: friends play from their own phones over the internet.
 
 Sadok (server):
-- [ ] Firebase or a small Node server: the server runs the engine and decides everything; phones only send orders.
-- [ ] Private rooms with a code, matchmaking with strangers, bots fill empty seats.
-- [ ] A player who drops can come back to the match.
+- [x] Firebase or a small Node server: the server runs the engine and decides everything; phones only send orders. (A Node server, #79; live on Render, #81)
+- [x] Private rooms with a code, matchmaking with strangers, bots fill empty seats. (#79, #80)
+- [x] A player who drops can come back to the match. (#79; the seat is also kept 30 s before the match)
 
 Yusf (screens):
-- [ ] Home, create room, join with code, find match, waiting room.
-- [ ] 300 more questions (600 in total).
+- [x] Home, create room, join with code, find match, waiting room. (#85)
+- [x] 300 more questions (600 in total). (#78)
 
 Done when: 4 phones on different networks finish a full match together, 3 times, with nobody stuck.
 

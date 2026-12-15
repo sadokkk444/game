@@ -94,6 +94,8 @@ describe('matchmaking with strangers', () => {
     a.say({ type: 'leave-room' });
     expect(b.last('player-left')!.playerId).toBe('p1');
     lobby.disconnect(b);
+    expect(lobby.roomCount).toBe(1);               // b's seat is kept 30 s
+    clock.advance(ROOMS.seatKeepMs);
     expect(lobby.roomCount).toBe(0);
     expect(clock.pending()).toBe(0);
   });

@@ -102,3 +102,19 @@ describe('over real WebSockets', () => {
     a.close();
   });
 });
+
+describe('the connection limit', () => {
+  it('a connection past the limit gets "server-full" and is closed', async () => {
+    server = await startServer({ port: 0, clock: new FakeClock(), governorates, questions, maxConnections: 1 });
+    const a = await client(server.port);
+    const ws = new WebSocket(`ws://localhost:${server.port}`);
+    const got = await new Promise<{ message: string; code: number }>((resolve) => {
+      let message = '';
+      ws.on('message', (d) => { message = d.toString(); });
+      ws.on('close', (code) => resolve({ message, code }));
+    });
+    expect(JSON.parse(got.message)).toMatchObject({ type: 'error', code: 'server-full' });
+    expect(got.code).toBe(1013);
+    a.close();
+  });
+});
