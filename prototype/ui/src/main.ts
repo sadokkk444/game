@@ -1,8 +1,10 @@
 // Browser prototype (#9, #46): you against Sadok's bots, in landscape. More friends can join on
 // the same phone (it is passed between them). The engine decides everything; this file only shows
-// screens and collects answers and orders.
+// screens and collects answers and orders. Online (#88), the same screens follow the server's
+// messages instead of the engine running here: see "the online match" at the end.
 import type {
-  Answer, Army, Building, HeroId, MatchEvent, MatchState, Order, Question, Resource, Rng, UnitType, Units,
+  Answer, Army, Battle, Building, GovernorateState, HeroId, MatchEvent, MatchState, Order, OrderError, Player,
+  PlayerView, Question, Resource, Rng, RoundResultView, SeenOrder, SeenOrders, Standing, UnitType, Units,
 } from '@game/engine';
 import {
   ECONOMY, FRIENDS, RuleError, START, TIMING, assaultWinChance, beginRoundQuestion, beginSplitQuestion, botAnswer,
@@ -12,11 +14,15 @@ import {
 } from '@game/engine';
 import { GOVERNORATES, GOVERNORATE_LIST, QuestionDeck } from './data.ts';
 import { button, h } from './dom.ts';
-import { homeScreen, initOnline } from './online.ts';
+import {
+  connectionText, homeScreen, initOnline, leaveOnline, onlineMe, onlineNow, onlineRoom, sendMatch,
+} from './online.ts';
+import type { MatchMessage, QuestionView } from './online.ts';
 import {
   buildingName, getLang, heroName, heroSpell, orderErrorText, regionName, resourceName, setLang, sizeName, t,
   terrainName, unitName,
 } from './i18n.ts';
+import type { Key } from './i18n.ts';
 import type { ArmyMove, Fog, Hit } from './map.ts';
 import { PLAYER_COLOURS, SIZE_LETTER, animateRound, playerColour, renderMap, seen, seenArmy, skipAnimation } from './map.ts';
 import './style.css';
@@ -33,6 +39,9 @@ let clock = 0;               // virtual server time (ms): the engine's timers ru
 let redraw: () => void = () => {};
 let stopTimer: () => void = () => {};
 let helpOpen = false;              // the help panel: how to give orders, and what the map shows
+let onlineGame = false;            // true while this page plays a match on the server (#88)
+/** The match time: the server's clock online, the virtual clock on one phone. */
+const nowMs = () => (onlineGame ? onlineNow() : clock);
 
 // ------------------------------------------------------------------ helpers
 
@@ -68,6 +77,19 @@ const chip = (id: string | null) => h('span', { class: 'chip', style: `backgroun
 const shortHero = (hero: HeroId) => heroName(hero).split(/[,،]/)[0]!;
 const humans = () => match.players.filter((p) => !botIds.has(p.id));
 const owned = (playerId: string) => Object.keys(match.governorates).filter((id) => match.governorates[id]!.owner === playerId);
+const ownsGov = (playerId: string, id: string) => match.governorates[id]!.owner === playerId;
+
+/** Where an army can go from `start`: a neighbour, or two steps through one of the player's governorates. */
+function reachableFrom(playerId: string, start: string): string[] {
+  const one = GOVERNORATES[start]!.neighbours;
+  const two = one.filter((m) => ownsGov(playerId, m)).flatMap((mid) => GOVERNORATES[mid]!.neighbours);
+  return [...new Set([...one, ...two])].filter((x) => x !== start);
+}
+function pathBetween(playerId: string, start: string, target: string): string[] {
+  if (GOVERNORATES[start]!.neighbours.includes(target)) return [start, target];
+  const mid = GOVERNORATES[start]!.neighbours.find((m) => ownsGov(playerId, m) && GOVERNORATES[m]!.neighbours.includes(target));
+  return mid ? [start, mid, target] : [start, target];
+}
 
 function unitsText(u: Units): string {
   const parts = UNIT_TYPES.filter((k) => u[k] > 0).map((k) => `${u[k]} ${unitName(k)}`);
@@ -172,6 +194,7 @@ function setupScreen(): void {
 }
 
 function startMatch(): void {
+  onlineGame = false;
   const seedSecret = Math.random().toString(36).slice(2);
   const matchId = `local-${Date.now()}`;
   clock = 1_000_000;
@@ -371,12 +394,12 @@ function gameScreen(viewer: string, parts: GameParts): HTMLElement {
     h('div', { class: 'muted small' }, t('troops', { n: troops })),
   );
   const war = match.phase !== 'lobby' && match.phase !== 'split' && match.phase !== 'capital';
-  const minutesLeft = Math.max(0, Math.ceil(((match.warEndsAt ?? clock) - clock) / 60_000));
+  const minutesLeft = Math.max(0, Math.ceil(((match.warEndsAt ?? nowMs()) - nowMs()) / 60_000));
   const top = h('div', { class: 'hud tc' },
     war ? h('strong', {}, t('hudRound', { n: match.round })) : h('strong', {}, t('title')),
     war ? h('span', {}, ` · ${t('hudLeft', { m: minutesLeft })}`) : null,
     h('span', { class: 'planning-timer' }),
-    war && isGreatWar(match, clock) ? h('div', { class: 'great-war' }, t('greatWar')) : null,
+    war && isGreatWar(match, nowMs()) ? h('div', { class: 'great-war' }, t('greatWar')) : null,
     button(t('help'), () => { helpOpen = !helpOpen; if (!helpOpen) localStorage.setItem('howToSeen', '1'); redraw(); }, helpOpen ? 'help on' : 'help'),
     langButton(),
   );
@@ -390,8 +413,10 @@ function gameScreen(viewer: string, parts: GameParts): HTMLElement {
         h('span', { class: 'muted small' }, shortHero(p.hero)),
         h('b', {}, String(s.governorates)));
     })));
+  const connection = onlineGame ? connectionText() : null;
   return h('section', { class: 'game', dir: getLang() === 'ar' ? 'rtl' : 'ltr' },
     money, top, rank,
+    connection ? h('div', { class: 'hud toast' }, connection) : matchNote ? h('div', { class: 'hud toast error' }, matchNote) : null,
     h('div', { class: 'map-area' }, parts.map),
     h('div', { class: 'hud bl' }, parts.hero ?? heroCard(me.hero, viewer)),
     h('div', { class: 'side' }, parts.side),
@@ -424,7 +449,9 @@ function helpPanel(): HTMLElement {
           row(mark('fort', '▲ ◆ ◉'), t('legendBuildings')),
           row(h('span', {}, ...PLAYER_COLOURS.slice(0, 3).map((c) => h('span', { class: 'dot', style: `background:${c}` })), h('span', { class: 'dot', style: 'background:#d9d4c7' })), t('legendColours')),
         ))),
-    button(t('gotIt'), close, 'primary'),
+    h('div', { class: 'row' },
+      button(t('gotIt'), close, 'primary'),
+      onlineGame ? button(t('leaveMatch'), () => { helpOpen = false; leaveOnline(); }, 'small') : null),
   ));
 }
 
@@ -490,7 +517,15 @@ const BUILDINGS: Building[] = ['fort', 'depot', 'watchtower'];
 // Order errors that mean no spell at all this round, whatever the target.
 const SPELL_BLOCKED = new Set(['no-spells-left', 'spell-cooldown', 'hero-wounded', 'one-spell']);
 
-function planningScreen(playerId: string, orders: Order[], done: () => void): void {
+/** Online, planning follows the server: its timer, and every change of orders is sent to it. */
+interface OnlinePlanning {
+  endsAt: number;                                     // server time
+  onChange: (orders: Order[]) => void;
+  checked: () => (OrderError | null)[] | null;        // the server's last checks (orders-checked)
+  banner: () => Node | null;                          // the round question's result
+}
+
+function planningScreen(playerId: string, orders: Order[], done: () => void, online?: OnlinePlanning): void {
   const me = match.players.find((p) => p.id === playerId)!;
   const fog: Fog = { kind: 'player', view: viewFor(match, playerId, GOVERNORATES) };
   let path: string[] = [];
@@ -507,17 +542,10 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
     for (const o of orders) if (o.type === 'move' && o.path[0] === start) for (const k of UNIT_TYPES) sent[k] += o.units[k];
     return sent;
   };
-  const owns = (id: string) => match.governorates[id]!.owner === playerId;
-  const reachable = (start: string): string[] => {
-    const one = GOVERNORATES[start]!.neighbours;
-    const two = one.filter(owns).flatMap((mid) => GOVERNORATES[mid]!.neighbours);
-    return [...new Set([...one, ...two])].filter((x) => x !== start);
-  };
-  const pathTo = (start: string, target: string): string[] => {
-    if (GOVERNORATES[start]!.neighbours.includes(target)) return [start, target];
-    const mid = GOVERNORATES[start]!.neighbours.find((m) => owns(m) && GOVERNORATES[m]!.neighbours.includes(target));
-    return mid ? [start, mid, target] : [start, target];
-  };
+  const owns = (id: string) => ownsGov(playerId, id);
+  const reachable = (start: string) => reachableFrom(playerId, start);
+  const pathTo = (start: string, target: string) => pathBetween(playerId, start, target);
+  const changed = () => online?.onChange(orders);
   // Resources the orders so far will spend (paid after the battles, docs/decisions.md).
   const spent = () => {
     let attack = 0, defence = 0;
@@ -532,6 +560,7 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
   const addOrder = (order: Order) => {
     orders.push(order);
     path = []; units = emptyUnits(); withHero = false; recruitCount = 1; note = null; spellMode = false; spellTargets = [];
+    changed();
     redraw();
   };
   const bonusTo = (): Resource => {
@@ -542,6 +571,7 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
     const i = orders.findIndex((x) => x.type === 'bonus');
     if (i >= 0) orders.splice(i, 1);
     if (to !== me.bonusTo) orders.push({ type: 'bonus', to });
+    changed();
     redraw();
   };
 
@@ -572,12 +602,13 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
       case 'korrik': return targets[0] ? { type: 'spell', hero: 'korrik', target: targets[0] } : null;
       case 'veyra': return targets.length === 2 ? { type: 'spell', hero: 'veyra', targets } : null;
       case 'tivor': return move !== undefined ? { type: 'spell', hero: 'tivor', move } : null;
-      case 'draxen': return null;
+      // Online, Draxen's spell is declared now; he changes one move at the reveal (#88).
+      case 'draxen': return online ? { type: 'spell', hero: 'draxen' } : null;
     }
   };
   // Whether a spell is possible at all this round (a probe with any target).
   const spellBlocked = (): string | null => {
-    if (me.hero === 'draxen') return t('spellLater');
+    if (me.hero === 'draxen' && !online) return t('spellLater');
     if (orders.some((o) => o.type === 'spell')) return orderErrorText('one-spell');
     const mine = owned(playerId);
     const enemy = Object.keys(match.governorates).filter((id) => !owns(id));
@@ -593,7 +624,7 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
   };
   const castSpell = () => {
     path = []; note = null;
-    if (me.hero === 'mirell' || me.hero === 'brakka') { tryCast(spellOrder()); return; }
+    if (me.hero === 'mirell' || me.hero === 'brakka' || me.hero === 'draxen') { tryCast(spellOrder()); return; }
     spellMode = !spellMode;
     spellTargets = [];
     redraw();
@@ -703,9 +734,10 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
 
   function orderList(): HTMLElement {
     const errors = checkOrders(match, GOVERNORATES, playerId, orders);
+    const server = online?.checked() ?? null;
     const list = h('ol', { class: 'orders' });
     orders.forEach((o, i) => {
-      const err = errors[i] ?? null;
+      const err = errors[i] ?? server?.[i] ?? null;
       const text = o.type === 'move'
         ? `${owns(o.path[o.path.length - 1]!) ? t('move') : t('attack')}: ${o.path.map(govName).join(' → ')} · ${unitsText(o.units)}${o.withHero ? ` + ${shortHero(me.hero)}` : ''}`
         : o.type === 'recruit' ? `${t('recruitOrder')}: ${govName(o.at)} · ${o.count} ${unitName(o.unit)}`
@@ -717,7 +749,7 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
       list.append(h('li', {},
         text,
         err ? h('span', { class: 'error' }, ` ${orderErrorText(err)}`) : '',
-        button('✕', () => { orders.splice(i, 1); redraw(); }, 'small'),
+        button('✕', () => { orders.splice(i, 1); changed(); redraw(); }, 'small'),
       ));
     });
     return list;
@@ -744,6 +776,8 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
     });
 
     const side = h('div', {});
+    const banner = online?.banner() ?? null;
+    if (banner) side.append(banner);
     if (note) side.append(h('p', { class: 'error' }, note));
     if (spellMode) {
       side.append(h('p', {}, h('strong', {}, `${t('spellOrder')}: ${shortHero(me.hero)}`)), h('p', { class: 'muted small' }, heroSpell(me.hero)));
@@ -784,9 +818,9 @@ function planningScreen(playerId: string, orders: Order[], done: () => void): vo
   let lastTick = performance.now();
   const timer = window.setInterval(() => {
     const now = performance.now();
-    if (helpOpen) endsAt += now - lastTick;     // the timer waits while the help is open
+    if (helpOpen && !online) endsAt += now - lastTick;     // on one phone the timer waits while the help is open
     lastTick = now;
-    const s = Math.max(0, Math.ceil((endsAt - now) / 1000));
+    const s = Math.max(0, Math.ceil(((online ? online.endsAt - onlineNow() : endsAt - now)) / 1000));
     const el = document.querySelector('.planning-timer');
     if (el) { el.textContent = ` · ${t('planningLeft', { s })}`; el.classList.toggle('hurry', s <= 10); }
     if (s === 0) finish();
@@ -836,41 +870,12 @@ async function resolve(orders: Record<string, Order[]>): Promise<void> {
   }
 
   show(() => {
-    const battles = h('ul', { class: 'battles' });
-    for (const b of result.battles) {
-      const title = b.kind === 'assault' ? t('battleAssault', { at: govName(b.at) })
-        : b.kind === 'crossed' ? t('battleCrossed', { at: govName(b.at), from: govName(b.from ?? b.at) })
-        : t('battleAttackers', { at: govName(b.at) });
-      battles.append(h('li', {},
-        h('strong', {}, title), h('br'),
-        ...b.sides.flatMap((s) => [chip(s.player), ` ${t('strength', { s: s.strength.toFixed(1) })} `]),
-        h('br'),
-        t('wins', { name: nameOf(b.winner) }),
-        ...Object.entries(b.losses).filter(([, u]) => totalUnits(u) > 0).map(([p, u]) => h('div', { class: 'muted' }, t('lost', { name: nameOf(p), units: unitsText(u) }))),
-      ));
-    }
-    const events = h('ul', { class: 'events' });
-    for (const e of allEvents) {
-      const text = e.type === 'captured' ? t('evCaptured', { by: nameOf(e.by), at: govName(e.at) })
-        : e.type === 'capital-fell' ? t('evCapitalFell', { owner: nameOf(e.owner), by: nameOf(e.by), a: e.taken.attack, d: e.taken.defence })
-        : e.type === 'hero-wounded' ? t('evHeroWounded', { player: nameOf(e.player) })
-        : e.type === 'became-rebel' ? t('evRebel', { player: nameOf(e.player) })
-        : e.type === 'region-completed' ? t('evRegion', { by: nameOf(e.by), region: regionName(e.region) })
-        : e.type === 'upkeep-removed' ? t('evUpkeep', { player: nameOf(e.player), units: unitsText(sumUnits(Object.values(e.removed))) })
-        : e.type === 'spell' ? t('evSpell', { player: nameOf(e.player), hero: shortHero(e.hero) })
-        : e.type === 'traitor' ? t('evTraitor', { player: nameOf(e.player) })
-        : e.type === 'pact-signed' ? t('evPact', { a: nameOf(e.a), b: nameOf(e.b), r: e.untilRound })
-        : e.type === 'rebel-returned' ? t('evRebelReturned', { player: nameOf(e.player), at: govName(e.at) })
-        : e.type === 'spoils' ? t('evSpoils', { player: nameOf(e.player), at: govName(e.at), attack: e.attack })
-        : (e satisfies never, '');
-      events.append(h('li', {}, text));
-    }
     const finished = match.phase === 'finished';
     const side = h('div', {},
       h('h3', {}, t('resolutionTitle', { n: round })),
       h('p', { class: 'muted small' }, t('income')),
-      allEvents.length ? events : null,
-      result.battles.length ? battles : h('p', { class: 'muted' }, t('noBattles')),
+      allEvents.length ? eventList(allEvents) : null,
+      result.battles.length ? battleList(result.battles) : h('p', { class: 'muted' }, t('noBattles')),
       finished
         ? button(t('resultsTitle'), resultsScreen, 'primary')
         : h('div', { class: 'row' },
@@ -879,6 +884,43 @@ async function resolve(orders: Record<string, Order[]>): Promise<void> {
     );
     return gameScreen(viewer, { map: renderMap({ game: true, state: match, fog: { kind: 'player', view: viewFor(match, viewer, GOVERNORATES) } }), side });
   }, true);
+}
+
+function battleList(list: Battle[]): HTMLElement {
+  const battles = h('ul', { class: 'battles' });
+  for (const b of list) {
+    const title = b.kind === 'assault' ? t('battleAssault', { at: govName(b.at) })
+      : b.kind === 'crossed' ? t('battleCrossed', { at: govName(b.at), from: govName(b.from ?? b.at) })
+      : t('battleAttackers', { at: govName(b.at) });
+    battles.append(h('li', {},
+      h('strong', {}, title), h('br'),
+      ...b.sides.flatMap((s) => [chip(s.player), ` ${t('strength', { s: s.strength.toFixed(1) })} `]),
+      h('br'),
+      t('wins', { name: nameOf(b.winner) }),
+      ...Object.entries(b.losses).filter(([, u]) => totalUnits(u) > 0).map(([p, u]) => h('div', { class: 'muted' }, t('lost', { name: nameOf(p), units: unitsText(u) }))),
+    ));
+  }
+  return battles;
+}
+
+function eventList(list: MatchEvent[]): HTMLElement {
+  const events = h('ul', { class: 'events' });
+  for (const e of list) {
+    const text = e.type === 'captured' ? t('evCaptured', { by: nameOf(e.by), at: govName(e.at) })
+      : e.type === 'capital-fell' ? t('evCapitalFell', { owner: nameOf(e.owner), by: nameOf(e.by), a: e.taken.attack, d: e.taken.defence })
+      : e.type === 'hero-wounded' ? t('evHeroWounded', { player: nameOf(e.player) })
+      : e.type === 'became-rebel' ? t('evRebel', { player: nameOf(e.player) })
+      : e.type === 'region-completed' ? t('evRegion', { by: nameOf(e.by), region: regionName(e.region) })
+      : e.type === 'upkeep-removed' ? t('evUpkeep', { player: nameOf(e.player), units: unitsText(sumUnits(Object.values(e.removed))) })
+      : e.type === 'spell' ? t('evSpell', { player: nameOf(e.player), hero: shortHero(e.hero) })
+      : e.type === 'traitor' ? t('evTraitor', { player: nameOf(e.player) })
+      : e.type === 'pact-signed' ? t('evPact', { a: nameOf(e.a), b: nameOf(e.b), r: e.untilRound })
+      : e.type === 'rebel-returned' ? t('evRebelReturned', { player: nameOf(e.player), at: govName(e.at) })
+      : e.type === 'spoils' ? t('evSpoils', { player: nameOf(e.player), at: govName(e.at), attack: e.attack })
+      : (e satisfies never, '');
+    events.append(h('li', {}, text));
+  }
+  return events;
 }
 
 function resultsScreen(): void {
@@ -899,5 +941,433 @@ window.addEventListener('error', (e) => {
   if (e.error instanceof RuleError) alert(e.error.message);
 });
 
-initOnline({ show: (build) => show(build), playOnThisPhone: setupScreen });
+// ------------------------------------------------------------------ the online match (#88)
+// The server plays the match and sends this player's view (fog of war) after every change. These
+// screens show the latest view with the same parts as the game on one phone, and send what the
+// player chooses. A screen is rebuilt only when what it shows changes (its key).
+
+interface OpenQuestion { question: QuestionView; phase: 'split' | 'round'; endsAt: number; answered: boolean; tie: boolean }
+interface QuestionResult { question: QuestionView; phase: 'split' | 'round'; answer: number; correct: string[]; ranking: string[] }
+
+let view: PlayerView | null = null;
+let openQuestion: OpenQuestion | null = null;
+let lastResult: QuestionResult | null = null;
+let planned: { round: number; orders: Order[]; done: boolean } | null = null;
+let checked: (OrderError | null)[] | null = null;
+let capitalSent: string | null = null;
+let picking = false;                                  // a split pick was sent, its view hasn't come yet
+let reveal: { round: number; orders: SeenOrders[]; endsAt: number } | null = null;
+let redirectMove: number | null = null;               // Draxen: the move being changed at the reveal
+let redirectSent: string[] | null = null;
+let roundShown: { round: number; battles: Battle[]; events: MatchEvent[] } | null = null;
+let over: { ranking: Standing[]; winner: string; tieBreak: boolean } | null = null;
+let matchNote: string | null = null;                  // an error from the server, shown for a moment
+let noteTimer = 0;
+let shownKey = '';
+let animation = 0;                                    // the latest round animation; an older one stops
+
+const me = () => onlineMe() ?? '';
+
+/** A full MatchState built from the view, so the screens and the engine's checks can use it. What the fog hides is empty. */
+function stateFromView(v: PlayerView): MatchState {
+  const governorates: Record<string, GovernorateState> = {};
+  for (const [id, g] of Object.entries(v.state.governorates)) {
+    const { units, size: _size, recruiting, fort, depot, watchtower, ...rest } = g;
+    governorates[id] = {
+      ...rest,
+      units: units ? { ...units } : emptyUnits(),
+      recruiting: recruiting ? { ...recruiting } : emptyUnits(),
+      fort: fort ?? 0,
+      depot: depot ?? false,
+      watchtower: watchtower ?? false,
+    };
+  }
+  const players: Player[] = v.state.players.map((p) => ({ ...p, attack: p.attack ?? 0, defence: p.defence ?? 0, bonusTo: p.bonusTo ?? 'attack' }));
+  return { ...v.state, governorates, players, seedSecret: '' };
+}
+
+function setView(v: PlayerView): void {
+  view = v;
+  match = stateFromView(v);
+}
+
+const onlineFog = (): Fog => ({ kind: 'player', view: view! });
+
+function resetOnline(): void {
+  view = null; openQuestion = null; lastResult = null; planned = null; checked = null; capitalSent = null;
+  picking = false; reveal = null; redirectMove = null; redirectSent = null; roundShown = null; over = null;
+  matchNote = null; shownKey = ''; animation++;
+}
+
+function onMatch(m: MatchMessage): void {
+  if (!onlineGame || m.type === 'match-started') { resetOnline(); onlineGame = true; helpOpen = false; }
+  // Bots get "Bot n" in the current language, as in the room.
+  const room = onlineRoom();
+  botIds = new Set(room?.players.filter((p) => p.bot).map((p) => p.id) ?? []);
+  unnamed = new Set();
+  switch (m.type) {
+    case 'match-started':
+    case 'view':
+      setView(m.view);
+      picking = false;
+      break;
+    case 'question':
+      openQuestion = {
+        question: m.question, phase: m.phase, endsAt: m.endsAt,
+        answered: openQuestion?.question.id === m.question.id && openQuestion.answered,
+        tie: view?.state.phase === 'finished',
+      };
+      lastResult = null;
+      break;
+    case 'question-result':
+      if (openQuestion?.question.id === m.questionId) {
+        lastResult = { question: openQuestion.question, phase: openQuestion.phase, answer: m.answer, correct: m.correct, ranking: m.ranking };
+      }
+      openQuestion = null;
+      break;
+    case 'orders-checked':
+      if (planned?.round === m.round) checked = m.results;
+      if (!shownKey.startsWith('q:')) redraw();
+      return;
+    case 'reveal':
+      reveal = { round: m.round, orders: m.orders, endsAt: m.endsAt };
+      break;
+    case 'round-result':
+      void showRoundResult(m.result);
+      return;
+    case 'round-end':
+      if (roundShown) roundShown.events.push(...m.events);
+      setView(m.view);
+      break;
+    case 'match-over':
+      over = { ranking: m.ranking, winner: m.winner, tieBreak: m.tieBreak };
+      openQuestion = null;
+      break;
+  }
+  if (view) onlineRender();
+}
+
+function onMatchError(error: Key): void {
+  matchNote = t(error);
+  picking = false;
+  if (error === 'errBadRedirect') redirectSent = null;
+  window.clearTimeout(noteTimer);
+  noteTimer = window.setTimeout(() => { matchNote = null; if (!shownKey.startsWith('q:')) redraw(); }, 4000);
+  if (!shownKey.startsWith('q:')) redraw();
+}
+
+/** What the screen shows; null keeps the current screen (a view that comes just before its question). */
+function onlineKey(): string | null {
+  if (over) return 'over';
+  if (openQuestion) return `q:${openQuestion.question.id}:${openQuestion.answered}`;
+  const s = view!.state;
+  switch (s.phase) {
+    case 'split':
+      return `split:${s.split?.questionIndex}:${s.split?.pickOrder.join(',')}:${Object.values(s.governorates).filter((g) => g.owner).length}:${picking}`;
+    case 'capital': return `capital:${capitalSent ?? ''}`;
+    case 'planning': return `plan:${s.round}:${planned?.round === s.round && planned.done}`;
+    case 'reveal': return `reveal:${s.round}`;
+    case 'resolution':
+    case 'round-end': return `result:${roundShown?.round ?? s.round}`;
+    default: return null;
+  }
+}
+
+function onlineRender(): void {
+  const key = onlineKey();
+  if (key === null) return;
+  if (key === shownKey) {
+    if (!key.startsWith('q:')) redraw();      // a question screen keeps what is being typed
+    return;
+  }
+  shownKey = key;
+  if (key === 'over') overScreen();
+  else if (key.startsWith('q:')) onlineQuestionScreen();
+  else if (key.startsWith('split:')) splitScreen();
+  else if (key.startsWith('capital:')) onlineCapitalScreen();
+  else if (key.startsWith('plan:')) onlinePlanning();
+  else if (key.startsWith('reveal:')) revealScreen();
+  else roundResultScreen();
+}
+
+/** Counts down to `endsAt` (server time) in the elements matching `selector`. Call it after show(). */
+function countdown(endsAt: number, selector: string, text: (s: number) => string): void {
+  const tick = () => {
+    const s = Math.max(0, Math.ceil((endsAt - onlineNow()) / 1000));
+    document.querySelectorAll(selector).forEach((el) => { el.textContent = text(s); el.classList.toggle('hurry', s <= 5); });
+  };
+  tick();
+  const id = window.setInterval(tick, 250);
+  stopTimer = () => clearInterval(id);
+}
+const hudTimer = (endsAt: number) => countdown(endsAt, '.planning-timer', (s) => ` · ${t('timeLeft', { s })}`);
+
+/** The last question's right answer and who was right (split: the picking order). */
+function resultBlock(): HTMLElement | null {
+  const r = lastResult;
+  if (!r) return null;
+  const answer = answerText({ ...r.question, answer: r.answer, source: '' });
+  const who = r.phase === 'split'
+    ? (r.ranking.length ? t('pickOrder', { names: listOf(r.ranking.map(nameOf)) }) : t('nobodyRight'))
+    : t('correctList', { names: listOf(r.correct.map(nameOf)) || t('nobody') });
+  return h('div', { class: 'box' },
+    h('p', { class: 'muted small' }, r.question.text[getLang()]),
+    h('p', { class: 'answer' }, t('answerWas', { answer })),
+    h('p', { class: 'small' }, who));
+}
+
+function onlineQuestionScreen(): void {
+  const q = openQuestion!;
+  const heading = () => q.tie ? t('tieQuestion')
+    : q.phase === 'split' ? t('splitTitle', { n: (view!.state.split?.questionIndex ?? 0) + 1, total: START.splitQuestions })
+    : t('roundQuestionTitle', { n: view!.state.round });
+  const answer = (value: number) => {
+    if (q.answered) return;
+    q.answered = true;
+    sendMatch({ type: 'answer', questionId: q.question.id, value });
+    onlineRender();
+  };
+  show(() => {
+    const lang = getLang();
+    const body = h('section', { class: 'question' },
+      h('div', { class: 'muted' }, heading()),
+      h('div', { class: 'countdown' }),
+      h('h2', {}, q.question.text[lang]),
+    );
+    const connection = connectionText();
+    if (connection) body.prepend(h('p', { class: 'connecting' }, connection));
+    if (matchNote) body.append(h('p', { class: 'error' }, matchNote));
+    if (q.answered) body.append(h('p', { class: 'muted' }, t('answerSent')));
+    else if (q.tie && !(view?.state.players.some((p) => p.id === me()) && overTied().includes(me()))) body.append(h('p', { class: 'muted' }, t('tieOthers')));
+    else if (q.question.kind === 'choice') {
+      const grid = h('div', { class: 'options' });
+      q.question.options![lang].forEach((label, i) => grid.append(button(label, () => answer(i), 'option')));
+      body.append(grid);
+    } else if (q.question.kind === 'true-false') {
+      body.append(h('div', { class: 'options two' },
+        button(`✓ ${t('true')}`, () => answer(1), 'option true'),
+        button(`✗ ${t('false')}`, () => answer(0), 'option false')));
+    } else {
+      const input = h('input', { type: 'number', inputmode: 'decimal', 'aria-label': t('yourAnswer'), placeholder: t('yourAnswer') });
+      const send = () => { if (input.value.trim() !== '' && Number.isFinite(Number(input.value))) answer(Number(input.value)); };
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+      body.append(h('div', { class: 'row' }, input, button(t('submit'), send, 'primary')));
+      setTimeout(() => input.focus(), 0);
+    }
+    return body;
+  });
+  countdown(q.endsAt, '.countdown', (s) => t('timeLeft', { s }));
+}
+
+/** The players tied for first place, who answer the tie-break question. */
+function overTied(): string[] {
+  return standings(match).tied;
+}
+
+function splitScreen(): void {
+  const s = view!.state;
+  const picker = s.split?.pickOrder[0];
+  const mine = picker === me() && !picking;
+  const pickable = new Set(mine ? pickableGovernorates(match, me(), GOVERNORATES) : []);
+  show(() => gameScreen(me(), {
+    map: renderMap({ game: true,
+      state: match,
+      fog: onlineFog(),
+      selectable: (id) => pickable.has(id),
+      onPick: (id) => { if (!mine || picking) return; picking = true; sendMatch({ type: 'pick', at: id }); onlineRender(); },
+    }),
+    side: h('div', {},
+      resultBlock(),
+      h('h3', {}, picker === undefined ? t('nextQuestionSoon') : mine ? t('yourTurnPick') : t('isPicking', { name: nameOf(picker) }))),
+  }), true);
+  if (picker !== undefined) hudTimer(s.phaseEndsAt);
+}
+
+function onlineCapitalScreen(): void {
+  const s = view!.state;
+  const mine = owned(me());
+  let chosen: string | null = null;
+  show(() => gameScreen(me(), {
+    map: renderMap({ game: true,
+      state: match,
+      fog: onlineFog(),
+      selectable: (id) => !capitalSent && ownsGov(me(), id),
+      selected: capitalSent ? [capitalSent] : chosen ? [chosen] : [],
+      onPick: (id) => { chosen = id; redraw(); },
+    }),
+    side: h('div', {},
+      h('h3', {}, t('capitalTitle', { name: nameOf(me()) })),
+      capitalSent ? h('p', {}, t('capitalSent', { at: govName(capitalSent) }))
+        : mine.length === 0 ? h('p', { class: 'muted' }, t('noCapital'))
+        : h('p', { class: 'muted' }, t('capitalHint')),
+      !capitalSent && chosen
+        ? button(`${t('confirm')}: ${govName(chosen)}`, () => { capitalSent = chosen; sendMatch({ type: 'capital', at: chosen! }); onlineRender(); }, 'primary')
+        : null),
+  }), true);
+  hudTimer(s.phaseEndsAt);
+}
+
+function onlinePlanning(): void {
+  const s = view!.state;
+  if (planned?.round !== s.round) {
+    const sent = view!.myOrders?.round === s.round ? view!.myOrders.orders : [];
+    planned = { round: s.round, orders: [...sent], done: false };
+    checked = null;
+  }
+  const plan = planned;
+  const self = match.players.find((p) => p.id === me());
+  if (plan.done || !self || self.rebel) {
+    show(() => gameScreen(me(), {
+      map: renderMap({ game: true, state: match, fog: onlineFog() }),
+      side: h('div', {},
+        resultBlock(),
+        h('p', {}, self?.rebel ? t('rebelWait') : t('ordersSent')),
+        h('p', { class: 'muted small' }, t('ordersCount', { n: plan.orders.length }))),
+    }), true);
+    hudTimer(s.phaseEndsAt);
+    return;
+  }
+  const sendOrders = (orders: Order[]) => sendMatch({ type: 'orders', round: plan.round, orders });
+  planningScreen(me(), plan.orders, () => {
+    plan.done = true;
+    sendOrders(plan.orders);
+    onlineRender();
+  }, { endsAt: s.phaseEndsAt, onChange: sendOrders, checked: () => checked, banner: resultBlock });
+}
+
+/** Another player's order as text, at the reveal. */
+function seenOrderText(o: SeenOrder, playerId: string): string {
+  switch (o.type) {
+    case 'move': {
+      const target = o.path[o.path.length - 1]!;
+      const kind = o.phantom ? t('phantomOrder') : ownsGov(playerId, target) ? t('move') : t('attack');
+      return `${kind}: ${o.path.map(govName).join(' → ')} · ${o.units ? unitsText(o.units) : sizeName(o.size)}${o.withHero ? ' ⚑' : ''}`;
+    }
+    case 'recruit': return `${t('recruitOrder')}: ${govName(o.at)} · ${o.count} ${unitName(o.unit)}`;
+    case 'build': return `${t('buildOrder')}: ${govName(o.at)} · ${buildingName(o.building)}`;
+    case 'spell': return `${t('spellOrder')}: ${shortHero(o.hero)}`;
+    default: return '';
+  }
+}
+
+function revealScreen(): void {
+  const s = view!.state;
+  const r = reveal?.round === s.round ? reveal : null;
+  redirectMove = null;
+  redirectSent = null;
+  const myMoves = (planned?.round === s.round ? planned.orders : [])
+    .map((o, i) => ({ o, i }))
+    .filter((x): x is { o: Extract<Order, { type: 'move' }>; i: number } => x.o.type === 'move');
+  const draxen = (r?.orders.length ?? 0) > 0 && match.players.find((p) => p.id === me())?.hero === 'draxen'
+    && planned?.orders.some((o) => o.type === 'spell' && o.hero === 'draxen');
+  show(() => {
+    const changing = redirectMove !== null ? myMoves.find((x) => x.i === redirectMove) : undefined;
+    // Two governorates away only for cavalry alone, as in the move rules.
+    const cavalryOnly = changing ? changing.o.units.infantry + changing.o.units.archer === 0 && !changing.o.withHero : false;
+    const targets = new Set(!changing ? []
+      : cavalryOnly ? reachableFrom(me(), changing.o.path[0]!)
+      : GOVERNORATES[changing.o.path[0]!]!.neighbours);
+    const side = h('div', {}, h('h3', {}, t('revealTitle')));
+    for (const po of r?.orders ?? []) {
+      const lines = po.orders.map((o) => seenOrderText(o, po.playerId)).filter(Boolean);
+      if (lines.length) side.append(h('div', { class: 'box' }, chip(po.playerId), h('ul', { class: 'events' }, ...lines.map((l) => h('li', {}, l)))));
+    }
+    for (const seenAt of view!.revealed ?? []) {
+      side.append(h('div', { class: 'box' },
+        h('p', {}, h('strong', {}, t('veyraSaw', { at: govName(seenAt.at) }))),
+        seenAt.orders.length
+          ? h('ul', { class: 'events' }, ...seenAt.orders.map((o) => h('li', {}, seenOrderText(o, match.governorates[seenAt.at]!.owner ?? ''))))
+          : h('p', { class: 'muted small' }, t('noOrdersThere'))));
+    }
+    if (draxen) {
+      side.append(h('p', {}, t('redirectHint')),
+        ...myMoves.map(({ o, i }) => button(t('redirectMove', { path: o.path.map(govName).join(' → ') }),
+          () => { redirectMove = redirectMove === i ? null : i; redraw(); }, redirectMove === i ? 'small on' : 'small')));
+      if (redirectSent) side.append(h('p', { class: 'answer' }, t('redirectSent', { path: redirectSent.map(govName).join(' → ') })));
+    }
+    if (!r?.orders.length && !view!.revealed?.length) side.append(h('p', { class: 'muted' }, t('revealNothing')));
+    const map = renderMap({ game: true,
+      state: match,
+      fog: onlineFog(),
+      selectable: (id) => targets.has(id),
+      selected: changing ? [changing.o.path[0]!] : [],
+      onPick: (id) => {
+        if (!changing) return;
+        const path = pathBetween(me(), changing.o.path[0]!, id);
+        sendMatch({ type: 'redirect', redirect: { playerId: me(), round: s.round, move: changing.i, path } });
+        redirectSent = path;
+        redirectMove = null;
+        redraw();
+      },
+    });
+    return gameScreen(me(), { map, side });
+  }, true);
+  hudTimer(r?.endsAt ?? s.phaseEndsAt);
+}
+
+/** The battles played on the map, as on one phone, then the round's results. */
+async function showRoundResult(r: RoundResultView): Promise<void> {
+  const token = ++animation;
+  roundShown = { round: r.round, battles: r.battles, events: [...r.events] };
+  shownKey = `result:${r.round}`;
+  openQuestion = null;
+  if (!view) { setView(r.view); roundResultScreen(); return; }
+  const before = match;
+  const beforeView = view;
+  const after = stateFromView(r.view);
+  const lang = getLang();
+  const moves: ArmyMove[] = r.revealedOrders.flatMap((po) => po.orders.flatMap((o): ArmyMove[] => o.type === 'move'
+    ? [{ player: po.playerId, path: o.path, label: o.units && !o.phantom ? String(totalUnits(o.units)) : SIZE_LETTER[lang][o.size] }]
+    : []));
+  const hits: Hit[] = r.battles.flatMap((b) => Object.entries(b.losses).map(([player, u]) => ({ at: b.at, player, lost: totalUnits(u) })));
+  const newOwners: Record<string, string | null> = {};
+  for (const id of Object.keys(after.governorates)) {
+    if (after.governorates[id]!.owner !== before.governorates[id]!.owner) newOwners[id] = after.governorates[id]!.owner;
+  }
+  if (moves.length || hits.length) {
+    const map = renderMap({ game: true, state: before, fog: { kind: 'player', view: beforeView } });
+    show(() => gameScreen(me(), { map, side: h('div', {},
+      h('p', { class: 'muted' }, t('watchBattles')),
+      button(`⏭ ${t('skip')}`, skipAnimation, 'primary')) }), true);
+    await animateRound(map, after, moves, hits, newOwners);
+    if (token !== animation) return;           // a newer screen took over meanwhile
+  }
+  setView(r.view);
+  if (shownKey === `result:${r.round}`) roundResultScreen();
+}
+
+function roundResultScreen(): void {
+  const shown = roundShown;
+  show(() => gameScreen(me(), {
+    map: renderMap({ game: true, state: match, fog: onlineFog() }),
+    side: h('div', {},
+      h('h3', {}, t('resolutionTitle', { n: shown?.round ?? match.round })),
+      shown?.events.length ? eventList(shown.events) : null,
+      shown?.battles.length ? battleList(shown.battles) : h('p', { class: 'muted' }, t('noBattles')),
+      h('p', { class: 'muted small' }, t('waitingNextRound'))),
+  }), true);
+}
+
+function overScreen(): void {
+  const o = over!;
+  show(() => h('section', { class: 'results' },
+    h('h2', {}, t('resultsTitle')),
+    h('div', { class: 'split-view' },
+      renderMap({ state: match, fog: onlineFog() }),
+      h('div', { class: 'side' },
+        h('p', { class: 'answer' }, t(o.tieBreak ? 'winnerTieBreak' : 'winnerIs', { name: nameOf(o.winner) })),
+        h('ol', { class: 'ranking' }, ...o.ranking.map((st) => h('li', {},
+          chip(st.player), ` ${t('governoratesCount', { n: st.governorates })} · ${t('points', { n: st.controlPoints })}`))),
+        button(t('backHome'), () => { onlineGame = false; leaveOnline(); }, 'primary'))),
+  ));
+}
+
+initOnline({
+  show: (build) => show(build),
+  playOnThisPhone: setupScreen,
+  onMatch,
+  onMatchError,
+  onConnection: () => { if (onlineGame && !shownKey.startsWith('q:')) redraw(); },
+  leftMatch: () => { if (onlineGame) { onlineGame = false; resetOnline(); } },
+});
 homeScreen();

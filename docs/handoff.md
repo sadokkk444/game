@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-15 — Yusf (@Yusf-afk), the match online (#88) and the page online (#89)
+- Approved #86 and #87 (seat kept 30 s, server limits); `server-full` now has its Arabic and English text.
+- #88: the page plays the whole match from the server: questions, split picks, capital, planning (orders sent on every change, `orders-checked` shown, server timer), reveal (Draxen's orders and change of one move, Veyra's two governorates), battles animated, round results, `match-over` ranking. Reconnecting mid-match puts you back on the right screen. Online, Draxen's spell is declared in planning.
+- Tested on `npm run server` (port 8091): a 1-person + 2-bots match up to round 9, and a 2-person match (English + Arabic) up to round 4, with Veyra's and Draxen's reveals. Not seen yet: the end screen (the war lasts 20 minutes).
+- #90: GitHub Pages workflow. **Sadok: Settings → Pages → Source: GitHub Actions**, then the page is at https://sadokkk444.github.io/game/.
+- Next: the 4-phone test, 3 full matches.
+
 ## 2026-12-15 — Yusf (@Yusf-afk), room screens (#83)
 - Reviewed and approved #79, #80, #81 (server, matchmaking, Render); answered on #76: team ids A/B/C, and Veyra opens the reveal step.
 - #83: the prototype now opens on a home screen: create a room, join with a code, find a match, or play against bots on this phone. Waiting room with the code, players, hero and team buttons, the host's Start, Leave; matchmaking countdown; "Connecting…" while the free server wakes; every server error in Arabic and English; reconnecting after a reload.

@@ -206,3 +206,7 @@ button.help.on { background: #222; color: #fff; }
 .tag { font-size: 0.75rem; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
 .connecting { background: #fff6d6; border: 1px solid #e6cf7a; border-radius: 8px; padding: 6px 10px; }
 .notice { color: var(--accent); font-weight: 600; }
+
+/* Online match (#88): a short message over the map (connection lost, an order refused). */
+.hud.toast { position: fixed; top: 3.2rem; left: 50%; transform: translateX(-50%); background: #fff8e1; border: 1px solid #e0c060; padding: .3rem .7rem; z-index: 5; }
+.hud.toast.error { background: #fdecea; border-color: #d1495b; color: #9b1c2c; }

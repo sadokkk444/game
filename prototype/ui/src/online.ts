@@ -1,7 +1,10 @@
-// Online play (#83, Stage 4): the home screen and the room screens, talking to Sadok's server over a
-// WebSocket with the messages of docs/data-format.md, "Online play". The server decides everything;
-// these screens only send what the player chose and show what the server says.
-import type { HeroId } from '@game/engine';
+// Online play (#83, #88, Stage 4): the home screen and the room screens, talking to Sadok's server over
+// a WebSocket with the messages of docs/data-format.md, "Online play". The server decides everything;
+// these screens only send what the player chose and show what the server says. The match itself is
+// drawn by main.ts, with the same screens as the game on one phone: this file passes it the messages.
+import type {
+  HeroId, MatchEvent, Order, OrderError, PlayerView, Question, Redirect, RoundResultView, SeenOrders, Standing,
+} from '@game/engine';
 import { button, h } from './dom.ts';
 import { getLang, heroName, t, type Key } from './i18n.ts';
 import { PLAYER_COLOURS } from './map.ts';
@@ -39,18 +42,39 @@ type ClientMessage =
   | { type: 'pick-team'; team: TeamId }
   | { type: 'start-match' }
   | { type: 'leave-room' }
+  | { type: 'answer'; questionId: string; value: number }
+  | { type: 'pick'; at: string }
+  | { type: 'capital'; at: string }
+  | { type: 'orders'; round: number; orders: Order[] }
+  | { type: 'redirect'; redirect: Redirect }
   | { type: 'reconnect'; code: RoomCode; playerId: string; token: string };
 
-// Only the server messages these screens use; the match messages come with the next step.
+/** A question as a phone receives it: no answer, margin or source. */
+export type QuestionView = Omit<Question, 'answer' | 'margin' | 'source'>;
+
+/** The server messages of the match itself: main.ts draws them. */
+export type MatchMessage =
+  | { type: 'match-started'; matchId: string; view: PlayerView }
+  | { type: 'question'; question: QuestionView; phase: 'split' | 'round'; endsAt: number }
+  | { type: 'question-result'; questionId: string; answer: number; correct: string[]; ranking: string[] }
+  | { type: 'view'; view: PlayerView }
+  | { type: 'orders-checked'; round: number; results: (OrderError | null)[] }
+  | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number }
+  | { type: 'round-result'; result: RoundResultView }
+  | { type: 'round-end'; events: MatchEvent[]; view: PlayerView }
+  | { type: 'match-over'; ranking: Standing[]; winner: string; tieBreak: boolean };
+const MATCH_TYPES = new Set<string>([
+  'match-started', 'question', 'question-result', 'view', 'orders-checked', 'reveal', 'round-result', 'round-end', 'match-over',
+]);
+
 type ServerMessage = { now: number } & (
   | { type: 'joined'; code: RoomCode; playerId: string; token: string }
   | { type: 'room'; room: RoomView }
   | { type: 'player-joined'; player: RoomPlayer }
   | { type: 'player-left'; playerId: string }
   | { type: 'player-connection'; playerId: string; connected: boolean }
-  | { type: 'match-started'; matchId: string }
   | { type: 'error'; code: string }
-  | { type: string }
+  | MatchMessage
 );
 
 const HEROES: HeroId[] = ['veyra', 'korrik', 'draxen', 'brakka', 'tivor', 'mirell'];
@@ -73,6 +97,10 @@ function serverUrl(): string {
 interface Context {
   show: (build: () => Node) => void;
   playOnThisPhone: () => void;
+  onMatch: (m: MatchMessage) => void;       // a match message: main.ts shows the match
+  onMatchError: (error: Key) => void;       // the server refused something during the match
+  onConnection: () => void;                 // the connection changed during the match
+  leftMatch: () => void;                    // the page left the match (home screen, room closed)
 }
 let ctx: Context;
 
@@ -92,7 +120,7 @@ let me: string | null = null;
 let room: RoomView | null = null;
 let error: Key | null = null;
 let notice: string | null = null;           // "X joined", shown for a moment
-let screen: 'home' | 'create' | 'join' | 'room' | 'started' = 'home';
+let screen: 'home' | 'create' | 'join' | 'room' | 'match' = 'home';
 let rejoining = false;                      // trying to get back into a room after a lost seat
 
 const serverNow = () => Date.now() + clockOffset;
@@ -158,11 +186,16 @@ const ERRORS: Record<string, Key> = {
   'hero-taken': 'errHeroTaken', 'team-mode-only': 'errTeamModeOnly', 'bad-team': 'errBadTeam',
   'not-host': 'errNotHost', 'heroes-missing': 'errHeroesMissing', 'not-in-room': 'errNotInRoom',
   'wrong-phase': 'errWrongPhase', 'not-your-turn': 'errNotYourTurn', 'not-pickable': 'errNotPickable',
-  'already-answered': 'errAlreadyAnswered', 'bad-redirect': 'errBadRedirect', 'bad-token': 'errBadToken',
+  'already-answered': 'errAlreadyAnswered', 'bad-redirect': 'errBadRedirect', 'bad-token': 'errBadToken', 'server-full': 'errServerFull',
 };
 
 function receive(m: ServerMessage): void {
   clockOffset = m.now - Date.now();
+  if (MATCH_TYPES.has(m.type)) {
+    screen = 'match';
+    ctx.onMatch(m as MatchMessage);
+    return;
+  }
   switch (m.type) {
     case 'joined': {
       const j = m as Extract<ServerMessage, { type: 'joined' }>;
@@ -174,7 +207,7 @@ function receive(m: ServerMessage): void {
     }
     case 'room': {
       room = (m as Extract<ServerMessage, { type: 'room' }>).room;
-      if (room.started) screen = 'started';
+      if (room.started) screen = 'match';
       break;
     }
     case 'player-joined': {
@@ -189,11 +222,12 @@ function receive(m: ServerMessage): void {
       if (p) p.connected = c.connected;
       break;
     }
-    case 'match-started':
-      screen = 'started';
-      break;
     case 'error': {
       const code = (m as Extract<ServerMessage, { type: 'error' }>).code;
+      if (screen === 'match' && code !== 'bad-token') {
+        ctx.onMatchError(ERRORS[code] ?? 'errBadMessage');
+        return;
+      }
       if (code === 'bad-token') {
         // The saved seat is gone. Before a match starts the server frees a seat as soon as the
         // connection drops (a reload, a locked phone), so try once to join the same room again.
@@ -212,7 +246,7 @@ function receive(m: ServerMessage): void {
       if (me === null) {               // not in a room: stop coming back, and show the home screen
         wanted = false;
         rejoining = false;
-        if (screen === 'room' || screen === 'started') screen = 'home';
+        if (screen === 'room' || screen === 'match') screen = 'home';
       }
       break;
     }
@@ -228,12 +262,13 @@ const NAME_KEY = 'playerName';
 const playerName = () => localStorage.getItem(NAME_KEY) ?? '';
 
 function render(): void {
+  if (screen === 'match') { ctx.onConnection(); return; }
+  ctx.leftMatch();
   ctx.show(() => {
     const body = screen === 'home' ? home()
       : screen === 'create' ? createRoom()
       : screen === 'join' ? joinRoom()
-      : screen === 'room' ? waitingRoom()
-      : started();
+      : waitingRoom();
     return h('section', { class: 'online' },
       status === 'connecting' ? h('p', { class: 'connecting' }, t('connecting')) : null,
       wanted && status === 'idle' ? h('p', { class: 'connecting' }, t('reconnecting')) : null,
@@ -388,21 +423,27 @@ function tickCountdown(startsAt: number): void {
   countdownTimer = window.setInterval(tick, 500);
 }
 
-function started(): HTMLElement {
-  return h('div', { class: 'waiting' },
-    h('h2', {}, t('matchStarted')),
-    room ? playerList(room) : null,
-    h('p', { class: 'muted' }, t('matchOnlineSoon')),
-    button(t('leaveRoom'), () => { goOffline(); screen = 'home'; render(); }, 'small'),
-  );
-}
-
 // ------------------------------------------------------------------ entry points
 
 export function initOnline(context: Context): void {
   ctx = context;
   // Coming back to the page with a saved seat (a reload, or the phone slept): reconnect to it.
   if (loadSession()) { wanted = true; screen = 'room'; connect(); }
+}
+
+/** For main.ts during the match. */
+export const sendMatch = (message: ClientMessage) => send(message);
+export const onlineNow = () => serverNow();
+export const onlineMe = () => me;
+export const onlineRoom = () => room;
+/** "Connecting…" or "Connection lost…" while the connection is down, else null. */
+export const connectionText = (): string | null =>
+  status === 'open' ? null : t(status === 'connecting' ? 'connecting' : 'reconnecting');
+/** Leaves the room or match and goes back to the home screen. */
+export function leaveOnline(): void {
+  goOffline();
+  screen = 'home';
+  render();
 }
 
 export function homeScreen(): void {
