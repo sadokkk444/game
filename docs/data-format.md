@@ -1,6 +1,6 @@
 # Shared data format
 
-**Status: agreed in issue #1.** This file is the contract between the rules engine (`prototype/engine/`), the data files (`data/`) and the UI (`prototype/ui/`). Any change needs its own pull request, approved by both owners. Types are written in TypeScript notation; the Unity version will mirror them in C#.
+**Status: agreed in issue #1.** This file is the contract between the rules engine (`prototype/engine/`), the data files (`data/`) and the UI (`prototype/ui/`). Any change needs its own pull request, approved by both owners. Types are written in TypeScript notation; the Unity version will mirror them in C# (how to read the JSON in C#: "For the Unity app", at the end).
 
 ## Static data (`data/`)
 
@@ -180,14 +180,27 @@ interface GovernorateView {
   dugInRound?: number;        // visible governorates only
 }
 
-// Another player as seen by this player. Enemy resources are secret;
-// an enemy hero's position is shown only where its governorate is visible.
-type PlayerSummary = Omit<Player, 'attack' | 'defence' | 'bonusTo' | 'heroAt'> & {
+// Another player as seen by this player: the fields of Player, with the secret ones optional.
+// Enemy resources are secret; an enemy hero's position is shown only where its governorate is visible.
+interface PlayerSummary {
+  id: string;
+  name: string;
+  team?: string;
+  hero: HeroId;
   attack?: number;            // own and team mates only
-  defence?: number;
-  bonusTo?: Resource;
+  defence?: number;           // own and team mates only
+  bonusTo?: Resource;         // own and team mates only
+  capital?: string;
+  controlPoints: number;
   heroAt?: string;            // own, team mates, or a visible governorate
-};
+  heroWoundedUntilRound?: number;
+  spellsUsed: number;
+  lastSpellRound?: number;
+  traitorUntilRound?: number;
+  weakenedUntilRound?: number;
+  rebel: boolean;
+  formerGovernorates: string[];
+}
 
 // A move as other players see it. Real moves and phantom armies look the same
 // unless the move is visible (watchtower, Veyra).
@@ -204,7 +217,9 @@ interface SeenMove {
 // - moves and phantoms as SeenMove;
 // - recruit and build orders only in visible governorates (elsewhere they are left out,
 //   since armies and buildings there are hidden);
-// - bonus orders never (Player.bonusTo is secret).
+// - bonus orders never (Player.bonusTo is secret);
+// - every other kind of order as the same object as in "Orders": recruit, build, spell,
+//   pact-offer, pact-accept, capital, gift, rebel-recruit.
 type SeenOrder =
   | Exclude<Order, { type: 'move' } | { type: 'phantom' } | { type: 'bonus' }>
   | SeenMove;
@@ -215,14 +230,31 @@ interface SeenOrders {
   orders: SeenOrder[];
 }
 
+// MatchState as a phone sees it: no seedSecret, and governorates and players through the fog.
+interface MatchStateView {
+  matchId: string;
+  mode: 'solo' | 'teams';
+  round: number;
+  phase: Phase;
+  phaseEndsAt: number;
+  warEndsAt?: number;
+  greatWarAt?: number;        // server time when the Great War (the last 3 minutes) starts; set with warEndsAt (#97)
+  players: PlayerSummary[];   // the same order on every phone, for the whole match (a player's colour is their index)
+  teams?: Team[];
+  governorates: Record<string, GovernorateView>;   // all 24
+  pacts: Pact[];
+  pactOffers?: PactOffer[];
+  split?: SplitState;
+  currentQuestionId?: string;
+}
+
 interface PlayerView {
   playerId: string;
-  state: Omit<MatchState, 'governorates' | 'players' | 'seedSecret'> & {
-    governorates: Record<string, GovernorateView>;
-    players: PlayerSummary[];
-  };
+  state: MatchStateView;
   myOrders?: PlayerOrders;    // the player's own orders this round
   revealed?: { at: string; orders: SeenOrder[] }[];  // Veyra's spell: orders from 2 enemy governorates, before resolution, phantoms marked
+  ranking: Standing[];        // the current ranking, first place first (#97); Standing is in "Online play"
+  pickable?: string[];        // governorates this player may choose now (#97): their turn in the split, or the capital choice
 }
 ```
 
@@ -400,6 +432,8 @@ The same state, orders and seed always give the same result. The seed is `${matc
 
 Phones and the server talk over one **WebSocket** per phone. Every message is one JSON object with a `type`. The server is the only judge: it times every phase, checks every answer and order with the engine, and sends each phone only that player's `PlayerView`. A phone never computes the rules.
 
+The browser page and the Unity app use the same messages. The browser page still runs some of the engine itself to help the player: costs, order checks, win chances, where an army can go. The Unity app runs no rules at all (`decisions.md`, 2026-12-14), so the server sends it those too. The additions for it are marked **(#97)** and explained in "For the Unity app" at the end. They are only new fields and new messages, so the browser page, which ignores what it doesn't know, works unchanged.
+
 ### Rooms and players
 
 ```ts
@@ -430,8 +464,14 @@ interface RoomView {
   started: boolean;
 }
 
-// A question as a phone receives it: no answer, margin or source.
-type QuestionView = Omit<Question, 'answer' | 'margin' | 'source'>;
+// A question as a phone receives it: the fields of Question without answer, margin and source.
+interface QuestionView {
+  id: string;
+  theme: Theme;
+  kind: 'choice' | 'number' | 'true-false';
+  text: { ar: string; en: string };
+  options?: { ar: string[]; en: string[] };  // 'choice' only
+}
 ```
 
 ### Phone → server
@@ -452,8 +492,12 @@ type ClientMessage =
   | { type: 'capital'; at: string }                       // secret capital choice
   | { type: 'orders'; round: number; orders: Order[] }    // planning; may be sent again, the last one counts
   | { type: 'redirect'; redirect: Redirect }              // Draxen's change of order, during 'reveal'
+  | { type: 'preview'; round: number; id: number; order: Order }   // (#97) planning: check one more order without keeping it
   // Coming back
-  | { type: 'reconnect'; code: RoomCode; playerId: string; token: string };
+  | { type: 'reconnect'; code: RoomCode; playerId: string; token: string }
+  // Any time (#97)
+  | { type: 'hello'; protocol: number; client: 'unity' | 'web'; version: string }   // first on every connection of the Unity app
+  | { type: 'ping' };                                     // the server answers 'pong'
 ```
 
 ### Server → phone
@@ -474,12 +518,19 @@ type ServerMessage = { now: number } & (
   | { type: 'question-result'; questionId: string; answer: number; correct: string[]; ranking: string[] }
       // answer: the right answer; correct: player ids who answered right; ranking: split only, who picks first
   | { type: 'view'; view: PlayerView }                    // after every change: picks, capitals, phase changes
-  | { type: 'orders-checked'; round: number; results: (OrderError | null)[] }   // reply to 'orders', one result per order
-  | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number }  // when a Draxen or Veyra spell was declared; `orders` is empty without a Draxen spell
+  | { type: 'orders-checked'; round: number; results: (OrderError | null)[];   // reply to 'orders', one result per order
+      details: OrderDetail[];                              // (#97) one per order, in the same order as `results`
+      options: PlanningOptions }                           // (#97) what the player may add next
+  | { type: 'preview-checked'; round: number; id: number; result: OrderError | null; detail: OrderDetail }   // (#97) reply to 'preview'
+  | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number;   // when a Draxen or Veyra spell was declared; `orders` is empty without a Draxen spell
+      redirects?: RedirectOption[] }                       // (#97) the Draxen player only: the moves he may change, and where to
   | { type: 'round-result'; result: RoundResultView }
   | { type: 'round-end'; events: MatchEvent[]; view: PlayerView }   // income and upkeep
   | { type: 'match-over'; ranking: Standing[]; winner: string; tieBreak: boolean }
   | { type: 'error'; code: ServerError }
+  // Any time (#97)
+  | { type: 'welcome'; protocol: number; rules: RulesView; governorates: Governorate[] }   // reply to 'hello'
+  | { type: 'pong' }                                       // reply to 'ping'
 );
 
 interface Standing {
@@ -508,11 +559,13 @@ type ServerError =
   | 'already-answered'        // the first answer counts
   | 'bad-redirect'            // Draxen's change of order refused (not his move, another start, a bad path)
   | 'bad-token'               // reconnect: unknown room, player or token (or the seat was already freed)
-  | 'server-full';            // too many rooms or connections on the server: try again later
+  | 'server-full'             // too many rooms or connections on the server: try again later
+  | 'old-app';                // (#97) 'hello' with a protocol the server no longer speaks: the app must be updated
 ```
 
 ### How a match goes over the network
 
+0. **Hello (#97).** The Unity app opens every connection with `hello` and waits for `welcome` before anything else. The browser page may skip it.
 1. **Room.**
    - **Private room:** one phone sends `create-room`; friends send `join-room` with the code. Each phone gets `joined`, and every phone gets `room` (plus `player-joined`).
    - **Heroes:** players send `pick-hero`. The host sends `start-match`; the server adds bots to the empty seats (they pick heroes no one took) and sends `match-started`.
@@ -521,9 +574,9 @@ type ServerError =
 3. **Capital.** Everyone sends `capital` in secret; then `view` shows all capitals.
 4. **Each round.**
    - `question` and `question-result`.
-   - **Planning:** players send `orders`, and the server replies `orders-checked` with the engine's checks.
+   - **Planning:** players send `orders`, and the server replies `orders-checked` with the engine's checks. (#97) When planning starts, the server also sends `orders-checked` for an empty list, so every phone has `options` before its first order; `orders-checked` also carries each order's cost and win chance, and `preview` checks an order before it is added (see "Planning help").
    - `reveal`, only when a valid Draxen or Veyra spell was declared this round (`TIMING.revealMs`, 10 s):
-     - **Draxen spell declared:** every player gets everyone's orders as they see them (`reveal.orders`), and the Draxen player may send `redirect`.
+     - **Draxen spell declared:** every player gets everyone's orders as they see them (`reveal.orders`), and the Draxen player may send `redirect`. His `reveal` also lists the moves he may change and where each may go (`redirects`, #97).
      - **Veyra spell declared:** the Veyra player's `view` has `revealed`, the orders of her two chosen enemy governorates.
      - **Veyra without Draxen:** `reveal.orders` is empty for everyone. Only the Veyra player learns something, through `revealed`.
    - `round-result`, then `round-end`.
@@ -533,8 +586,132 @@ type ServerError =
 ### Disconnecting and coming back
 
 - **What the phone keeps:** the phone saves `code`, `playerId` and `token` from `joined`. The `token` is a secret, so other players can't take the seat.
-- **Coming back:** if the connection drops, the phone sends `reconnect` with them. The server answers `joined`, `room`, and then everything needed to continue: the current `view`, plus the open `question` or `reveal` if one is running.
+- **Coming back:** if the connection drops, the phone sends `reconnect` with them. The server answers `joined`, `room`, and then everything needed to continue: the current `view`, plus the open `question` or `reveal` if one is running, and during planning `orders-checked` for the orders it has (#97). The Unity app sends `hello` first, as on every new connection.
 - **Before the match starts:** a player whose connection drops keeps their seat for **30 seconds** (others see `player-connection` with `connected: false`). Coming back with `reconnect` in time keeps the seat, the hero and the team, and others see `connected: true`. After 30 seconds the seat is freed (`player-left`), and a host who is gone passes host to the next person. `leave-room` frees the seat at once. If the match starts while a player is away, they are a disconnected player in it, as below.
 - **While a player is away:** others see `player-connection` with `connected: false`. The match goes on: the player answers no questions and their armies stay in place, defending. Bots never play for them.
 - **Closing a room:** the server keeps a room for 10 minutes after its last person disconnects, then closes it.
 - **Limits:** the server holds at most **100 rooms** and **600 connections** at once. Past that, `create-room` and a `find-match` that needs a new room get `server-full`, and a new connection gets `server-full` and is closed. Joining an existing room still works. These numbers are starting values.
+
+### For the Unity app (#97)
+
+The Unity app holds no rules. Everything it shows comes from the messages above: the map, the game state, what the player may do, what it costs and the chance of winning a battle. This part says how to read the messages in C#, and what the server sends so the app never has to work anything out.
+
+#### Reading the JSON in C#
+
+- One JSON object per WebSocket text message, in UTF-8.
+- Every union is told apart by one string field: `type` (messages, orders, seen orders, events) or `kind` (battles). Read that field first, then the rest.
+- A field marked `?` is left out when it has no value; it is never `null`. `null` appears only where a type says `| null` (an owner, a winner, an order with no error).
+- `Record<string, T>` is a JSON object keyed by an id: a C# `Dictionary<string, T>`. `Units` is an object with the three unit types. `Record<Building, T>` and `Record<UnitType, T>` always have every key.
+- Ids are strings. Times are server time in ms since 1970 (UTC), and durations are in ms: whole numbers that need a C# `long`. Every other number is whole too, except `BattleSide.strength`, `OrderDetail.winChance` and the bonuses, shares and strengths in `RulesView` (C# `double`).
+- The app ignores fields and message types it doesn't know: the server may add some without a new protocol number. Removing a field or changing what one means needs a new protocol number.
+- Texts for players come in both languages (`{ ar, en }`). Everything else is a code the app turns into Arabic or English itself: `OrderError`, `ServerError`, `MatchEvent` types, and hero, unit, building, terrain and region ids.
+- A player's colour is their index in `state.players` (0 to 5): the same on every phone, for the whole match.
+
+#### Hello and welcome
+
+```ts
+// The version of these messages. The browser page before #97 is protocol 1 and sends no hello.
+const PROTOCOL = 2;
+
+type Building = 'fort' | 'depot' | 'watchtower';
+
+// The engine's tuning numbers, with the names of its constants (TIMING, START, ECONOMY, BATTLE,
+// FRIENDS, ROUND_QUESTION). They change with tuning; the shape doesn't.
+interface RulesView {
+  timing: {                   // ms
+    splitChoiceMs: number; splitNumberMs: number; trueFalseMs: number; splitPickMs: number; capitalMs: number;
+    questionMs: number; planningMs: number; revealMs: number; resolutionMs: number; warMs: number; greatWarMs: number;
+  };
+  start: { attack: number; defence: number; infantryPerGovernorate: number; splitQuestions: number; minPlayers: number; maxPlayers: number };
+  economy: {
+    income: { attackBase: number; valueDivisor: number; defence: number };
+    unitCost: Units;                          // attack, per unit
+    phantomCost: number;                      // attack
+    upkeepPerUnits: number;                   // 1 attack per this many units, each round
+    buildingCost: Record<Building, number>;   // defence
+    fortMax: number;
+    depotBonus: number;
+    regionBonus: Record<string, number>;      // region size ("3", "4") -> bonus
+    draxenConquest: number;
+    spoilsShare: number;
+    tivorDiscount: number;
+    mirellBonus: number;
+    maxUnitsPerGovernorate: number;
+  };
+  battle: {
+    baseStrength: Units;
+    beats: Record<UnitType, UnitType>;        // the type each unit type beats
+    counterBonus: number; archerFortBonus: number; cavalryPlainsBonus: number;
+    fortBonus: number[];                      // by fort level: 0, 1, 2
+    mountainsDefence: number; desertAttack: number; korrikAttack: number; brakkaDefence: number;
+    traitorPenalty: number; leaderBonus: number; digIn: number; luckMin: number; luckMax: number;
+  };
+  friends: { spellsPerMatch: number; korrikRecruits: number; pactRounds: number; traitorRounds: number; weakenedRounds: number; rebelArmyMax: number };
+  roundQuestion: { reward: number };
+}
+```
+
+- The app sends `hello` first on every new connection, reconnects included, with `protocol: 2`, `client: 'unity'` and its version (for example `"0.1.0"`, for the server's logs). The server answers `welcome`. If it no longer speaks that protocol, it answers `error` `old-app` and closes the connection, and the app asks the player to update it.
+- `welcome.governorates` is `data/governorates.json` as the server has it: names, borders, terrain and values never need an app update. The app keeps only its art, keyed by governorate id.
+- `welcome.rules` is for help texts and labels only (for example "Archer · 2"). The app never uses it to decide what is allowed: that comes from `options`, `orders-checked` and `preview-checked`.
+
+#### Planning help
+
+After every `orders`, the server tells the phone what each order costs and does, and what can be added next. All of it is worked out from what this player may see, never from hidden armies, buildings or other players' orders.
+
+```ts
+interface OrderDetail {
+  cost: { attack: number; defence: number };   // what the order will spend (paid after the battles); 0 for an order with an error
+  winChance?: number;         // attacks with no error only, 0 to 1: see "Win chance"
+}
+
+// What the player may add to the orders already sent.
+interface PlanningOptions {
+  left: { attack: number; defence: number };   // resources left after the orders so far
+  governorates: Record<string, GovernorateOptions>;   // each of the player's own governorates
+  spell: SpellOption;
+  capital: string[];          // where a 'capital' order may put a new capital: solo mode, after losing it; else empty
+  pactOffer: string[];        // players a 'pact-offer' may go to
+  pactAccept: string[];       // players whose offer a 'pact-accept' may take
+  gift: string[];             // rebels only: players a 'gift' may go to
+  rebelArmy: string[];        // rebels only: former governorates where a 'rebel-recruit' army may appear this round
+}
+
+interface GovernorateOptions {
+  free: Units;                // ready units that no move order uses yet
+  hero: boolean;              // the player's hero is here, not wounded and not moving yet
+  recruit: Units;             // the most of each unit type one more 'recruit' order may add here (0: none)
+  build: Record<Building, { cost: number; error: OrderError | null }>;   // a 'build' order here: its cost (defence), and null when allowed
+  targets: Target[];          // every governorate an army from here could reach
+  phantom: string[];          // neighbours a 'phantom' order from here may show an army going to
+}
+
+interface Target {
+  at: string;
+  path: string[];             // the 'move' order's path: [here, at], or [here, through, at] through the player's own governorate
+  attack: boolean;            // `at` is not the player's: the move is an attack
+  cavalryOnly: boolean;       // a 2-step path: only an army of cavalry alone may take it
+  error: OrderError | null;   // why no army may go there now ('protected', 'cavalry-terrain'...), or null
+}
+
+interface SpellOption {
+  error: OrderError | null;   // why no spell can be added now ('no-spells-left', 'spell-cooldown', 'hero-wounded', 'one-spell'...), or null
+  targets?: string[];         // the governorates the spell may target: Korrik picks 1, Veyra 2; Brakka's is where she stands
+  moves?: number[];           // Tivor: indices, in the order list, of the attacks his spell may go with
+}
+
+// Draxen's change of order at the reveal: the moves he may change, and where each may go instead.
+interface RedirectOption {
+  move: number;               // index of one of his 'move' orders
+  targets: Target[];          // from the same start
+}
+```
+
+- **When it comes:** `orders-checked` comes after every `orders`, and once with empty `results` and `details` right after the `view` that starts planning, so `options` is there before the first order. After a reconnect during planning, it comes for the orders the server has.
+- **Preview:** while the player builds an order (the units of a move, the number of recruits), the app may send `preview` with it. The server checks it as if it were added after the last `orders` it received, answers `preview-checked` with the same `round` and `id`, and keeps nothing. `id` is any number the app chooses, to match each answer to its question and drop old ones. Send a preview once the player has stopped changing it for about 150 ms. A preview outside planning or for another round gets no answer, and the server answers at most 10 previews a second per phone and ignores the rest. These numbers are starting values.
+- **Win chance:** the engine's `assaultWinChance` for all of the player's armies attacking that governorate in their orders (the previewed one included), against the defender **as this player sees it**: the exact units in a visible governorate; otherwise the middle of its army size (small 2, medium 5, large 8.5 infantry), or nobody; a hidden fort counts as none, except at a capital (level 1). It leaves out other players' attacks, spells and Draxen's change of order. Because it uses only what the player sees, it never gives away a hidden army.
+- **Draxen:** at the reveal, the Draxen player's `reveal` has `redirects`. His `redirect` must use one of them; anything else gets `bad-redirect`, as before.
+
+#### Ping
+
+The server already sends WebSocket pings every 30 s and drops a phone that doesn't answer. The app may also send `ping`, for example after 10 s with no message; the server answers `pong` at once. With no `pong` within 5 s, the app treats the connection as dropped and comes back with `reconnect`, as above. These numbers are starting values.
