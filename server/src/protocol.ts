@@ -1,7 +1,13 @@
 // The phone ↔ server messages: docs/data-format.md, "Online play: phone ↔ server messages".
 import type {
-  HeroId, MatchEvent, Order, OrderError, PlayerView, Question, Redirect, RoundResultView, SeenOrders, Standing,
+  Governorate, HeroId, MatchEvent, Order, OrderDetail, OrderError, PlanningOptions, PlayerView, Question, Redirect,
+  RedirectOption, RoundResultView, RulesView, SeenOrders, Standing,
 } from '@game/engine';
+
+/** The version of these messages (#97). The browser page before #97 is protocol 1 and sends no hello. */
+export const PROTOCOL = 2;
+/** The oldest protocol the server still speaks: a 'hello' with an older one gets 'old-app'. */
+export const MIN_PROTOCOL = 1;
 
 export type RoomCode = string;
 
@@ -40,7 +46,10 @@ export type ClientMessage =
   | { type: 'capital'; at: string }
   | { type: 'orders'; round: number; orders: Order[] }
   | { type: 'redirect'; redirect: Redirect }
-  | { type: 'reconnect'; code: RoomCode; playerId: string; token: string };
+  | { type: 'preview'; round: number; id: number; order: Order }
+  | { type: 'reconnect'; code: RoomCode; playerId: string; token: string }
+  | { type: 'hello'; protocol: number; client: 'unity' | 'web'; version: string }
+  | { type: 'ping' };
 
 /** Team ids in team mode: 'C' only in a 6-seat room (2 vs 2 vs 2). */
 export type TeamId = 'A' | 'B' | 'C';
@@ -65,7 +74,8 @@ export type ServerError =
   | 'already-answered'
   | 'bad-redirect'
   | 'bad-token'
-  | 'server-full';
+  | 'server-full'
+  | 'old-app';
 
 export type ServerBody =
   | { type: 'joined'; code: RoomCode; playerId: string; token: string }
@@ -77,18 +87,22 @@ export type ServerBody =
   | { type: 'question'; question: QuestionView; phase: 'split' | 'round'; endsAt: number }
   | { type: 'question-result'; questionId: string; answer: number; correct: string[]; ranking: string[] }
   | { type: 'view'; view: PlayerView }
-  | { type: 'orders-checked'; round: number; results: (OrderError | null)[] }
-  | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number }
+  | { type: 'orders-checked'; round: number; results: (OrderError | null)[]; details: OrderDetail[]; options: PlanningOptions }
+  | { type: 'preview-checked'; round: number; id: number; result: OrderError | null; detail: OrderDetail }
+  | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number; redirects?: RedirectOption[] }
   | { type: 'round-result'; result: RoundResultView }
   | { type: 'round-end'; events: MatchEvent[]; view: PlayerView }
   | { type: 'match-over'; ranking: Standing[]; winner: string; tieBreak: boolean }
-  | { type: 'error'; code: ServerError };
+  | { type: 'error'; code: ServerError }
+  | { type: 'welcome'; protocol: number; rules: RulesView; governorates: Governorate[] }
+  | { type: 'pong' };
 
 export type ServerMessage = { now: number } & ServerBody;
 
 /** A phone's connection, as the rooms see it: the WebSocket in the real server, a fake in tests. */
 export interface Connection {
   send(message: ServerMessage): void;
+  close?(): void;           // ends the connection (after an 'old-app' error)
 }
 
 export const HERO_IDS: readonly HeroId[] = ['veyra', 'korrik', 'draxen', 'brakka', 'tivor', 'mirell'];
@@ -163,9 +177,17 @@ export function parseClientMessage(text: string): ClientMessage | null {
       return isObject(r) && isString(r['playerId']) && isNumber(r['round']) && isNumber(r['move']) && isStrings(r['path'])
         ? { type: 'redirect', redirect: { playerId: r['playerId'], round: r['round'], move: r['move'], path: r['path'] } } : null;
     }
+    case 'preview':
+      return isNumber(m['round']) && isNumber(m['id']) && isOrderShape(m['order'])
+        ? { type: 'preview', round: m['round'], id: m['id'], order: m['order'] } : null;
     case 'reconnect':
       return isString(m['code']) && isString(m['playerId']) && isString(m['token'])
         ? { type: 'reconnect', code: m['code'], playerId: m['playerId'], token: m['token'] } : null;
+    case 'hello':
+      return isNumber(m['protocol']) && (m['client'] === 'unity' || m['client'] === 'web') && isString(m['version']) && m['version'].length <= 32
+        ? { type: 'hello', protocol: m['protocol'], client: m['client'], version: m['version'] } : null;
+    case 'ping':
+      return { type: 'ping' };
     default:
       return null;
   }

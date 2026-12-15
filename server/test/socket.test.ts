@@ -18,9 +18,11 @@ async function client(port: number) {
     inbox.push(m);
     for (const w of [...waiters]) if (w.type === m.type) { waiters.splice(waiters.indexOf(w), 1); w.resolve(m); }
   });
+  const closed = new Promise<number>((resolve) => ws.once('close', (code) => resolve(code)));
   await new Promise((resolve) => ws.once('open', resolve));
   return {
     inbox,
+    closed,
     send: (m: ClientMessage | string) => ws.send(typeof m === 'string' ? m : JSON.stringify(m)),
     next: <T extends ServerMessage['type']>(type: T) => new Promise<Extract<ServerMessage, { type: T }>>((resolve) => {
       waiters.push({ type, resolve: resolve as (m: ServerMessage) => void });
@@ -30,6 +32,20 @@ async function client(port: number) {
 }
 
 describe('over real WebSockets', () => {
+  it('hello: welcome for the app, and old-app then a closed connection for an app too old (#97)', async () => {
+    server = await startServer({ port: 0, clock: new FakeClock(), governorates, questions });
+    const app = await client(server.port);
+    app.send({ type: 'hello', protocol: 2, client: 'unity', version: '0.1.0' });
+    expect((await app.next('welcome')).governorates).toHaveLength(24);
+    app.send({ type: 'ping' });
+    await app.next('pong');
+    const old = await client(server.port);
+    old.send({ type: 'hello', protocol: 0, client: 'unity', version: '0.0.1' });
+    expect((await old.next('error')).code).toBe('old-app');
+    expect(await old.closed).toBe(1008);
+    app.close();
+  });
+
   it('answers GET /health, for the host', async () => {
     server = await startServer({ port: 0, clock: new FakeClock(), governorates, questions });
     const res = await fetch(`http://localhost:${server.port}/health`);

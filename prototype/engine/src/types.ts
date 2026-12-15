@@ -232,14 +232,27 @@ export interface SeenOrders {
   orders: SeenOrder[];
 }
 
+/** A player's place in the ranking: most governorates, then most control points. */
+export interface Standing {
+  player: string;
+  governorates: number;
+  controlPoints: number;
+}
+
+/** MatchState as a phone sees it: no seedSecret, and governorates and players through the fog. */
+export type MatchStateView = Omit<MatchState, 'governorates' | 'players' | 'seedSecret'> & {
+  governorates: Record<string, GovernorateView>;
+  players: PlayerSummary[];
+  greatWarAt?: number;        // when the Great War (the last 3 minutes) starts; set with warEndsAt
+};
+
 export interface PlayerView {
   playerId: string;
-  state: Omit<MatchState, 'governorates' | 'players' | 'seedSecret'> & {
-    governorates: Record<string, GovernorateView>;
-    players: PlayerSummary[];
-  };
+  state: MatchStateView;
   myOrders?: PlayerOrders;
   revealed?: { at: string; orders: SeenOrder[] }[];
+  ranking: Standing[];        // the current ranking, first place first
+  pickable?: string[];        // governorates this player may choose now: their turn in the split, or the capital choice
 }
 
 export interface RoundResultView {

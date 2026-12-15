@@ -83,13 +83,13 @@ Goal: the game's final look is decided and drawn, before building it in 3D.
 
 Yusf:
 - [ ] Concept art for the 6 heroes in realistic fantasy style, each one easy to recognise from far away.
-- [ ] The 3 unit types, the 3 buildings, and the 4 player colours.
+- [ ] The 3 unit types, the 3 buildings, and the 6 player colours.
 - [ ] The real-terrain map: north green, centre steppe, south desert, sea, mountains.
 - [ ] Mockups of every screen in landscape (home, lobby, split, planning, reveal, results).
 
 Sadok:
 - [x] Better bots (easy, normal, hard). (#97: `npm run simulate -- --levels easy,normal,hard`; picking the level in a room comes with the next format change)
-- [ ] Prepare what the Unity app needs from the server (messages, game state format) in `docs/data-format.md`.
+- [x] Prepare what the Unity app needs from the server (messages, game state format) in `docs/data-format.md`. (#98 the format, #101 the server sends it)
 
 Done when: both approve every drawing and mockup, and the art list is complete.
 

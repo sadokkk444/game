@@ -43,6 +43,9 @@ export function startServer(options: LobbyOptions & { port: number; maxConnectio
       send(message) {
         if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
       },
+      close() {
+        ws.close(1008, 'old app');   // 1008: policy violation; the 'old-app' error was sent first
+      },
     };
     ws.on('message', (data, isBinary) => {
       const message = isBinary ? null : parseClientMessage(data.toString());
@@ -50,6 +53,7 @@ export function startServer(options: LobbyOptions & { port: number; maxConnectio
         conn.send({ now: options.clock.now(), type: 'error', code: 'bad-message' });
         return;
       }
+      if (message.type === 'hello') console.log(`hello: ${message.client} ${message.version}, protocol ${message.protocol}`);
       try {
         lobby.handle(conn, message);
       } catch (error) {
