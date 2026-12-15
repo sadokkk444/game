@@ -26,6 +26,11 @@ Format:
 - Not yet: the server and the browser page still use easy bots. Picking a level in a room needs a format change (`create-room`, `RoomView`), after #98.
 - For Yusf: on one phone, `botOrders(..., level)` and `botAnswer(..., level)` take `'normal'` or `'hard'` if you want a level picker. Who picks the level in a room is open: the host?
 
+## 2026-12-15 — Yusf
+- Done: first version of the Stage 5 art in `art/` (#99): the 6 heroes, units in 6 colours, buildings, icons, and 8 landscape mockups. The fixes for the next version are in `art/README.md`.
+- Next: the terrain map alone, one screen in Arabic, then redo the mockups on the real Tunisia map with the real numbers.
+- For Sadok: review #99; change "4 player colours" to 6 in the roadmap and #96; the planning mockup needs no new server data beyond #98.
+
 ## 2026-12-15 — Sadok (@sadokkk444), Unity data format (#97)
 - Opened #96 (Stage 5 checklist) and #97 (Sadok's Stage 5 part).
 - Format PR for the Unity app (`data-format.md`, "For the Unity app"): `hello`/`welcome` with a protocol number, the map and the rule numbers; the game state written out for C#; `ranking`, `pickable` and `greatWarAt` in the view; planning help (costs, what can be added next, previews, win chances from the player's own view); Draxen's redirect options; `ping`. Only additions: the browser page works unchanged.
