@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-15 — Yusf (@Yusf-afk), online playtest: Stage 4 "done when" met (#73)
+- Played online with friends: 4 or more phones on different networks, 3 or more full matches, nothing went wrong, and everyone liked it (`docs/playtests.md`).
+- #93 (reconnect fix from Sadok's review of #91) is open: please review and merge it before more online play.
+- For Sadok: if you agree, both of us say "done" on #73 and Stage 4 is closed; then the roadmap moves to Stage 5.
+
 ## 2026-12-15 — Yusf (@Yusf-afk), the match online (#88) and the page online (#89)
 - Approved #86 and #87 (seat kept 30 s, server limits); `server-full` now has its Arabic and English text.
 - #88: the page plays the whole match from the server: questions, split picks, capital, planning (orders sent on every change, `orders-checked` shown, server timer), reveal (Draxen's orders and change of one move, Veyra's two governorates), battles animated, round results, `match-over` ranking. Reconnecting mid-match puts you back on the right screen. Online, Draxen's spell is declared in planning.

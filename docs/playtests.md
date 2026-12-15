@@ -17,6 +17,15 @@ Format:
 
 ---
 
+## 2026-12-15 — Yusf and friends, online playtest (Stage 4), 4 or more phones, page on GitHub Pages and server on Render (`main` with #91)
+
+- **Setup:** 4 or more phones, each player on their own phone, on different networks (some not on the same Wi-Fi).
+- **Matches:** 3 or more full matches, to the end screen.
+- **Problems:** nothing went wrong: no bugs, lag or dropped phones noted.
+- **Want to play again:** everyone liked it.
+- Boring or slow, unfair, confusing, ideas: not noted this time.
+- The reconnect fix (#93) was not merged yet, so it wasn't part of this test.
+
 ## 2026-12-14 — Yusf and friends, second playtest, browser prototype on `main` (Help panel and faster battles from #60, test D numbers from #65)
 
 Number of matches not noted.
