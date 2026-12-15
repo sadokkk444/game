@@ -112,7 +112,7 @@ const saveSession = (s: Session | null) => (s ? sessionStorage.setItem(SESSION_K
 
 let socket: WebSocket | null = null;
 let status: 'idle' | 'connecting' | 'open' = 'idle';
-let pending: ClientMessage | null = null;   // sent as soon as the connection opens
+let pending: ClientMessage[] = [];          // sent, in order, as soon as the connection opens
 let wanted = false;                         // true while the player is online: a dropped connection comes back
 let retryTimer = 0;
 let clockOffset = 0;                        // server time − this phone's time, from every message's `now`
@@ -134,8 +134,12 @@ function connect(): void {
   ws.onopen = () => {
     status = 'open';
     const session = loadSession();
-    if (session && !pending) send({ type: 'reconnect', ...session });
-    if (pending) { send(pending); pending = null; }
+    // A saved seat comes back first; then what the player did while the connection was down (#92).
+    // The server handles messages in order, so those actions arrive once the seat is back.
+    if (session) send({ type: 'reconnect', ...session });
+    const waiting = pending;
+    pending = [];
+    waiting.forEach(send);
     render();
   };
   ws.onmessage = (e) => receive(JSON.parse(String(e.data)) as ServerMessage);
@@ -151,7 +155,7 @@ function connect(): void {
 
 function send(message: ClientMessage): void {
   if (socket && status === 'open') socket.send(JSON.stringify(message));
-  else { pending = message; connect(); }
+  else { pending.push(message); connect(); }
 }
 
 /** A choice in a room (hero, team, start): the old error message goes away. */
@@ -174,7 +178,7 @@ function goOffline(): void {
   socket?.close();
   socket = null;
   status = 'idle';
-  pending = null;
+  pending = [];
   saveSession(null);
   me = null;
   room = null;
@@ -202,7 +206,7 @@ function receive(m: ServerMessage): void {
       saveSession({ code: j.code, playerId: j.playerId, token: j.token });
       me = j.playerId;
       rejoining = false;
-      screen = 'room';
+      if (screen !== 'match') screen = 'room';   // a seat back in a match stays on the match (#92)
       break;
     }
     case 'room': {
@@ -225,6 +229,9 @@ function receive(m: ServerMessage): void {
     case 'error': {
       const code = (m as Extract<ServerMessage, { type: 'error' }>).code;
       if (screen === 'match' && code !== 'bad-token') {
+        // The server lost track of this connection's seat: take it back with the saved token (#92).
+        const session = loadSession();
+        if (code === 'not-in-room' && session) send({ type: 'reconnect', ...session });
         ctx.onMatchError(ERRORS[code] ?? 'errBadMessage');
         return;
       }
