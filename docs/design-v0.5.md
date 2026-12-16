@@ -345,7 +345,7 @@ Battles play on the map itself, not in a separate scene: armies move along the b
 | Veyra | Purple | Slim, attractive scout: hood, short asymmetric cape, floating glass eye |
 | Korrik | Red | Heavy armoured commander: long coat, pauldrons, rune banner |
 | Draxen | Emerald green | Strategist: half mask, magic strategy pieces floating around him |
-| Brakka | Amber | Broad guardian: thick robes, large protection seal on her back |
+| Brakka | Amber | Black woman guardian, elegant and strong: long box braids with gold rings, fitted bronze and gold armour over an amber tunic, short amber cape, golden spear; her bracer projects a round shield of amber light with a protection seal |
 | Tivor | Turquoise | Engineer: goggles, oversized rune gauntlet, satchels |
 | Mirell | Silver | Steward: veil, long train, crystal hourglass |
 

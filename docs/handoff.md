@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-16 — Yusf
+- Done: second version of the Stage 5 art: new mockups (loading, city, waiting room, split, planning, Veyra's reveal, battle close-up, end of match), Brakka's new sheet, and the first plan of the fantasy map (30 lands, 8 regions) in `art/map/fantasy/`. Brakka's new look is in the design and the decisions log.
+- Big changes proposed to Sadok in #106: fantasy map, the player's city with levels and a shop, the battle close-up. Nothing is built until we agree.
+- Next: Sadok's answers on #106; then the map data in `data/` and the design update.
+
 ## 2026-12-15 — Sadok (@sadokkk444), the server side of the Unity format (#97)
 - Server PR on top of #98: `hello`/`welcome` (`old-app` closes an app too old), `ping`/`pong`, `orders-checked` with each order's cost and win chance plus what may be added next (also when planning starts and after a reconnect), `preview`/`preview-checked` (10 a second at most), the view's `ranking`, `pickable` and `greatWarAt`, and Draxen's `redirects` at the reveal.
 - The engine works it all out (`planning.ts`), from what the player sees only; `checkOrders` gives the same results as before. The browser page works unchanged.
