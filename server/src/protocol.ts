@@ -1,6 +1,7 @@
 // The phone ↔ server messages: docs/data-format.md, "Online play: phone ↔ server messages".
+import { BOT_LEVELS } from '@game/engine';
 import type {
-  Governorate, HeroId, MatchEvent, Order, OrderDetail, OrderError, PlanningOptions, PlayerView, Question, Redirect,
+  BotLevel, Governorate, HeroId, MatchEvent, Order, OrderDetail, OrderError, PlanningOptions, PlayerView, Question, Redirect,
   RedirectOption, RoundResultView, RulesView, SeenOrders, Standing,
 } from '@game/engine';
 
@@ -27,6 +28,7 @@ export interface RoomView {
   host: string;
   matchmaking: boolean;
   startsAt?: number;
+  botLevel: BotLevel;       // (#105) every bot in the room plays at this level
   players: RoomPlayer[];
   started: boolean;
 }
@@ -39,12 +41,14 @@ export type ClientMessage =
   | { type: 'find-match'; name: string }
   | { type: 'pick-hero'; hero: HeroId }
   | { type: 'pick-team'; team: string }    // a TeamId; any other string gets 'bad-team'
+  | { type: 'set-bot-level'; level: BotLevel }   // (#105) host only, private rooms, before the match
   | { type: 'start-match' }
   | { type: 'leave-room' }
   | { type: 'answer'; questionId: string; value: number }
   | { type: 'pick'; at: string }
   | { type: 'capital'; at: string }
   | { type: 'orders'; round: number; orders: Order[] }
+  | { type: 'ready'; round: number; ready: boolean }   // (#105) "I'm Done", or not any more
   | { type: 'redirect'; redirect: Redirect }
   | { type: 'preview'; round: number; id: number; order: Order }
   | { type: 'reconnect'; code: RoomCode; playerId: string; token: string }
@@ -89,6 +93,7 @@ export type ServerBody =
   | { type: 'view'; view: PlayerView }
   | { type: 'orders-checked'; round: number; results: (OrderError | null)[]; details: OrderDetail[]; options: PlanningOptions }
   | { type: 'preview-checked'; round: number; id: number; result: OrderError | null; detail: OrderDetail }
+  | { type: 'ready-players'; round: number; players: string[] }   // (#105) who is done, bots included
   | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number; redirects?: RedirectOption[] }
   | { type: 'round-result'; result: RoundResultView }
   | { type: 'round-end'; events: MatchEvent[]; view: PlayerView }
@@ -157,6 +162,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
       return HERO_IDS.includes(m['hero'] as HeroId) ? { type: 'pick-hero', hero: m['hero'] as HeroId } : null;
     case 'pick-team':
       return isString(m['team']) ? { type: 'pick-team', team: m['team'] } : null;
+    case 'set-bot-level':
+      return BOT_LEVELS.includes(m['level'] as BotLevel) ? { type: 'set-bot-level', level: m['level'] as BotLevel } : null;
     case 'start-match':
       return { type: 'start-match' };
     case 'leave-room':
@@ -172,6 +179,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
       return isNumber(m['round']) && Array.isArray(orders) && orders.length <= 100 && orders.every(isOrderShape)
         ? { type: 'orders', round: m['round'], orders } : null;
     }
+    case 'ready':
+      return isNumber(m['round']) && typeof m['ready'] === 'boolean' ? { type: 'ready', round: m['round'], ready: m['ready'] } : null;
     case 'redirect': {
       const r = m['redirect'];
       return isObject(r) && isString(r['playerId']) && isNumber(r['round']) && isNumber(r['move']) && isStrings(r['path'])

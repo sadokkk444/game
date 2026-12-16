@@ -88,7 +88,7 @@ Yusf:
 - [ ] Mockups of every screen in landscape (home, lobby, split, planning, reveal, results).
 
 Sadok:
-- [x] Better bots (easy, normal, hard). (#97: `npm run simulate -- --levels easy,normal,hard`; picking the level in a room comes with the next format change)
+- [x] Better bots (easy, normal, hard). (#97: `npm run simulate -- --levels easy,normal,hard`; the host picks the level in the waiting room, #105)
 - [x] Prepare what the Unity app needs from the server (messages, game state format) in `docs/data-format.md`. (#98 the format, #101 the server sends it)
 
 Done when: both approve every drawing and mockup, and the art list is complete.

@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-16 — Sadok (@sadokkk444), "I'm Done" and the bot level (#105)
+- Your two answers on #99. Format PR #107 (needs your approval): `ready` / `ready-players`, `set-bot-level` and `room.botLevel`. Server PR on top of it.
+- Planning ends at once when every connected person is done; bots are always done, a player who is away doesn't hold it up, changing orders takes it back. Rooms start at normal bots; matchmaking is always normal.
+- Engine 280 and server 75 tests pass (15 new); no engine change.
+- For Yusf: approve #107 (5 choices beyond your answers are listed there), then merge it, then the server PR. The page's "Done" button can then send `ready`, and the waiting room can show a level picker for the host.
+
 ## 2026-12-16 — Sadok (@sadokkk444), test that orders stay secret (#103)
 - New `server/test/secret-orders.test.ts`: over the sockets, player B gets nothing of player A's orders before the reveal (no order, `orders-checked`, `preview-checked`, `myOrders` or recruits), also when both phones reconnect during planning. A gets their own orders back after a reconnect.
 - Tests only, no server change: the server already keeps orders secret. Checked by adding 4 leaks to `game.ts` one at a time: each one makes a test fail. 62 server tests.
