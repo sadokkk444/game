@@ -20,6 +20,9 @@ v0.5 keeps the v0.4 game (secret simultaneous orders, armies and heroes, questio
 | Map look | Real terrain, like a satellite view, with player colours see-through on top (replaces the raised board) |
 | Music | Epic orchestral fantasy |
 | Unchanged | 24 governorates, 20-minute war, 3 unit types, battles by strength with ±10% luck, fog of war, phantom armies, buildings, pacts and betrayal, rebels, the Great War, 6 heroes with passive and spell, Arabic and English, Unity |
+| **Map (#106)** | **A fantasy continent of about 30 lands** with invented names, instead of Tunisia (the prototype). Three new terrains: forest, swamp and snow. A real world map may come later |
+| **City and levels (#106)** | Each player has **their own medieval city**, upgraded with earnings or money, giving a medium bonus in matches. Matchmaking by level |
+| **Battle close-up (#106)** | The camera flies down to each battle for a few seconds, with Skip |
 | Not taken | Question duels in battles, capital walls, morale, value growth and war damage, alliances, home-ground questions, campaign mode |
 
 ## Concept
@@ -33,7 +36,7 @@ A mobile strategy and quiz game: you win your first governorates by answering qu
 | Players | 2 to 6 |
 | Play | Private room with friends, matchmaking with strangers, or against bots; empty seats are filled by bots |
 | Mode | Solo or teams |
-| Map | Tunisia, 24 governorates, in 3D with real terrain |
+| Map | A fantasy continent of about 30 lands, in 3D (#106). The prototype uses Tunisia's 24 governorates |
 | Heroes | 6, one per player, in 3D |
 | Match length | About 4 minutes of split, then 20 minutes of war (15 to 25 minutes in all) |
 | Rounds | About 15 rounds of about 80 seconds each |
@@ -131,6 +134,8 @@ At the end of each round, every **5** units you own in total cost 1 attack resou
 
 ## Map of Tunisia
 
+**The final map is a fantasy continent (#106, see "The fantasy map" below).** This section describes the Tunisia map of the prototype, which stays in use until the new map data is ready. Its rules (value, region bonus, terrain, capital) carry over to the new map.
+
 Every "city" in the game is one of Tunisia's 24 governorates. You can only attack a governorate that shares a border with one of yours. Each governorate has a terrain type, a region and a value.
 
 ### Governorate value (new)
@@ -162,6 +167,11 @@ Whoever owns every governorate of a region at the end of a round gains extra res
 | Desert | Cavalry move 1 governorate; attacker −10% |
 | Plains | Cavalry +25% when attacking |
 | Coast | No effect in the first version |
+| **Forest (#106)** | Archers +25% when defending; a Watchtower sees only the army's size there, not its units |
+| **Swamp (#106)** | Attacker −15%; cavalry move only 1 land |
+| **Snow (#106)** | Defender +20%; cavalry move only 1 land |
+
+Forest, swamp and snow are for the fantasy map; the Tunisia map doesn't use them.
 
 ### Regions and governorates
 
@@ -174,6 +184,14 @@ Whoever owns every governorate of a region at the end of a round gains extra res
 | Centre-West | Kairouan (plains), Kasserine (mountains), Sidi Bouzid (plains) | +2 |
 | South-East | Gabès (coast), Médenine (coast), Tataouine (desert) | +2 |
 | South-West | Gafsa (mountains), Tozeur (desert), Kébili (desert) | +2 |
+
+### The fantasy map (#106)
+
+- **One invented continent of about 30 lands** (today 24), with about **8 big regions** and their bonuses. A real world map may come later.
+- **Terrains:** plains, mountains, desert and coast as today, plus forest, swamp and snow (table above).
+- **Invented names** in Arabic and English. The game stops saying "governorate"; the new word (land, province…) is still open.
+- Yusf makes the map plan (lands, neighbours, terrain, values, regions), then the new `data/governorates.json` and `data/map-shapes.json`. Sadok adds the new terrains to the battle rules with tests, the region names in the engine, and checks the war's length and balance in the simulator.
+- The question bank stays: the few questions about Tunisia still work as general questions.
 
 ### Capital
 
@@ -301,6 +319,24 @@ The player with the most governorates after 20 minutes wins. The last 3 minutes 
 
 If players are tied on governorates, the one with the most control points wins, then a number question decides.
 
+## The player's city, levels and shop (#106)
+
+After the loading screen, the player enters **their own medieval city**. They can move the camera (pan, zoom, rotate). Its buildings open the menus: the castle to play, the hero hall for heroes, the library for the quiz and stats, the tavern for friends. A big Play button starts a match.
+
+- **Earnings:** playing matches and daily rewards give what the player spends on upgrades. Upgrades can also be **bought with real money**.
+- **Upgrades** give a **medium bonus in matches**, plus looks and unlocks. Starting values, to be checked with the simulator: **at most about +10% strength at the top level**, split between buildings:
+
+  | Building | Bonus in matches |
+  | --- | --- |
+  | Barracks | Units at the start |
+  | Forge | Attack |
+  | Walls | Defence |
+  | Library | More time for questions |
+
+- **Matchmaking** puts together players of close levels. **In a room with friends**, the host switches the city bonus on or off; it is off by default.
+- **Accounts:** the server saves each player's profile: level, buildings, earnings and purchases. That needs player accounts.
+- **Payments** go through the app stores' payment systems.
+
 ## Phone, screens and graphics
 
 The phone is held in **landscape**, with two hands. The planning screen on the map is the heart of the game and must be usable in 40 seconds.
@@ -320,24 +356,27 @@ Drag with your finger from your governorate to the target. A small panel opens t
 
 Battles play on the map itself, not in a separate scene: armies move along the borders, clash, numbers fly up, and the governorate changes colour with a planted flag.
 
+**Close-up (#106):** for each battle, the camera flies down to the border for a few seconds, shows the two armies clashing, and flies back up. A Skip button jumps back to the map. How this fits the 20 s of resolution with many battles is still open (see "Open points").
+
 ### Screens
 
-1. Home and language choice.
-2. Play: create a private room, join with a code, find a match, or play against bots.
-3. Waiting room.
-4. Solo or teams choice.
-5. Hero selection.
-6. Split: the question, then picking a governorate on the map.
-7. Capital choice.
-8. Round question: the question, then who answered correctly.
-9. Planning: the map with the HUD above.
-10. Resolution: battles on the map, then a short summary.
-11. Results: governorates, control points and final ranking.
+1. Loading screen, then "Tap anywhere to begin" (#106).
+2. The player's city (#106): castle (play), hero hall (heroes), library (quiz and stats), tavern (friends), and a big Play button. Language choice in the settings.
+3. Play: create a private room, join with a code, find a match, or play against bots.
+4. Waiting room.
+5. Solo or teams choice.
+6. Hero selection.
+7. Split: the question, then picking a governorate on the map.
+8. Capital choice.
+9. Round question: the question, then who answered correctly.
+10. Planning: the map with the HUD above.
+11. Resolution: battles on the map, then a short summary.
+12. Results: governorates, control points and final ranking.
 
 ### Graphics
 
-- **Style: realistic fantasy in 3D**, detailed and serious, like big strategy games. Not anime, not cartoon.
-- **Map: real terrain**, like a satellite view: green in the north, steppe in the centre, desert in the south, mountains in relief, the sea around. Each player's colour lies see-through on top of the land, with clear borders. See example 2 in `art/map/map-style-examples.html`.
+- **Style: realistic medieval fantasy in 3D**, detailed and serious, like big strategy games, with natural colours. Not anime, not cartoon, no shiny AI look (#106).
+- **Map: real terrain**, like a satellite view, on the fantasy continent (#106): forests, steppe, desert, swamps, snowy mountains in relief, the sea around. Each player's colour lies see-through on top of the land, with clear borders. See example 2 in `art/map/map-style-examples.html`.
 - **Heroes:** each one has its own clear style, easy to spot from far away (heavy armoured warrior, slim and attractive scout, mysterious mage...). Rigged 3D models with idle, walk, victory, defeat and spell animations.
 - **Units:** small figures in their owner's colour, one per type, with a number above the army. Simple models, because they appear by the dozen.
 - **Effects:** army movement, battle, capture, region completed, capital falls, traitor mark.
@@ -378,3 +417,7 @@ The stages, with a checklist for each, are in `docs/roadmap.md`. We finish one s
 - [ ] About 37 of the first 100 questions are about Tunisia. Replace most of them with general questions in stage 2.
 - [ ] Possible team sizes (2 vs 2, 3 vs 3, 2 vs 2 vs 2).
 - [ ] Who makes the hero 3D models: Yusf in Blender, bought models, or a paid 3D artist.
+- [ ] (#106) The word that replaces "governorate" (land, province…).
+- [ ] (#106) The bonus from each city building, and its size at each level (at most about +10% at the top): check with the simulator.
+- [ ] (#106) How battle close-ups fit the 20 s resolution with many battles: only the player's own battles, or about 3 s each?
+- [ ] (#106) Levels: how many, and how close two players' levels must be for matchmaking.

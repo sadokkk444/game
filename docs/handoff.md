@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-16 — Sadok (@sadokkk444), Yusf's big changes in the docs (#106)
+- Sadok accepted all of Yusf's changes on #106. This PR writes them into the design, the decisions log and the roadmap: the fantasy continent and its 3 new terrains, the player's city, levels and shop, the battle close-up, the art style.
+- Roadmap: the map plan, the new mockups and Sadok's terrain rules are added to Stage 5; the close-up to Stage 6; a new **Stage 7** for the city, accounts and payments (polish is now 8, release 9).
+- Next for Sadok: the terrain rules with tests and their format PR, once Yusf's map data is in. For Yusf: review this PR; Brakka's new look stays on your branch.
+
 ## 2026-12-16 — Sadok (@sadokkk444), "I'm Done" and the bot level (#105)
 - Your two answers on #99. Format PR #107 (needs your approval): `ready` / `ready-players`, `set-bot-level` and `room.botLevel`. Server PR on top of it.
 - Planning ends at once when every connected person is done; bots are always done, a player who is away doesn't hold it up, changing orders takes it back. Rooms start at normal bots; matchmaking is always normal.
