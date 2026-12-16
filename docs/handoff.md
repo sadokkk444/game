@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-16 — Sadok (@sadokkk444), Yusf's big changes in the docs (#106)
+- Sadok accepted all of Yusf's changes on #106. This PR writes them into the design, the decisions log and the roadmap: the fantasy continent and its 3 new terrains, the player's city, levels and shop, the battle close-up, the art style.
+- Roadmap: the map plan, the new mockups and Sadok's terrain rules are added to Stage 5; the close-up to Stage 6; a new **Stage 7** for the city, accounts and payments (polish is now 8, release 9).
+- Next for Sadok: the terrain rules with tests and their format PR, once Yusf's map data is in. For Yusf: review this PR; Brakka's new look stays on your branch.
+
 ## 2026-12-15 — Sadok (@sadokkk444), the server side of the Unity format (#97)
 - Server PR on top of #98: `hello`/`welcome` (`old-app` closes an app too old), `ping`/`pong`, `orders-checked` with each order's cost and win chance plus what may be added next (also when planning starts and after a reconnect), `preview`/`preview-checked` (10 a second at most), the view's `ranking`, `pickable` and `greatWarAt`, and Draxen's `redirects` at the reveal.
 - The engine works it all out (`planning.ts`), from what the player sees only; `checkOrders` gives the same results as before. The browser page works unchanged.

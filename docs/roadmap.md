@@ -84,12 +84,15 @@ Goal: the game's final look is decided and drawn, before building it in 3D.
 Yusf:
 - [ ] Concept art for the 6 heroes in realistic fantasy style, each one easy to recognise from far away.
 - [ ] The 3 unit types, the 3 buildings, and the 6 player colours.
-- [ ] The real-terrain map: north green, centre steppe, south desert, sea, mountains.
+- [ ] The real-terrain map: north green, centre steppe, south desert, sea, mountains. Now the fantasy continent (#106).
+- [ ] (#106) The fantasy map plan (about 30 lands, neighbours, terrain, values, about 8 regions), a border map, then the new `data/governorates.json` and `data/map-shapes.json`.
+- [ ] (#106) Mockups of the loading screen, the city, the war map from above, the waiting room, the end of match and the two reveal screens.
 - [ ] Mockups of every screen in landscape (home, lobby, split, planning, reveal, results).
 
 Sadok:
 - [x] Better bots (easy, normal, hard). (#97: `npm run simulate -- --levels easy,normal,hard`; picking the level in a room comes with the next format change)
 - [x] Prepare what the Unity app needs from the server (messages, game state format) in `docs/data-format.md`. (#98 the format, #101 the server sends it)
+- [ ] (#106) Forest, swamp and snow in the battle rules, with tests (the format change in its own PR); the new regions in the engine; a simulator check of 30 lands.
 
 Done when: both approve every drawing and mockup, and the art list is complete.
 
@@ -98,13 +101,25 @@ Done when: both approve every drawing and mockup, and the art list is complete.
 Goal: the game in Unity, on Android and iPhone, with the stage 5 art.
 
 - [ ] Yusf: 3D map with real terrain, armies and battles on the map, HUD, all screens, Arabic right to left.
+- [ ] Yusf: the battle close-up, with Skip (#106).
 - [ ] Yusf: hero 3D models (made or bought, then adjusted).
 - [ ] Sadok: connect Unity to the server; matches against bots (the bots run on the server).
 - [ ] Both: the app runs smoothly on a cheap Android phone.
 
 Done when: a full online match plays in the Unity app on Android and iPhone, with the same results as the browser version.
 
-## Stage 7: Finish and polish
+## Stage 7: The player's city, levels and shop (#106)
+
+Goal: each player has their own city and a level, saved on the server.
+
+- [ ] Sadok: player accounts; the server saves each profile (level, buildings, earnings, purchases).
+- [ ] Sadok: the city bonus in matches, checked with the simulator; the host's on/off switch in friends' rooms; matchmaking by level.
+- [ ] Yusf: the city in 3D (pan, zoom, rotate), its buildings and their upgrades, and the menus they open.
+- [ ] Both: earnings from matches and daily rewards; purchases with the app stores' payment systems.
+
+Done when: a player plays matches, upgrades their city, buys an upgrade in a store test, and finds it all again on another phone.
+
+## Stage 8: Finish and polish
 
 - [ ] Epic orchestral music and sound effects (licensed or made for us).
 - [ ] A tutorial match that teaches the rules step by step.
@@ -113,7 +128,7 @@ Done when: a full online match plays in the Unity app on Android and iPhone, wit
 
 Done when: someone who has never seen the game can learn it from the tutorial alone.
 
-## Stage 8: Test and release
+## Stage 9: Test and release
 
 - [ ] Closed test with 20 to 50 players (Google Play internal testing, TestFlight).
 - [ ] Fix everything that blocks a match.
