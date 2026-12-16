@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-16 — Sadok (@sadokkk444), test that orders stay secret (#103)
+- New `server/test/secret-orders.test.ts`: over the sockets, player B gets nothing of player A's orders before the reveal (no order, `orders-checked`, `preview-checked`, `myOrders` or recruits), also when both phones reconnect during planning. A gets their own orders back after a reconnect.
+- Tests only, no server change: the server already keeps orders secret. Checked by adding 4 leaks to `game.ts` one at a time: each one makes a test fail. 62 server tests.
+- For Yusf: review and merge when you can. #102 (handoff) is still open too: this entry and its entry both go at the top, keep both.
+
 ## 2026-12-15 — Sadok (@sadokkk444), merged #95, #98, #101, #100 and #99
 - Merged in the agreed order, keeping both sides where the docs clashed (decisions, handoff, roadmap). `main`: typecheck clean, engine 280 and server 60 tests pass. Closed #97: both of Sadok's Stage 5 boxes are ticked.
 - Next for Sadok: one format PR for Yusf's two answers on #99: a `ready` message (planning ends when every player still in the match is ready; bots count as ready; changing orders takes it back), and the bot level picked by the host in the waiting room (matchmaking uses normal). Then the server side.
