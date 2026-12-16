@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-16 — Sadok (@sadokkk444), "I'm Done" and the bot level (#105)
+- Your two answers on #99. Format PR #107 (needs your approval): `ready` / `ready-players`, `set-bot-level` and `room.botLevel`. Server PR on top of it.
+- Planning ends at once when every connected person is done; bots are always done, a player who is away doesn't hold it up, changing orders takes it back. Rooms start at normal bots; matchmaking is always normal.
+- Engine 280 and server 75 tests pass (15 new); no engine change.
+- For Yusf: approve #107 (5 choices beyond your answers are listed there), then merge it, then the server PR. The page's "Done" button can then send `ready`, and the waiting room can show a level picker for the host.
+
 ## 2026-12-15 — Sadok (@sadokkk444), the server side of the Unity format (#97)
 - Server PR on top of #98: `hello`/`welcome` (`old-app` closes an app too old), `ping`/`pong`, `orders-checked` with each order's cost and win chance plus what may be added next (also when planning starts and after a reconnect), `preview`/`preview-checked` (10 a second at most), the view's `ranking`, `pickable` and `greatWarAt`, and Draxen's `redirects` at the reveal.
 - The engine works it all out (`planning.ts`), from what the player sees only; `checkOrders` gives the same results as before. The browser page works unchanged.
