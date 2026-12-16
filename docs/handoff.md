@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-16 — Sadok (@sadokkk444), test that orders stay secret (#103)
+- New `server/test/secret-orders.test.ts`: over the sockets, player B gets nothing of player A's orders before the reveal (no order, `orders-checked`, `preview-checked`, `myOrders` or recruits), also when both phones reconnect during planning. A gets their own orders back after a reconnect.
+- Tests only, no server change: the server already keeps orders secret. Checked by adding 4 leaks to `game.ts` one at a time: each one makes a test fail. 62 server tests.
+- For Yusf: review and merge when you can. #102 (handoff) is still open too: this entry and its entry both go at the top, keep both.
+
 ## 2026-12-15 — Sadok (@sadokkk444), the server side of the Unity format (#97)
 - Server PR on top of #98: `hello`/`welcome` (`old-app` closes an app too old), `ping`/`pong`, `orders-checked` with each order's cost and win chance plus what may be added next (also when planning starts and after a reconnect), `preview`/`preview-checked` (10 a second at most), the view's `ranking`, `pickable` and `greatWarAt`, and Draxen's `redirects` at the reveal.
 - The engine works it all out (`planning.ts`), from what the player sees only; `checkOrders` gives the same results as before. The browser page works unchanged.
