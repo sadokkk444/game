@@ -442,6 +442,9 @@ The browser page and the Unity app use the same messages. The browser page still
 // too if someone picked it). Team sizes are a starting rule; see the design's open questions.
 type TeamId = 'A' | 'B' | 'C';
 
+// (#105) How well the bots play: what each level does is in decisions.md (2026-12-15).
+type BotLevel = 'easy' | 'normal' | 'hard';
+
 type RoomCode = string;       // 4 characters from "ABCDEFGHJKMNPQRSTUVWXYZ23456789" (no 0/O, 1/I/L), e.g. "K7P2"; joining ignores case
 
 interface RoomPlayer {
@@ -460,6 +463,7 @@ interface RoomView {
   host: string;               // player id: the only one who can start; passes to the next person if the host leaves
   matchmaking: boolean;       // true for a room made by "find match"
   startsAt?: number;          // matchmaking only: server time when the match starts with bots in the empty seats
+  botLevel: BotLevel;         // (#105) every bot in the room plays at this level; 'normal' at first, the host may change it
   players: RoomPlayer[];      // in the order they joined
   started: boolean;
 }
@@ -484,6 +488,7 @@ type ClientMessage =
   | { type: 'find-match'; name: string }                  // matchmaking with strangers
   | { type: 'pick-hero'; hero: HeroId }
   | { type: 'pick-team'; team: TeamId }                   // team mode only; 'C' only in a 6-seat room
+  | { type: 'set-bot-level'; level: BotLevel }           // (#105) host only, private rooms, before the match
   | { type: 'start-match' }                               // host only; bots fill the empty seats
   | { type: 'leave-room' }
   // During the match
@@ -491,6 +496,7 @@ type ClientMessage =
   | { type: 'pick'; at: string }                          // split: the governorate picked
   | { type: 'capital'; at: string }                       // secret capital choice
   | { type: 'orders'; round: number; orders: Order[] }    // planning; may be sent again, the last one counts
+  | { type: 'ready'; round: number; ready: boolean }      // (#105) planning: "I'm Done" (true), or not done any more (false)
   | { type: 'redirect'; redirect: Redirect }              // Draxen's change of order, during 'reveal'
   | { type: 'preview'; round: number; id: number; order: Order }   // (#97) planning: check one more order without keeping it
   // Coming back
@@ -522,6 +528,7 @@ type ServerMessage = { now: number } & (
       details: OrderDetail[];                              // (#97) one per order, in the same order as `results`
       options: PlanningOptions }                           // (#97) what the player may add next
   | { type: 'preview-checked'; round: number; id: number; result: OrderError | null; detail: OrderDetail }   // (#97) reply to 'preview'
+  | { type: 'ready-players'; round: number; players: string[] }   // (#105) planning: who is done now, bots included; after every change
   | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number;   // when a Draxen or Veyra spell was declared; `orders` is empty without a Draxen spell
       redirects?: RedirectOption[] }                       // (#97) the Draxen player only: the moves he may change, and where to
   | { type: 'round-result'; result: RoundResultView }
@@ -568,13 +575,16 @@ type ServerError =
 0. **Hello (#97).** The Unity app opens every connection with `hello` and waits for `welcome` before anything else. The browser page may skip it.
 1. **Room.**
    - **Private room:** one phone sends `create-room`; friends send `join-room` with the code. Each phone gets `joined`, and every phone gets `room` (plus `player-joined`).
+   - **Bot level (#105):** every room has one `botLevel` for all its bots, `'normal'` at first. In a private room the host may change it with `set-bot-level` until the match starts; anyone else gets `not-host`, and after the start it gets `match-started`.
+   - **Playing against bots:** the same private room with nobody else in it: `create-room`, `pick-hero`, `set-bot-level`, `start-match`.
    - **Heroes:** players send `pick-hero`. The host sends `start-match`; the server adds bots to the empty seats (they pick heroes no one took) and sends `match-started`.
-   - **Matchmaking:** `find-match` puts the player in the oldest public room that has a free seat, or a new one; private rooms are never used. The match starts by itself when 4 people are in, or 30 seconds after the first person joined (`startsAt`). Bots fill the rest. Nobody starts it by hand (`start-match` gets `not-host`). Players may pick a hero while waiting; a person who picked none gets one nobody took. These numbers are starting values.
+   - **Matchmaking:** `find-match` puts the player in the oldest public room that has a free seat, or a new one; private rooms are never used. The match starts by itself when 4 people are in, or 30 seconds after the first person joined (`startsAt`). Bots fill the rest. Nobody starts it by hand (`start-match` gets `not-host`), and its bots are `'normal'` (`set-bot-level` gets `not-host`). Players may pick a hero while waiting; a person who picked none gets one nobody took. These numbers are starting values.
 2. **Split.** For each question the server sends `question`, then `question-result` when it closes. The players in `ranking` pick in turn with `pick`. Every change is sent as `view`. A player who doesn't pick in time gets a governorate picked for them (`autoPick`).
 3. **Capital.** Everyone sends `capital` in secret; then `view` shows all capitals.
 4. **Each round.**
    - `question` and `question-result`.
    - **Planning:** players send `orders`, and the server replies `orders-checked` with the engine's checks. (#97) When planning starts, the server also sends `orders-checked` for an empty list, so every phone has `options` before its first order; `orders-checked` also carries each order's cost and win chance, and `preview` checks an order before it is added (see "Planning help").
+   - **"I'm Done" (#105):** a player who has finished sends `ready` with `ready: true`. Sending `orders` again, or `ready` with `ready: false`, takes it back. After every change, and once when planning starts, every phone gets `ready-players`: the players who are done, bots always included. When every person who is connected is done, planning ends at once; a person who is away doesn't hold the others up. With nobody connected, planning lasts its full time. A `ready` outside planning or for another round is ignored, without an error.
    - `reveal`, only when a valid Draxen or Veyra spell was declared this round (`TIMING.revealMs`, 10 s):
      - **Draxen spell declared:** every player gets everyone's orders as they see them (`reveal.orders`), and the Draxen player may send `redirect`. His `reveal` also lists the moves he may change and where each may go (`redirects`, #97).
      - **Veyra spell declared:** the Veyra player's `view` has `revealed`, the orders of her two chosen enemy governorates.
@@ -586,9 +596,9 @@ type ServerError =
 ### Disconnecting and coming back
 
 - **What the phone keeps:** the phone saves `code`, `playerId` and `token` from `joined`. The `token` is a secret, so other players can't take the seat.
-- **Coming back:** if the connection drops, the phone sends `reconnect` with them. The server answers `joined`, `room`, and then everything needed to continue: the current `view`, plus the open `question` or `reveal` if one is running, and during planning `orders-checked` for the orders it has (#97). The Unity app sends `hello` first, as on every new connection.
+- **Coming back:** if the connection drops, the phone sends `reconnect` with them. The server answers `joined`, `room`, and then everything needed to continue: the current `view`, plus the open `question` or `reveal` if one is running, and during planning `orders-checked` for the orders it has (#97) and `ready-players` (#105). A player who was done before the connection dropped is still done. The Unity app sends `hello` first, as on every new connection.
 - **Before the match starts:** a player whose connection drops keeps their seat for **30 seconds** (others see `player-connection` with `connected: false`). Coming back with `reconnect` in time keeps the seat, the hero and the team, and others see `connected: true`. After 30 seconds the seat is freed (`player-left`), and a host who is gone passes host to the next person. `leave-room` frees the seat at once. If the match starts while a player is away, they are a disconnected player in it, as below.
-- **While a player is away:** others see `player-connection` with `connected: false`. The match goes on: the player answers no questions and their armies stay in place, defending. Bots never play for them.
+- **While a player is away:** others see `player-connection` with `connected: false`. The match goes on: the player answers no questions and their armies stay in place, defending. Bots never play for them. Planning doesn't wait for them to press "I'm Done" (#105).
 - **Closing a room:** the server keeps a room for 10 minutes after its last person disconnects, then closes it.
 - **Limits:** the server holds at most **100 rooms** and **600 connections** at once. Past that, `create-room` and a `find-match` that needs a new room get `server-full`, and a new connection gets `server-full` and is closed. Joining an existing room still works. These numbers are starting values.
 
