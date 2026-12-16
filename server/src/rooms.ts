@@ -2,7 +2,7 @@
 // docs/data-format.md, "Online play: phone ↔ server messages".
 import { randomBytes, randomInt } from 'node:crypto';
 import { rulesView } from '@game/engine';
-import type { Governorate, HeroId, Question, Team } from '@game/engine';
+import type { BotLevel, Governorate, HeroId, Question, Team } from '@game/engine';
 import type { Clock } from './clock.ts';
 import { Game, type Seat } from './game.ts';
 import { HERO_IDS, MIN_PROTOCOL, PROTOCOL, type ClientMessage, type Connection, type RoomPlayer, type RoomView, type ServerBody, type ServerError, TEAM_IDS, type TeamId } from './protocol.ts';
@@ -16,6 +16,7 @@ export const ROOMS = {
   maxSeats: 6,
   closeAfterMs: 10 * 60_000,                          // a room closes 10 minutes after its last person disconnects
   teams: ['A', 'B'],                                  // teams always in use; 'C' only in a 6-seat room, if someone picks it
+  botLevel: 'normal' as BotLevel,                     // a new room's bots, and always in matchmaking (#105)
   thirdTeamSeats: 6,                                  // the room size where team 'C' (2 vs 2 vs 2) is allowed
   matchSize: 4,                                       // matchmaking: people per match
   matchWaitMs: 30_000,                                // matchmaking: start this long after the first person joined, bots in the empty seats
@@ -46,6 +47,7 @@ interface Room {
   matchmaking: boolean;
   startsAt?: number;        // matchmaking: when the match starts if the room is not full by then
   startTimer?: () => void;
+  botLevel: BotLevel;       // (#105) every bot in the room; the host may change it in a private room
 }
 
 export interface LobbyOptions {
@@ -91,6 +93,7 @@ export class Lobby {
       return;
     }
     this.closeLaterIfEmpty(room);
+    room.game.connectionChanged();
   }
 
   private dispatch(conn: Connection, m: ClientMessage): ServerError | null {
@@ -133,6 +136,12 @@ export class Lobby {
         this.sendRoom(room);
         return null;
       }
+      case 'set-bot-level':
+        if (game) return 'match-started';
+        if (room.matchmaking || room.hostId !== id) return 'not-host';
+        room.botLevel = m.level;
+        this.sendRoom(room);
+        return null;
       case 'start-match': return this.start(room, id);
       case 'leave-room':
         this.seats.delete(conn);
@@ -141,12 +150,14 @@ export class Lobby {
           delete member.conn;
           this.broadcast(room, { type: 'player-connection', playerId: id, connected: false });
           this.closeLaterIfEmpty(room);
+          game.connectionChanged();
         }
         return null;
       case 'answer': return game ? game.answer(id, m.questionId, m.value) : 'wrong-phase';
       case 'pick': return game ? game.pick(id, m.at) : 'wrong-phase';
       case 'capital': return game ? game.capital(id, m.at) : 'wrong-phase';
       case 'orders': return game ? game.orders(id, m.round, m.orders) : 'wrong-phase';
+      case 'ready': return game ? game.ready(id, m.round, m.ready) : null;   // ignored outside planning (#105)
       case 'redirect': return game ? game.redirect(id, m.redirect) : 'wrong-phase';
       case 'preview': return game ? game.preview(id, m.round, m.id, m.order) : null;   // no answer outside planning
     }
@@ -160,7 +171,7 @@ export class Lobby {
     if (name === null) return 'bad-name';
     if (!Number.isInteger(seats) || seats < ROOMS.minSeats || seats > ROOMS.maxSeats) return 'bad-seats';
     if (this.rooms.size >= ROOMS.maxRooms) return 'server-full';
-    const room: Room = { code: this.newCode(), mode, seats, hostId: 'p1', members: [], nextId: 1, matchmaking: false };
+    const room: Room = { code: this.newCode(), mode, seats, hostId: 'p1', members: [], nextId: 1, matchmaking: false, botLevel: ROOMS.botLevel };
     this.rooms.set(room.code, room);
     this.addMember(conn, room, name);
     return null;
@@ -189,7 +200,7 @@ export class Lobby {
       const now = this.options.clock.now();
       const created: Room = {
         code: this.newCode(), mode: 'solo', seats: ROOMS.matchSize, hostId: 'p1', members: [], nextId: 1,
-        matchmaking: true, startsAt: now + ROOMS.matchWaitMs,
+        matchmaking: true, startsAt: now + ROOMS.matchWaitMs, botLevel: ROOMS.botLevel,
       };
       created.startTimer = this.options.clock.after(ROOMS.matchWaitMs, () => this.launch(created));
       this.rooms.set(created.code, created);
@@ -277,6 +288,8 @@ export class Lobby {
       questions: this.options.questions,
       seedSecret: randomBytes(16).toString('hex'),
       clock: this.options.clock,
+      botLevel: room.botLevel,
+      connected: (id) => room.members.some((m) => m.id === id && m.conn !== undefined),
       send: (id, body) => {
         const conn = room.members.find((m) => m.id === id)?.conn;
         if (conn) this.send(conn, body);
@@ -345,6 +358,7 @@ export class Lobby {
       host: room.hostId,
       matchmaking: room.matchmaking,
       ...(room.startsAt !== undefined && !room.game ? { startsAt: room.startsAt } : {}),
+      botLevel: room.botLevel,
       players: room.members.map(playerOf),
       started: room.game !== undefined,
     };

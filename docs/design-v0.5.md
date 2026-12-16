@@ -58,7 +58,7 @@ flowchart RL
 
 ### Room and setup
 
-A player creates a private room and friends join with a code, or the player asks for a match and the server finds other players. Empty seats are filled by bots, at one of three levels: easy, normal or hard (what each does is in `decisions.md`; who picks the level in a room is still open). Each player picks the mode (solo or teams), then their hero. Two players cannot pick the same hero.
+A player creates a private room and friends join with a code, or the player asks for a match and the server finds other players. Empty seats are filled by bots, at one of three levels: easy, normal or hard (what each does is in `decisions.md`). The host picks the level in the waiting room, for every bot in the room; it starts at normal, and matchmaking always uses normal. Playing against bots is a private room with nobody else in it. Each player picks the mode (solo or teams), then their hero. Two players cannot pick the same hero.
 
 ### Governorate split
 
@@ -80,6 +80,8 @@ After the split, each player secretly picks one of their governorates as capital
 | 2. Secret planning | 40 s | Recruit, move armies, place your hero, attack, build, pacts, spells |
 | 3. Resolution | about 20 s | All orders are revealed; armies move on the map and all battles resolve together |
 | 4. End of round | instant | Income, upkeep, region bonuses |
+
+A player who has finished planning presses **I'm Done**. When every connected player has pressed it, planning ends at once instead of waiting for the 40 s. Bots are always done, and a player who is away doesn't hold the others up. Until planning ends a player may still change their orders; changing them takes back their "I'm Done". Every player sees who is done (a check next to their name in the ranking).
 
 A player who has not sent orders when planning ends keeps their armies in place, defending. The same happens to a player who disconnects, until they come back.
 
