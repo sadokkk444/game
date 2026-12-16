@@ -10,7 +10,7 @@ Concept art and screen mockups by Yusf. The images are compressed JPG copies (qu
 
 | File | What |
 |---|---|
-| `heroes/<hero>.jpg`, `heroes/<hero>-sheet.jpg` | The 6 heroes: Veyra, Korrik, Draxen, Brakka, Tivor, Mirell. Brakka has only her sheet: she was redrawn (#106) as a Black woman guardian with long braids, bronze and gold armour, a golden spear and a shield of amber light. |
+| `heroes/<hero>.jpg`, `heroes/<hero>-sheet.jpg` | The 6 heroes: Veyra, Korrik, Draxen, Brakka, Tivor, Mirell. Brakka was redrawn (#106) as a Black woman guardian with long braids, bronze and gold armour, a golden spear and a shield of amber light. |
 | `units.jpg` | Infantry, archer, cavalry from 3 sides, in the 6 player colours. |
 | `buildings.jpg` | Fort level 1, fort level 2, depot, watchtower: a 3/4 view and a top-down map icon each. |
 | `icons.jpg` | Map and interface icons. |
