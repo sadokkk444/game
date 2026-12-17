@@ -111,6 +111,7 @@ button.on { background: #222; color: #fff; }
 .hud.rank li { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 6px; align-items: center; padding: 1px 0; font-size: 0.9rem; }
 .hud.rank li.me { font-weight: 700; }
 .hud.rank .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud.rank .ready-mark { color: #3c9a4e; font-weight: 700; }
 .planning-timer { font-weight: 700; color: var(--accent); }
 .planning-timer.hurry { color: var(--error); }
 .hero-card { display: flex; gap: 8px; align-items: center; }

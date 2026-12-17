@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-17 — Yusf (@Yusf-afk), "I'm done" and the bot level on the page (#105)
+- The browser page sends `ready` on "I'm done", shows a check ✓ next to every player who is done, and has "Change my orders" (sends `ready: false`). The host of a private room picks the bot level (easy, normal, hard); everyone else sees it.
+- Tested with the local server: the level picker, the checks, and planning ending at once when everyone was done. "Change my orders" is not tested live: with one active player, "I'm done" ends planning at once.
+- A rebel presses "I'm done" too (Sadok's choice on #116, #120): a rebel may still give a gift or raise a rebel army. The page shows rebels the button; their two orders come in a later PR.
+- Closed #9 and #10 (done long ago). The units, buildings and colours art was already in `art/concept/`.
+
 ## 2026-12-17 — Sadok (@sadokkk444), the switch to the fantasy map (#106), quick chat, #116
 - Reviewed and approved #114. The simulator on the fantasy map (1,000 matches) gave 23 min, no hero or style above 60%, and more captures. No value changes. #115 put the 8 regions and quick chat into the format.
 - #119 (this PR): `RegionId`, the server, the simulator and every test use `data/fantasy/`. Tested online with #118: the page draws the server's map. It also ticks Sadok's Stage 5 box, so all of Stage 5 is ticked now.
