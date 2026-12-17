@@ -18,9 +18,19 @@ A mobile strategy and quiz game for 2 to 6 friends on a 3D map of Tunisia's 24 g
 | --- | --- |
 | Rules engine (`prototype/engine/`), tests, balancing simulator, server and online play (`server/`) | Sadok (@sadokkk444) |
 | Map data and question bank (`data/`), prototype UI (`prototype/ui/`), art and 3D (`art/`), screens | Yusf (@Yusf-afk) |
-| `docs/`, `CLAUDE.md`, the data format | Both |
+| Unity app (`unity/`, Stage 6): the project setup (`ProjectSettings/`, `Packages/`), the connection and game client (`Assets/Scripts/Net/`, `Assets/Scripts/Game/`), the 2D screens (`Assets/Screens/` and their scenes) | Sadok (@sadokkk444) |
+| Unity app (`unity/`, Stage 6): the 3D map, planning on the map and the HUD (`Assets/Map/`), the battle close-up (`Assets/Battle/`), models and textures (`Assets/Art/`), the UI style: fonts, colours, buttons, Arabic text (`Assets/UI/`), and their scenes | Yusf (@Yusf-afk) |
+| `docs/`, `CLAUDE.md`, the data format, the game client doc (`docs/game-client.md`) | Both |
 
 Do not change files in the other person's area. If you need something there, open an issue labelled with their `owner:` label and explain what you need and why.
+
+### The Unity app (Stage 6)
+
+- Each scene and each prefab has one owner, from the table above: Unity scenes and prefabs merge badly in git, so never edit the other person's.
+- Screens talk to the game only through the game client, as `docs/game-client.md` describes. A change to that doc follows the same rule as the data format: its own PR, approved by the other person.
+- Both use the exact Unity version in `unity/ProjectSettings/ProjectVersion.txt`. Changing it is its own PR.
+- Unity saves its files as text (Force Text) with visible `.meta` files; commit every `.meta` file with its asset.
+- Images, models, sounds and fonts in `unity/` go to Git LFS (see `.gitattributes`), and so do 3D models anywhere in the repo.
 
 ## Start of every session
 

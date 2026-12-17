@@ -4,3 +4,24 @@
 *.blend binary
 *.fbx binary
 *.glb binary
+
+# Git LFS (Stage 6, agreed on #96): every binary in the Unity app, and 3D models anywhere.
+unity/**/*.png filter=lfs diff=lfs merge=lfs -text
+unity/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+unity/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+unity/**/*.tga filter=lfs diff=lfs merge=lfs -text
+unity/**/*.psd filter=lfs diff=lfs merge=lfs -text
+unity/**/*.exr filter=lfs diff=lfs merge=lfs -text
+unity/**/*.wav filter=lfs diff=lfs merge=lfs -text
+unity/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+unity/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+unity/**/*.ttf filter=lfs diff=lfs merge=lfs -text
+unity/**/*.otf filter=lfs diff=lfs merge=lfs -text
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.glb filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+# Unity's text files (Force Text): merge as text, never normalise their line ends.
+unity/**/*.unity text eol=lf merge=unityyamlmerge
+unity/**/*.prefab text eol=lf merge=unityyamlmerge
+unity/**/*.asset text eol=lf merge=unityyamlmerge
+unity/**/*.meta text eol=lf
