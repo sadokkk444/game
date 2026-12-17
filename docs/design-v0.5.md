@@ -85,7 +85,7 @@ After the split, each player secretly picks one of their governorates as capital
 | 3. Resolution | about 20 s | All orders are revealed; armies move on the map and all battles resolve together |
 | 4. End of round | instant | Income, upkeep, region bonuses |
 
-A player who has finished planning presses **I'm Done**. When every connected player has pressed it, planning ends at once instead of waiting for the 40 s. Bots are always done, and a player who is away doesn't hold the others up. Until planning ends a player may still change their orders; changing them takes back their "I'm Done". Every player sees who is done (a check next to their name in the ranking).
+A player who has finished planning presses **I'm Done**. When every connected player has pressed it, planning ends at once instead of waiting for the 40 s. Bots are always done, and a player who is away doesn't hold the others up. Until planning ends a player may still change their orders; changing them takes back their "I'm Done". Every player sees who is done (a check next to their name in the ranking). A rebel is not done by themselves: they may still give resources or raise a rebel army, so they press I'm Done too (#116).
 
 A player who has not sent orders when planning ends keeps their armies in place, defending. The same happens to a player who disconnects, until they come back.
 
