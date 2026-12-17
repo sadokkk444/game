@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-18 — Yusf (@Yusf-afk), Stage 6 starts: the map's 3D land tiles
+- Both of us wrote "Stage 5 done" on #96. I proposed a split for Stage 6 there (Sadok: Unity project, connection, game client, 2D screens; Yusf: 3D map, planning on the map, battle close-up, models, HUD). Waiting for Sadok's answer.
+- `art/map/fantasy/3d/`: `build-lands.py` turns the map data into `lands.glb`, 30 raised land tiles for Unity (one object per land id, a label point on each, height and colour by terrain), with a preview and a README.
+- Checked: every face points outward, and the file reads back as valid glTF. Not opened in Unity yet: Unity isn't installed on Yusf's PC.
+- Next: install Unity, agree the split and the project setup with Sadok, then the map scene.
+
 ## 2026-12-18 — Yusf (@Yusf-afk), the rebel's two orders on the page (#106)
 - A rebel now plans like everyone (online and on one phone): a gift of attack/defence to any player, and a rebel army of up to 5 units in a land they used to own (picked on the map). The bonus row is hidden and the spell button is greyed out ("Rebels cannot do this.").
 - Tested live: a rebel gave 2 attack + 1 defence to a bot and raised 2 infantry + 1 archer; the army took the land back and the player returned from the rebels. To get a rebel with a former land I patched the engine on my machine only for the test (not committed).
