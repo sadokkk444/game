@@ -157,7 +157,7 @@ The south is poor but large, with mountains and desert that help the defender. G
 
 ### Region bonus
 
-Whoever owns every governorate of a region at the end of a round gains extra resources of their choice: +3 for a 4-governorate region, +2 for a 3-governorate region.
+Whoever owns every governorate of a region at the end of a round gains extra resources of their choice: +4 for a 5-land region (#111, the fantasy map's Heartlands), +3 for a 4-governorate region, +2 for a 3-governorate region.
 
 ### Terrain
 
@@ -167,9 +167,9 @@ Whoever owns every governorate of a region at the end of a round gains extra res
 | Desert | Cavalry move 1 governorate; attacker −10% |
 | Plains | Cavalry +25% when attacking |
 | Coast | No effect in the first version |
-| **Forest (#106)** | Archers +25% when defending; a Watchtower sees only the army's size there, not its units |
-| **Swamp (#106)** | Attacker −15%; cavalry move only 1 land |
-| **Snow (#106)** | Defender +20%; cavalry move only 1 land |
+| **Forest (#106)** | Archers +25% when defending, on top of the fort's +50% for archers. A Watchtower doesn't see into a forest: the army there shows only its size, and its buildings and phantom armies stay hidden |
+| **Swamp (#106)** | Attacker −15%; cavalry move only 1 land (like desert: a 2-land move fails if any land on its path is swamp) |
+| **Snow (#106)** | Defender +20%; cavalry move only 1 land (as for swamp) |
 
 Forest, swamp and snow are for the fantasy map; the Tunisia map doesn't use them.
 
