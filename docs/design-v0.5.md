@@ -27,7 +27,7 @@ v0.5 keeps the v0.4 game (secret simultaneous orders, armies and heroes, questio
 
 ## Concept
 
-A mobile strategy and quiz game: you win your first governorates by answering questions, then lead your army and hero to conquer your neighbours on a 3D map of Tunisia. The war is the main game; knowledge gives you a head start and a small edge each round. The name, rules and characters are the game's own: we take ideas for mechanics from other games, never their names, art or maps.
+A mobile strategy and quiz game: you win your first governorates by answering questions, then lead your army and hero to conquer your neighbours on a 3D map of a fantasy continent. The war is the main game; knowledge gives you a head start and a small edge each round. The name, rules and characters are the game's own: we take ideas for mechanics from other games, never their names, art or maps.
 
 | Item | First version |
 | --- | --- |
@@ -36,7 +36,7 @@ A mobile strategy and quiz game: you win your first governorates by answering qu
 | Players | 2 to 6 |
 | Play | Private room with friends, matchmaking with strangers, or against bots; empty seats are filled by bots |
 | Mode | Solo or teams |
-| Map | A fantasy continent of about 30 lands, in 3D (#106). The prototype uses Tunisia's 24 governorates |
+| Map | A fantasy continent of 30 lands in 8 regions, in 3D (#106). The prototype used Tunisia's 24 governorates |
 | Heroes | 6, one per player, in 3D |
 | Match length | About 4 minutes of split, then 20 minutes of war (15 to 25 minutes in all) |
 | Rounds | About 15 rounds of about 80 seconds each |
@@ -60,12 +60,16 @@ flowchart RL
 
 A player creates a private room and friends join with a code, or the player asks for a match and the server finds other players. Empty seats are filled by bots, at one of three levels: easy, normal or hard (what each does is in `decisions.md`). The host picks the level in the waiting room, for every bot in the room; it starts at normal, and matchmaking always uses normal. Playing against bots is a private room with nobody else in it. Each player picks the mode (solo or teams), then their hero. Two players cannot pick the same hero.
 
+### Quick chat (#106)
+
+Players talk with three quick-chat buttons, in the waiting room and during the match: "Good luck!", "Ready!" and "Let's go!" (in Arabic and English). There's no free text for now, so nobody can write insults to strangers. Free text may come later, and only in private rooms.
+
 ### Governorate split
 
 - 12 questions, each putting 2 governorates in play. The winner picks a free governorate first, the runner-up takes the next. With only one correct answer, the winner takes both.
 - **New in v0.5: a pick must touch land you already own.** Your first pick can be any free governorate. After that, you must pick a free governorate that shares a border with one of yours. If none of your neighbours is free, you can pick any free governorate.
 - This makes countries grow in one piece, so borders and regions matter from the start.
-- With 2 or 3 players, some governorates may stay neutral with a small garrison (open point).
+- The split gives out 24 lands (12 questions × 2), so **6 of the 30 lands stay neutral** with their 2 infantry, for anyone to take in the war. The simulator shows this gives more captures and fewer runaway leaders (#106).
 - After the split, every governorate starts with 2 infantry. The war timer is not running yet.
 
 ### Capital choice
@@ -132,28 +136,26 @@ For 2 attack resources, you send a phantom army from one of your governorates. E
 
 At the end of each round, every **5** units you own in total cost 1 attack resource (v0.4: every 10, raised because income from value is higher). If resources run short, the cheapest units are removed first.
 
-## Map of Tunisia
+## The map
 
-**The final map is a fantasy continent (#106, see "The fantasy map" below).** This section describes the Tunisia map of the prototype, which stays in use until the new map data is ready. Its rules (value, region bonus, terrain, capital) carry over to the new map.
+**The game plays on a fantasy continent of 30 lands in 8 regions (#106).** The data is in `data/fantasy/` (#114). Tunisia's 24 governorates were the prototype's map. The rules below (value, region bonus, terrain, capital) are the same on any map.
 
-Every "city" in the game is one of Tunisia's 24 governorates. You can only attack a governorate that shares a border with one of yours. Each governorate has a terrain type, a region and a value.
+You can only attack a land that shares a border with one of yours. Each land has a terrain type, a region and a value.
 
-### Governorate value (new)
+### Land value
 
-Each governorate has a value from 1 to 3, from its real population (2024 census; data in `data/governorates.json`, PR #31):
+Each land has a value from 1 to 3, from its terrain: plains 3; coast and forest 2; mountains, desert, swamp and snow 1. The 30 lands add up to 51, the same total as Tunisia's 24 governorates.
 
-| Value | Governorates |
+| Value | Lands |
 | --- | --- |
-| 3 (550,000 people or more) | Tunis, Sfax, Nabeul, Sousse, Ben Arous, Ariana, Kairouan, Bizerte, Monastir |
-| 2 (300,000 to 550,000) | Médenine, Kasserine, Sidi Bouzid, Mahdia, Jendouba, Manouba, Gabès, Gafsa, Béja |
-| 1 (under 300,000) | Le Kef, Siliana, Zaghouan, Kébili, Tataouine, Tozeur |
+| 3 | Goldfield, Midvale, Highmeadow, Wheatmoor, Riverford |
+| 2 | Ravenwood, Amberbay, Baywatch, Pearlport, Elderwood, Saltmere, Mossglen, Oakhaven, Wolfden, Northharbour, Gullcliff |
+| 1 | Sunscar, Ironcrag, Stormpeak, Frosthold, Icewall, Mirefen, Whitefang, Shadowcrest, Eagle's Nest, Mirage, Greystone, Dustgate, Blackmarsh, Redsand |
 
-- **Attack income each round** = 1 + (sum of the values of your governorates ÷ 2, rounded down). Example: 4 governorates of value 3, 2, 2, 1 give 1 + 8 ÷ 2 = 5 attack.
+- **Attack income each round** = 1 + (sum of the values of your lands ÷ 2, rounded down). Example: 4 lands of value 3, 2, 2, 1 give 1 + 8 ÷ 2 = 5 attack.
 - **Defence income** stays +2 each round.
-- **Recruiting:** at most the governorate's value in units per round.
-- The value is shown on the map on each governorate.
-
-The south is poor but large, with mountains and desert that help the defender. Greater Tunis is rich but small and hard to hold.
+- **Recruiting:** at most the land's value in units per round.
+- The value is shown on the map on each land.
 
 ### Region bonus
 
@@ -171,26 +173,26 @@ Whoever owns every governorate of a region at the end of a round gains extra res
 | **Swamp (#106)** | Attacker −15%; cavalry move only 1 land (like desert: a 2-land move fails if any land on its path is swamp) |
 | **Snow (#106)** | Defender +20%; cavalry move only 1 land (as for swamp) |
 
-Forest, swamp and snow are for the fantasy map; the Tunisia map doesn't use them.
+### Regions
 
-### Regions and governorates
-
-| Region | Governorates and terrain | Bonus |
+| Region | Lands and terrain | Bonus |
 | --- | --- | --- |
-| Greater Tunis | Tunis (coast), Ariana (coast), Ben Arous (coast), Manouba (plains) | +3 |
-| North-East | Nabeul (coast), Zaghouan (mountains), Bizerte (coast) | +2 |
-| North-West | Béja (plains), Jendouba (mountains), Le Kef (mountains), Siliana (mountains) | +3 |
-| Centre-East | Sousse (coast), Monastir (coast), Mahdia (coast), Sfax (coast) | +3 |
-| Centre-West | Kairouan (plains), Kasserine (mountains), Sidi Bouzid (plains) | +2 |
-| South-East | Gabès (coast), Médenine (coast), Tataouine (desert) | +2 |
-| South-West | Gafsa (mountains), Tozeur (desert), Kébili (desert) | +2 |
+| The Heartlands | Ironcrag (mountains), Midvale (plains), Baywatch (coast), Mirefen (swamp), Dustgate (desert) | +4 |
+| Greenwood | Elderwood (forest), Mossglen (forest), Greystone (mountains), Oakhaven (forest) | +3 |
+| Sapphire Coast | Pearlport (coast), Saltmere (coast), Gullcliff (coast) | +2 |
+| Frostpeaks | Stormpeak (mountains), Frosthold (snow), Whitefang (snow), Eagle's Nest (mountains) | +3 |
+| Southern Sands | Sunscar (desert), Amberbay (coast), Mirage (desert) | +2 |
+| Northmarch | Icewall (snow), Highmeadow (plains), Riverford (plains), Northharbour (coast) | +3 |
+| Golden Fields | Goldfield (plains), Wheatmoor (plains), Blackmarsh (swamp), Redsand (desert) | +3 |
+| Shadow Hills | Ravenwood (forest), Shadowcrest (mountains), Wolfden (forest) | +2 |
 
 ### The fantasy map (#106)
 
-- **One invented continent of about 30 lands** (today 24), with about **8 big regions** and their bonuses. A real world map may come later.
+- **One invented continent of 30 lands** with **8 regions** and their bonuses (tables above). A real world map may come later.
 - **Terrains:** plains, mountains, desert and coast as today, plus forest, swamp and snow (table above).
 - **Invented names** in Arabic and English. The game stops saying "governorate"; the new word (land, province…) is still open.
-- Yusf makes the map plan (lands, neighbours, terrain, values, regions), then the new `data/governorates.json` and `data/map-shapes.json`. Sadok adds the new terrains to the battle rules with tests, the region names in the engine, and checks the war's length and balance in the simulator.
+- Yusf made the map plan and its data, `data/fantasy/governorates.json` and `data/fantasy/map-shapes.json` (#114). The game, the server and the tests switched to it all at once (#106).
+- **Simulator check (1,000 matches, 4 bots):** matches last 23 minutes as on Tunisia; no hero or style above 60%; 60.8 captures a match instead of 53.4, and a leader after the split wins 41% instead of 46%. The total value (51) is the same as Tunisia's, so incomes are too.
 - The question bank stays: the few questions about Tunisia still work as general questions.
 
 ### Capital
@@ -262,7 +264,7 @@ Two resources: **attack** recruits units and pays upkeep, **defence** builds bui
 | Attack income each round | 1 + (sum of governorate values ÷ 2) |
 | Defence income each round | +2 |
 | Correct answer to the round question | +2 of the player's choice |
-| Complete region | +2 or +3 each round |
+| Complete region | +2, +3 or +4 each round |
 | Depot | +1 of the player's choice each round |
 | Winning a defence | Half the attack cost of the attacker's lost units (spoils of defence) |
 | Infantry / archer / cavalry | 1 / 2 / 3 attack |
