@@ -15,7 +15,7 @@ export const ECONOMY = {
   buildingCost: { fort: 4, depot: 4, watchtower: 3 },
   fortMax: 2,
   depotBonus: 1,
-  regionBonus: { 4: 3, 3: 2 } as Readonly<Record<number, number>>,  // region size -> bonus
+  regionBonus: { 5: 4, 4: 3, 3: 2 } as Readonly<Record<number, number>>,  // region size -> bonus (5: #111)
   draxenConquest: 1,
   spoilsShare: 0.5,                     // a winning defender gains this share of the attacker's lost units' cost (#66)
   tivorDiscount: 1,

@@ -14,10 +14,12 @@ import { TIMING, clone, findPlayer, isGreatWar, ownedBy } from './match.ts';
 import type { GameMap } from './match.ts';
 import type { Rng } from './rng.ts';
 import type {
-  Battle, MatchEvent, MatchState, Order, PactOffer, Player, PlayerOrders, Redirect, RoundResult, Standing, Units,
+  Battle, MatchEvent, MatchState, Order, PactOffer, Player, PlayerOrders, Redirect, RoundResult, Standing, Terrain, Units,
 } from './types.ts';
 import { UNIT_TYPES, emptyUnits, totalUnits } from './units.ts';
 
+/** Terrains where cavalry move only 1 governorate: a 2-step path through any of them is refused (#111 adds swamp and snow). */
+const NO_CAVALRY_RUN: ReadonlySet<Terrain> = new Set<Terrain>(['mountains', 'desert', 'swamp', 'snow']);
 export const ARMY = { maxUnitsPerGovernorate: 10 } as const;
 
 type MoveOrder = Extract<Order, { type: 'move' }>;
@@ -77,7 +79,7 @@ export function checkMove(
   if (path.length === 3) {
     if (units.infantry > 0 || units.archer > 0) return 'cavalry-only';
     if (state.governorates[path[1]!]!.owner !== playerId) return 'path-not-own';
-    if (path.some((id) => map[id]!.terrain === 'mountains' || map[id]!.terrain === 'desert')) {
+    if (path.some((id) => NO_CAVALRY_RUN.has(map[id]!.terrain))) {
       return 'cavalry-terrain';
     }
   }

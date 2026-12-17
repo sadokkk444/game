@@ -86,7 +86,7 @@ Yusf:
 - [ ] The 3 unit types, the 3 buildings, and the 6 player colours.
 - [ ] The real-terrain map: north green, centre steppe, south desert, sea, mountains. Now the fantasy continent (#106).
 - [ ] (#106) The fantasy map plan (about 30 lands, neighbours, terrain, values, about 8 regions), a border map, then the new `data/governorates.json` and `data/map-shapes.json`.
-- [ ] (#106) Mockups of the loading screen, the city, the war map from above, the waiting room, the end of match and the two reveal screens.
+- [ ] (#106) Mockups of the loading screen, the city, the war map from above, the waiting room, the end of match and Veyra's reveal screen (Draxen's reveal has no mockup; its rule is unchanged).
 - [ ] Mockups of every screen in landscape (home, lobby, split, planning, reveal, results).
 
 Sadok:

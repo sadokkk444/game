@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-17 — Sadok (@sadokkk444), forest, swamp and snow (#111)
+- Reviewed and approved #110 (notes: one bot level per room, the chat needs a decision, 2 pickers per split question; the Heartlands gets +4).
+- Format PR #112 (needs your approval): the 3 terrains, their numbers in `RulesView`, +4 for a 5-land region. The rules PR on top of it: forest archers +25% defending (added to the fort's), a Watchtower doesn't see into a forest, swamp attacker −15%, snow defender +20%, cavalry stopped by swamp and snow like desert.
+- Engine 292 (12 new) and server 77 tests pass; Tunisia plays exactly as before (golden seeds).
+- For Yusf: approve #112, then the rules PR. It adds 3 terrain names to your `prototype/ui/src/i18n.ts` (the typecheck needed them): change the words if you like. `data/check-governorates.mjs` needs the new terrains and regions when the fantasy map moves to `data/`.
+- Next for Sadok: the simulator check on the fantasy map, once #110 is merged.
+
 ## 2026-12-16 — Sadok (@sadokkk444), Yusf's big changes in the docs (#106)
 - Sadok accepted all of Yusf's changes on #106. This PR writes them into the design, the decisions log and the roadmap: the fantasy continent and its 3 new terrains, the player's city, levels and shop, the battle close-up, the art style.
 - Roadmap: the map plan, the new mockups and Sadok's terrain rules are added to Stage 5; the close-up to Stage 6; a new **Stage 7** for the city, accounts and payments (polish is now 8, release 9).

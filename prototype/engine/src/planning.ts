@@ -84,6 +84,7 @@ export interface RulesView {
     baseStrength: Units;
     beats: Record<UnitType, UnitType>;
     counterBonus: number; archerFortBonus: number; cavalryPlainsBonus: number;
+    archerForestBonus: number; swampAttack: number; snowDefence: number;   // (#111)
     fortBonus: number[];
     mountainsDefence: number; desertAttack: number; korrikAttack: number; brakkaDefence: number;
     traitorPenalty: number; leaderBonus: number; digIn: number; luckMin: number; luckMax: number;

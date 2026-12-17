@@ -7,7 +7,7 @@
 ### Governorates — `data/governorates.json`
 
 ```ts
-type Terrain = 'mountains' | 'desert' | 'plains' | 'coast';
+type Terrain = 'mountains' | 'desert' | 'plains' | 'coast' | 'forest' | 'swamp' | 'snow';   // (#111) forest, swamp and snow: the fantasy map
 type RegionId = 'greater-tunis' | 'north-east' | 'north-west' | 'centre-east'
               | 'centre-west' | 'south-east' | 'south-west';
 
@@ -162,7 +162,7 @@ interface Answer {
 
 `MatchState` and `RoundResult` exist only in the engine and on the server. Phones only ever receive a `PlayerView` and a `RoundResultView`.
 
-"Visible" below means: the player's own governorates, their team mates', and governorates revealed this round by one of the player's watchtowers (neighbouring governorates) or by Veyra's spell.
+"Visible" below means: the player's own governorates, their team mates', and governorates revealed this round by one of the player's watchtowers (neighbouring governorates) or by Veyra's spell. A watchtower doesn't see into a forest (#111): an enemy forest governorate next to it stays hidden, with only its army's size.
 
 ```ts
 type ArmySize = 'small' | 'medium' | 'large';   // 1-3, 4-6, 7-10 units
@@ -382,7 +382,7 @@ type MoveError =
   | 'hero-already-moving'    // the hero goes with one army only
   | 'cavalry-only'           // only cavalry move 2 governorates
   | 'path-not-own'           // a 2-governorate move passes through the player's own governorate
-  | 'cavalry-terrain'        // cavalry move 1 governorate in mountains or desert
+  | 'cavalry-terrain'        // cavalry move 1 governorate in mountains, desert, swamp or snow (#111)
   | 'team-mate'              // moving into a team mate's governorate (not supported yet)
   | 'protected'              // captured last round
   | 'over-10-units';         // the player's armies attacking one governorate pass 10 units
@@ -641,7 +641,7 @@ interface RulesView {
     buildingCost: Record<Building, number>;   // defence
     fortMax: number;
     depotBonus: number;
-    regionBonus: Record<string, number>;      // region size ("3", "4") -> bonus
+    regionBonus: Record<string, number>;      // region size ("3", "4", "5" #111) -> bonus
     draxenConquest: number;
     spoilsShare: number;
     tivorDiscount: number;
@@ -652,6 +652,7 @@ interface RulesView {
     baseStrength: Units;
     beats: Record<UnitType, UnitType>;        // the type each unit type beats
     counterBonus: number; archerFortBonus: number; cavalryPlainsBonus: number;
+    archerForestBonus: number; swampAttack: number; snowDefence: number;   // (#111)
     fortBonus: number[];                      // by fort level: 0, 1, 2
     mountainsDefence: number; desertAttack: number; korrikAttack: number; brakkaDefence: number;
     traitorPenalty: number; leaderBonus: number; digIn: number; luckMin: number; luckMax: number;
