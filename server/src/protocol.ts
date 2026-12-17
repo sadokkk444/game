@@ -35,6 +35,10 @@ export interface RoomView {
 
 export type QuestionView = Omit<Question, 'answer' | 'margin' | 'source'>;
 
+/** (#106) The quick-chat buttons, the only chat for now: "Good luck!", "Ready!", "Let's go!". */
+export type QuickChat = 'good-luck' | 'ready' | 'lets-go';
+export const QUICK_CHATS: readonly QuickChat[] = ['good-luck', 'ready', 'lets-go'];
+
 export type ClientMessage =
   | { type: 'create-room'; name: string; mode: 'solo' | 'teams'; seats: number }
   | { type: 'join-room'; code: RoomCode; name: string }
@@ -51,6 +55,7 @@ export type ClientMessage =
   | { type: 'ready'; round: number; ready: boolean }   // (#105) "I'm Done", or not any more
   | { type: 'redirect'; redirect: Redirect }
   | { type: 'preview'; round: number; id: number; order: Order }
+  | { type: 'quick-chat'; phrase: QuickChat }            // (#106) in the room, before or during the match
   | { type: 'reconnect'; code: RoomCode; playerId: string; token: string }
   | { type: 'hello'; protocol: number; client: 'unity' | 'web'; version: string }
   | { type: 'ping' };
@@ -98,6 +103,7 @@ export type ServerBody =
   | { type: 'round-result'; result: RoundResultView }
   | { type: 'round-end'; events: MatchEvent[]; view: PlayerView }
   | { type: 'match-over'; ranking: Standing[]; winner: string; tieBreak: boolean }
+  | { type: 'quick-chat'; from: string; phrase: QuickChat }   // (#106) to every person in the room, the sender too
   | { type: 'error'; code: ServerError }
   | { type: 'welcome'; protocol: number; rules: RulesView; governorates: Governorate[] }
   | { type: 'pong' };
@@ -189,6 +195,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
     case 'preview':
       return isNumber(m['round']) && isNumber(m['id']) && isOrderShape(m['order'])
         ? { type: 'preview', round: m['round'], id: m['id'], order: m['order'] } : null;
+    case 'quick-chat':
+      return QUICK_CHATS.includes(m['phrase'] as QuickChat) ? { type: 'quick-chat', phrase: m['phrase'] as QuickChat } : null;
     case 'reconnect':
       return isString(m['code']) && isString(m['playerId']) && isString(m['token'])
         ? { type: 'reconnect', code: m['code'], playerId: m['playerId'], token: m['token'] } : null;
