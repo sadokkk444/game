@@ -13,6 +13,8 @@ import { PLAYER_COLOURS } from './map.ts';
 
 type RoomCode = string;
 type TeamId = 'A' | 'B' | 'C';
+/** (#106) The quick-chat buttons, the only chat for now. */
+export type QuickChat = 'good-luck' | 'ready' | 'lets-go';
 /** (#105) How well the room's bots play; the host picks it. */
 export type BotLevel = 'easy' | 'normal' | 'hard';
 
@@ -44,6 +46,7 @@ type ClientMessage =
   | { type: 'pick-hero'; hero: HeroId }
   | { type: 'pick-team'; team: TeamId }
   | { type: 'start-match' }
+  | { type: 'quick-chat'; phrase: QuickChat }            // (#106) in the room, before or during the match
   | { type: 'set-bot-level'; level: BotLevel }           // (#105) host only, private rooms, before the match
   | { type: 'leave-room' }
   | { type: 'answer'; questionId: string; value: number }
@@ -80,6 +83,7 @@ type ServerMessage = { now: number } & (
   | { type: 'player-left'; playerId: string }
   | { type: 'player-connection'; playerId: string; connected: boolean }
   | { type: 'error'; code: string }
+  | { type: 'quick-chat'; from: string; phrase: QuickChat }   // (#106) to every person in the room, the sender too
   | MatchMessage
 );
 
@@ -179,6 +183,7 @@ function goOnline(message: ClientMessage): void {
 
 function goOffline(): void {
   wanted = false;
+  chatLog = [];
   window.clearTimeout(retryTimer);
   if (socket && status === 'open') socket.send(JSON.stringify({ type: 'leave-room' } satisfies ClientMessage));
   socket?.close();
@@ -201,6 +206,7 @@ const ERRORS: Record<string, Key> = {
 
 function receive(m: ServerMessage): void {
   clockOffset = m.now - Date.now();
+  if (m.type === 'quick-chat') { heardChat(m as Extract<ServerMessage, { type: 'quick-chat' }>); return; }
   if (MATCH_TYPES.has(m.type)) {
     screen = 'match';
     ctx.onMatch(m as MatchMessage);
@@ -248,6 +254,15 @@ function receive(m: ServerMessage): void {
         saveSession(null);
         me = null;
         room = null;
+        // During a match the seat can't come back (the server restarted, or the room closed): a started
+        // match can't be joined again, and the match screens can't be drawn without a seat. Go home.
+        if (screen === 'match') {
+          wanted = false;
+          rejoining = false;
+          error = 'errBadToken';
+          screen = 'home';
+          break;
+        }
         if (old && !rejoining) {
           rejoining = true;
           error = null;
@@ -417,6 +432,9 @@ function waitingRoom(): HTMLElement {
           button(t('teamN', { team: teamLabel(team) }), () => act({ type: 'pick-team', team }), mine?.team === team ? 'chosen' : ''))))
       : null,
     botLevelBlock(r, isHost),
+    h('h3', {}, t('quickChat')),
+    quickChatButtons(),
+    chatLog.length ? h('ul', { class: 'chat-log' }, ...chatLog.map((c) => h('li', {}, chatLine(c)))) : null,
     isHost ? h('p', { class: 'muted small' }, t('hostStartHint')) : null,
     isHost ? button(t('startMatch'), () => act({ type: 'start-match' }), 'primary') : null,
     !isHost && !r.matchmaking ? h('p', { class: 'muted' }, t('waitingForHost')) : null,
@@ -439,6 +457,56 @@ function botLevelBlock(r: RoomView, isHost: boolean): HTMLElement | null {
       return b;
     })),
     h('p', { class: 'muted small' }, t('botLevelHint')));
+}
+
+// ------------------------------------------------------------------ quick chat (#106)
+
+const PHRASES: QuickChat[] = ['good-luck', 'ready', 'lets-go'];
+const PHRASE_KEY: Record<QuickChat, Key> = { 'good-luck': 'chatGoodLuck', ready: 'chatReady', 'lets-go': 'chatLetsGo' };
+const CHAT_GAP_MS = 2000;                   // the server's limit: one every 2 s per person
+const BUBBLE_MS = 4000;                     // how long a message shows during the match
+
+interface Chat { from: string; phrase: QuickChat; at: number }
+let chatLog: Chat[] = [];                   // the latest messages, newest first (the waiting room shows them)
+let lastSent = 0;
+let chatTimer = 0;
+
+function heardChat(m: { from: string; phrase: QuickChat }): void {
+  chatLog = [{ from: m.from, phrase: m.phrase, at: Date.now() }, ...chatLog].slice(0, 5);
+  window.clearTimeout(chatTimer);
+  chatTimer = window.setTimeout(render, BUBBLE_MS + 50);   // the match bubble goes away
+  render();
+}
+
+/** "Name: Good luck!", with the sender's name as the room shows it. */
+function chatLine(c: Chat): string {
+  const p = room?.players.find((x) => x.id === c.from);
+  const name = p ? shownName(p, room!) : '?';
+  return t('chatSays', { name: c.from === me ? `${name} (${t('you')})` : name, phrase: t(PHRASE_KEY[c.phrase]) });
+}
+
+/** The three buttons. They rest for 2 s after a send, like the server, so no message is lost without a word. */
+export function quickChatButtons(): HTMLElement {
+  const wait = lastSent + CHAT_GAP_MS - Date.now();
+  const row = h('div', { class: 'choices chat-buttons' }, ...PHRASES.map((phrase) => {
+    const b = button(t(PHRASE_KEY[phrase]), () => {
+      if (Date.now() - lastSent < CHAT_GAP_MS) return;
+      lastSent = Date.now();
+      send({ type: 'quick-chat', phrase });
+      row.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+      window.setTimeout(() => row.querySelectorAll('button').forEach((x) => { x.disabled = false; }), CHAT_GAP_MS);
+    }, 'small');
+    b.disabled = wait > 0;
+    return b;
+  }));
+  if (wait > 0) window.setTimeout(() => row.querySelectorAll('button').forEach((x) => { x.disabled = false; }), wait);
+  return row;
+}
+
+/** During the match: the latest message for a few seconds, else null. */
+export function chatBubble(): string | null {
+  const c = chatLog[0];
+  return c && Date.now() - c.at < BUBBLE_MS ? chatLine(c) : null;
 }
 
 /** Updates the matchmaking countdown twice a second, as long as it is on screen. One timer at a time. */

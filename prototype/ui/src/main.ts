@@ -15,7 +15,7 @@ import {
 import { GOVERNORATES, GOVERNORATE_LIST, QuestionDeck } from './data.ts';
 import { button, h } from './dom.ts';
 import {
-  connectionText, homeScreen, initOnline, leaveOnline, onlineMe, onlineNow, onlineRoom, sendMatch,
+  chatBubble, connectionText, homeScreen, initOnline, leaveOnline, onlineMe, onlineNow, onlineRoom, quickChatButtons, sendMatch,
 } from './online.ts';
 import type { MatchMessage, QuestionView } from './online.ts';
 import {
@@ -415,12 +415,14 @@ function gameScreen(viewer: string, parts: GameParts): HTMLElement {
         h('b', {}, String(s.governorates)));
     })));
   const connection = onlineGame ? connectionText() : null;
+  const chat = onlineGame ? chatBubble() : null;
   return h('section', { class: 'game', dir: getLang() === 'ar' ? 'rtl' : 'ltr' },
     money, top, rank,
     connection ? h('div', { class: 'hud toast' }, connection) : matchNote ? h('div', { class: 'hud toast error' }, matchNote) : null,
+    chat ? h('div', { class: 'hud chat-bubble' }, `💬 ${chat}`) : null,
     h('div', { class: 'map-area' }, parts.map),
     h('div', { class: 'hud bl' }, parts.hero ?? heroCard(me.hero, viewer)),
-    h('div', { class: 'side' }, parts.side),
+    h('div', { class: 'side' }, parts.side, onlineGame ? h('div', { class: 'chat-bar' }, quickChatButtons()) : null),
     helpOpen ? helpPanel() : null,
   );
 }

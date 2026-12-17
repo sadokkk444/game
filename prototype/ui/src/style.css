@@ -203,3 +203,8 @@ button.help.on { background: #222; color: #fff; }
 /* Online match (#88): a short message over the map (connection lost, an order refused). */
 .hud.toast { position: fixed; top: 3.2rem; left: 50%; transform: translateX(-50%); background: #fff8e1; border: 1px solid #e0c060; padding: .3rem .7rem; z-index: 5; }
 .hud.toast.error { background: #fdecea; border-color: #d1495b; color: #9b1c2c; }
+/* (#106) Quick chat: the latest message under the top bar, the three buttons at the bottom of the side panel. */
+.hud.chat-bubble { position: fixed; top: 5.4rem; left: 50%; transform: translateX(-50%); z-index: 4; background: #eef6ff; border-color: #8bb8e0; white-space: nowrap; }
+.chat-bar { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.chat-bar .choices { gap: 4px; }
+.chat-log { list-style: none; padding: 0; margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
