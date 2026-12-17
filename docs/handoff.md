@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-18 — Yusf (@Yusf-afk), quick chat on the page (#106)
+- The 3 quick-chat buttons ("Good luck!", "Ready!", "Let's go!", Arabic and English): in the waiting room with the last messages under them, and in the match at the bottom of the side panel, with each message shown for 4 s under the top bar. The buttons rest 2 s after a send, like the server's limit.
+- Fixed: when the server restarted during a match, the page crashed over and over (no seat to draw). It now goes home with "Your seat wasn't found".
+- Tested live with two tabs on the local server. On top of #117: merge that first.
+
 ## 2026-12-17 — Yusf (@Yusf-afk), "I'm done" and the bot level on the page (#105)
 - The browser page sends `ready` on "I'm done", shows a check ✓ next to every player who is done, and has "Change my orders" (sends `ready: false`). The host of a private room picks the bot level (easy, normal, hard); everyone else sees it.
 - Tested with the local server: the level picker, the checks, and planning ending at once when everyone was done. "Change my orders" is not tested live: with one active player, "I'm done" ends planning at once.
