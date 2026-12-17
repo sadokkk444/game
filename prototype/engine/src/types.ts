@@ -24,8 +24,9 @@ export interface Battle {
 
 // ---- Static data (data/) ----
 
-export type RegionId = 'greater-tunis' | 'north-east' | 'north-west' | 'centre-east'
-                     | 'centre-west' | 'south-east' | 'south-west';
+// The fantasy map's 8 regions (#106).
+export type RegionId = 'the-heartlands' | 'greenwood' | 'sapphire-coast' | 'frostpeaks'
+                     | 'southern-sands' | 'northmarch' | 'golden-fields' | 'shadow-hills';
 
 export interface Governorate {
   id: string;

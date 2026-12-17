@@ -8,7 +8,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, arg, i, all
   return pairs;
 }, []));
 const data = new URL('../../../data/', import.meta.url);
-const governorates = JSON.parse(readFileSync(new URL('governorates.json', data), 'utf8'));
+const governorates = JSON.parse(readFileSync(new URL('fantasy/governorates.json', data), 'utf8'));   // the fantasy map (#106)
 const questionsDir = new URL('questions/', data);
 const questions = readdirSync(questionsDir).filter((f) => f.endsWith('.json')).sort()   // sorted: the file order sets the deck
   .flatMap((f) => JSON.parse(readFileSync(new URL(f, questionsDir), 'utf8')));

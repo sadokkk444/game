@@ -118,13 +118,13 @@ describe('actions out of turn', () => {
     p.say({ type: 'answer', questionId: q.question.id, value: 0 });
     p.say({ type: 'answer', questionId: q.question.id, value: 1 });
     p.say({ type: 'answer', questionId: 'nope', value: 1 });
-    p.say({ type: 'capital', at: 'tunis' });
+    p.say({ type: 'capital', at: 'northharbour' });
     p.say({ type: 'orders', round: 1, orders: [] });
     expect(p.errors()).toEqual(['already-answered', 'wrong-phase', 'wrong-phase', 'wrong-phase']);
     p.clear();
     // When the bot picks, p1 may not.
     clock.runUntil(() => p.last('view')?.view.state.split?.pickOrder[0] === 'p2');
-    p.say({ type: 'pick', at: 'tunis' });
+    p.say({ type: 'pick', at: 'northharbour' });
     expect(p.errors()).toEqual(['not-your-turn']);
   });
 

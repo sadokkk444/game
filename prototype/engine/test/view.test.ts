@@ -4,11 +4,11 @@ import type { MatchState } from '../src/index.ts';
 import { map, move, newMatch, noLuck, ordersOf, u, warState } from './helpers.ts';
 
 function scene(): MatchState {
-  const s = warState({ tunis: ['a', u(3)], sfax: ['b', u(2)], ariana: ['b', u(5, 1)], gabes: ['b', u(8)] });
-  s.governorates['ariana']!.fort = 1;
-  s.governorates['ariana']!.depot = true;
-  s.governorates['gabes']!.recruiting = u(2);
-  s.governorates['tunis']!.recruiting = u(1);
+  const s = warState({ northharbour: ['a', u(3)], amberbay: ['b', u(2)], riverford: ['b', u(5, 1)], baywatch: ['b', u(8)] });
+  s.governorates['riverford']!.fort = 1;
+  s.governorates['riverford']!.depot = true;
+  s.governorates['baywatch']!.recruiting = u(2);
+  s.governorates['northharbour']!.recruiting = u(1);
   return s;
 }
 
@@ -20,7 +20,7 @@ describe('army size estimates', () => {
 
 describe('what a phone receives', () => {
   it('own governorates exactly, with recruits', () => {
-    const g = viewFor(scene(), 'a', map).state.governorates['tunis']!;
+    const g = viewFor(scene(), 'a', map).state.governorates['northharbour']!;
     expect(g.units).toEqual(u(3));
     expect(g.recruiting).toEqual(u(1));
     expect(g.size).toBeUndefined();
@@ -28,18 +28,18 @@ describe('what a phone receives', () => {
 
   it('enemy armies only as a size, with buildings and recruits hidden', () => {
     const v = viewFor(scene(), 'a', map).state.governorates;
-    expect(v['ariana']).toEqual({ owner: 'b', size: 'medium' });
-    expect(v['gabes']).toEqual({ owner: 'b', size: 'large' });
+    expect(v['riverford']).toEqual({ owner: 'b', size: 'medium' });
+    expect(v['baywatch']).toEqual({ owner: 'b', size: 'large' });
   });
 
   it('a watchtower reveals the neighbouring governorates exactly, buildings included', () => {
     const s = scene();
-    s.governorates['tunis']!.watchtower = true;
-    const g = viewFor(s, 'a', map).state.governorates['ariana']!;
+    s.governorates['northharbour']!.watchtower = true;
+    const g = viewFor(s, 'a', map).state.governorates['riverford']!;
     expect(g.units).toEqual(u(5, 1));
     expect([g.fort, g.depot]).toEqual([1, true]);
     expect(g.recruiting).toBeUndefined();          // recruits stay secret
-    expect(viewFor(s, 'a', map).state.governorates['gabes']!.units).toBeUndefined();   // not a neighbour
+    expect(viewFor(s, 'a', map).state.governorates['baywatch']!.units).toBeUndefined();   // not a neighbour
   });
 
   it('never contains the seed secret', () => {
@@ -56,21 +56,21 @@ describe('what a phone receives', () => {
 
   it('shows an enemy hero only where its governorate is visible', () => {
     const s = scene();
-    s.players.find((p) => p.id === 'b')!.heroAt = 'ariana';
+    s.players.find((p) => p.id === 'b')!.heroAt = 'riverford';
     expect(viewFor(s, 'a', map).state.players.find((p) => p.id === 'b')!.heroAt).toBeUndefined();
-    s.governorates['tunis']!.watchtower = true;
-    expect(viewFor(s, 'a', map).state.players.find((p) => p.id === 'b')!.heroAt).toBe('ariana');
+    s.governorates['northharbour']!.watchtower = true;
+    expect(viewFor(s, 'a', map).state.players.find((p) => p.id === 'b')!.heroAt).toBe('riverford');
   });
 });
 
 describe('the reveal as each phone sees it', () => {
   function round(s: MatchState) {
     const orders = [
-      ordersOf('a', [move(['tunis', 'ariana'], u(2)), { type: 'bonus', to: 'defence' }]),
+      ordersOf('a', [move(['northharbour', 'riverford'], u(2)), { type: 'bonus', to: 'defence' }]),
       ordersOf('b', [
-        { type: 'phantom', from: 'ariana', to: 'tunis' },
-        move(['ariana', 'manouba'], u(1)),
-        { type: 'recruit', at: 'gabes', unit: 'infantry', count: 1 },
+        { type: 'phantom', from: 'riverford', to: 'northharbour' },
+        move(['riverford', 'highmeadow'], u(1)),
+        { type: 'recruit', at: 'baywatch', unit: 'infantry', count: 1 },
         { type: 'bonus', to: 'defence' },
       ]),
     ];
@@ -81,18 +81,18 @@ describe('the reveal as each phone sees it', () => {
     const s = scene();
     const seen = resultViewFor(round(s), s, 'a', map).revealedOrders.find((o) => o.playerId === 'b')!.orders;
     expect(seen).toEqual([
-      { type: 'move', path: ['ariana', 'tunis'], size: 'large' },
-      { type: 'move', path: ['ariana', 'manouba'], size: 'small' },
+      { type: 'move', path: ['riverford', 'northharbour'], size: 'large' },
+      { type: 'move', path: ['riverford', 'highmeadow'], size: 'small' },
     ]);
   });
 
   it('a watchtower shows exact units and marks phantoms', () => {
     const s = scene();
-    s.governorates['tunis']!.watchtower = true;
+    s.governorates['northharbour']!.watchtower = true;
     const seen = resultViewFor(round(s), s, 'a', map).revealedOrders.find((o) => o.playerId === 'b')!.orders;
     expect(seen).toEqual([
-      { type: 'move', path: ['ariana', 'tunis'], size: 'large', phantom: true },
-      { type: 'move', path: ['ariana', 'manouba'], size: 'small', units: u(1) },
+      { type: 'move', path: ['riverford', 'northharbour'], size: 'large', phantom: true },
+      { type: 'move', path: ['riverford', 'highmeadow'], size: 'small', units: u(1) },
     ]);
   });
 
@@ -130,17 +130,17 @@ describe('ranking, picks and the Great War in the view (#97)', () => {
   it('in the split, only the player whose turn it is gets the governorates they may pick', () => {
     const s = newMatch();
     s.phase = 'split';
-    s.governorates['tunis']!.owner = 'a';
+    s.governorates['northharbour']!.owner = 'a';
     s.split = { questionIndex: 1, pickOrder: ['a', 'b'] };
     expect(viewFor(s, 'a', map).pickable).toEqual(pickableGovernorates(s, 'a', map));
-    expect(viewFor(s, 'a', map).pickable).toEqual(['ariana', 'ben-arous', 'manouba']);
+    expect(viewFor(s, 'a', map).pickable).toEqual(['ironcrag', 'icewall', 'highmeadow', 'riverford']);   // northharbour's free neighbours, in map order
     expect(viewFor(s, 'b', map).pickable).toBeUndefined();
   });
 
   it('during the capital choice, a player may pick any of their governorates', () => {
     const s = scene();
     s.phase = 'capital';
-    expect(viewFor(s, 'b', map).pickable).toEqual(['ariana', 'sfax', 'gabes']);
+    expect(viewFor(s, 'b', map).pickable).toEqual(['amberbay', 'baywatch', 'riverford']);   // in map order
     s.phase = 'planning';
     expect(viewFor(s, 'b', map).pickable).toBeUndefined();
   });

@@ -6,7 +6,7 @@ import { realClock } from './clock.ts';
 import { startServer } from './server.ts';
 
 const data = new URL('../../data/', import.meta.url);
-const governorates = JSON.parse(readFileSync(new URL('governorates.json', data), 'utf8')) as Governorate[];
+const governorates = JSON.parse(readFileSync(new URL('fantasy/governorates.json', data), 'utf8'))   // the fantasy map (#106) as Governorate[];
 const questionsDir = new URL('questions/', data);
 const questions = readdirSync(questionsDir).filter((f) => f.endsWith('.json')).sort()
   .flatMap((f) => JSON.parse(readFileSync(new URL(f, questionsDir), 'utf8')) as Question[]);
