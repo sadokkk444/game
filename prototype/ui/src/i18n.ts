@@ -266,6 +266,9 @@ const TERRAIN: Record<Terrain, Text> = {
   desert: { ar: 'صحراء', en: 'desert' },
   plains: { ar: 'سهول', en: 'plains' },
   coast: { ar: 'ساحل', en: 'coast' },
+  forest: { ar: 'غابة', en: 'forest' },
+  swamp: { ar: 'مستنقع', en: 'swamp' },
+  snow: { ar: 'ثلج', en: 'snow' },
 };
 export const terrainName = (x: Terrain) => TERRAIN[x][lang];
 
