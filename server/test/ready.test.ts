@@ -6,19 +6,22 @@ import { questions, setup, type Phone } from './helpers.ts';
 
 const answerOf = new Map(questions.map((q) => [q.id, q.answer]));
 
-/** A match with these people, and bots in the other seats. Every person answers right and picks the first pickable. */
-function inPlanning(heroes: HeroId[], seats = heroes.length) {
+/**
+ * A match with these people, and bots in the other seats. Every person answers right and picks the first pickable,
+ * except the seats in `silentInSplit`: they answer no split question, so they win no land and start as rebels.
+ */
+function inPlanning(heroes: HeroId[], seats = heroes.length, silentInSplit: number[] = []) {
   const s = setup();
   const phones = heroes.map(() => s.phone());
   phones[0]!.say({ type: 'create-room', name: 'P1', mode: 'solo', seats });
   const code = phones[0]!.last('joined')!.code;
   phones.slice(1).forEach((p, i) => p.say({ type: 'join-room', code, name: `P${i + 2}` }));
   phones.forEach((p, i) => p.say({ type: 'pick-hero', hero: heroes[i]! }));
-  for (const p of phones) {
+  for (const [i, p] of phones.entries()) {
     const original = p.send.bind(p);
     p.send = (m) => {
       original(m);
-      if (m.type === 'question') p.say({ type: 'answer', questionId: m.question.id, value: answerOf.get(m.question.id)! });
+      if (m.type === 'question' && !(silentInSplit.includes(i) && m.phase === 'split')) p.say({ type: 'answer', questionId: m.question.id, value: answerOf.get(m.question.id)! });
       if (m.type === 'view' && m.view.pickable && m.view.state.phase === 'split') p.say({ type: 'pick', at: m.view.pickable[0]! });
       if (m.type === 'view' && m.view.pickable && m.view.state.phase === 'capital') p.say({ type: 'capital', at: m.view.pickable[0]! });
     };
@@ -121,6 +124,21 @@ describe("I'm Done", () => {
     a.clear();
     a.say({ type: 'ready', round, ready: true });
     expect(a.inbox).toEqual([]);
+  });
+
+  it('a rebel is not done by itself: they may still give resources or raise a rebel army (#116)', () => {
+    const { phones, clock, endsAt, round } = inPlanning(['veyra', 'korrik'], 3, [1]);
+    const [a, b] = phones as [Phone, Phone];
+    expect((b.last('view')!.view as PlayerView).state.players.find((p) => p.id === 'p2')).toMatchObject({ rebel: true });
+    expect(readyNow(b)).toEqual(['p3']);                       // the bot only
+    a.say({ type: 'ready', round, ready: true });
+    expect(ended(a)).toBe(false);                              // planning waits for the rebel
+    b.say({ type: 'orders', round, orders: [{ type: 'gift', to: 'p1', attack: 1 }] });
+    expect(b.last('orders-checked')!.results).toEqual([null]);         // a gift is allowed: rebels only
+    b.say({ type: 'ready', round, ready: true });
+    expect(ended(a)).toBe(true);
+    expect(clock.now()).toBeLessThan(endsAt);
+    expect([...a.errors(), ...b.errors()]).toEqual([]);
   });
 
   it('only a ready with a round and a true or false is read', () => {
