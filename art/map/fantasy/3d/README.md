@@ -1,46 +1,62 @@
 # The fantasy map in 3D (Stage 6)
 
-`lands.glb` holds the 30 lands of the fantasy map as 3D tiles, ready to import into Unity. `lands-preview.png` shows them.
-Both are built from the map data by `build-lands.py`:
+These files are the ground of the 3D map, the first of its four layers:
+
+1. **the painted ground** (`ground.jpg`);
+2. **the relief** (in `lands.glb`);
+3. **things on the land:** trees and rocks as models, villages, castles, banners, armies;
+4. **sea and light.**
+
+Layers 3 and 4 are made in the Unity scene. `lands-preview.jpg` shows layers 1 and 2, with a quick sea and light.
+It is drawn by a small Python renderer, not by Unity.
 
 ```
-python art/map/fantasy/3d/build-lands.py --preview art/map/fantasy/3d/lands-preview.png
+python art/map/fantasy/3d/build-lands.py --preview
 ```
 
-Run it again whenever `data/fantasy/map-shapes.json` or `data/fantasy/governorates.json` changes.
+It takes about a minute. Run it again whenever `data/fantasy/map-shapes.json` or `data/fantasy/governorates.json` changes.
+The random parts use a fixed seed, so every run gives the same map.
 
-## What's in the file
+## The files
 
-- **Size and axes:** glTF 2.0, Y up, 1 unit = 40 map pixels. The map is 24 × 13.5 units, centred on 0. East is +X and north is −Z.
+- **`ground.py`:** builds the relief (a height map) and the painted ground from the terrain of each land.
+  - **The relief:**
+    - mountains and snow rise into domed ranges with ridges;
+    - forests are hilly, deserts have dunes, and plains, coast and swamp stay low;
+    - the shore has cliffs, except on coast land, which slopes down to a beach.
+  - **The painted ground:**
+    - plains are field plots with hedges;
+    - forests are dense round tree crowns;
+    - mountains are rock with snow on the peaks;
+    - deserts are sand dunes, swamps have pools, and coast land has beaches;
+    - light comes from the north-west, with a thin light line on every border.
+- **`build-lands.py`:** builds `lands.glb` and `ground.jpg`.
+- **`lands.glb`:** the 30 lands as 3D tiles whose tops follow the relief. It is about 59,000 triangles and 1.9 MB.
+- **`ground.jpg`:** the texture over the whole map, 2880 × 1620.
+
+## What's in `lands.glb`
+
+- **Size and axes:** glTF 2.0, Y up, 1 unit = 40 map units. The map is 24 × 13.5 units, centred on 0. East is +X and north is −Z.
 - **Orientation in Unity:** depending on the importer, the map may come in turned 180° about Y. It is never mirrored.
+- **Sea level:** y = 0.08. A water plane at that height hides the tiles' feet, and the highest peaks are at about y = 0.9.
 - **One object per land,** named by its id (`goldfield`, `icewall`…). In code, `transform.Find(id)` finds it.
-- **Two parts per land:**
-  - the top, with one material per terrain (`terrain-plains`, `terrain-forest`…);
-  - the sides, with the `cliff` material.
-- **A child `<id>-label`** sits on the top of each land, where its name and its armies go.
+- **The top** has the `ground` material, textured with `ground.jpg`. Its UVs cover the whole map: u = x / 960 and v = y / 540 in map units.
+- **The cliffs** run only along the sea, with the `cliff` material.
+- **A child `<id>-label`** sits on the ground at the land's label point, where its name and its armies go.
 - **Extras** on each land: `id`, `region`, `terrain`, `value`. Unity's importer may drop them; the same facts are in `data/fantasy/governorates.json`.
-- **Neighbours share their border points,** so the tiles fit together with no gap.
 
-## Heights and colours (starting values)
+## Checked on every build (the script stops if one fails)
 
-- **Tile thickness:** every tile is 0.25 thick.
-- **Extra height on top, by terrain:**
-  - mountains +0.3;
-  - snow +0.22;
-  - forest +0.08;
-  - desert +0.04;
-  - plains, coast and swamp +0.
-- **Colours:** the same as `../render.py`. In Unity the materials are meant to be replaced (real textures, the owner's colour on the edge, the selected land lit up).
+- Each land's triangles cover exactly its outline's area.
+- Every border point is a corner of the mesh, so neighbouring lands meet without a crack. They share every border point at the same height.
+- Every top faces up, and every cliff faces out to sea.
+- The file reads back as valid glTF (checked separately, together with a drawing of the mesh from above).
 
-## Checked when it was built
+It has not been opened in Unity yet, because Unity isn't installed yet.
 
-- Every face points outward, and every top faces up.
-- The file reads back as valid glTF.
-- Each land's top covers exactly its outline's area.
+## Next, in Unity
 
-It was not yet opened in Unity, which isn't installed yet.
-
-## Not here yet
-
-Trees, rocks and mountain peaks as props on the tiles, sea and coast, borders drawn as lines, and the armies.
-Those come in the Unity scene.
+- **Water:** a water material at y = 0.08, with foam along the coast.
+- **Props:** tree and rock models scattered on forests and mountains, then villages and castles.
+- **Owner colours:** tinting a land or its border, and lighting up the selected land, by a shader or by an overlay on top of `ground.jpg`.
+- **Armies and banners** on the `<id>-label` points.
