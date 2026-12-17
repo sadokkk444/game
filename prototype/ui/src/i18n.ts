@@ -317,13 +317,14 @@ const BUILDINGS: Record<'fort' | 'depot' | 'watchtower', Text> = {
 export const buildingName = (b: 'fort' | 'depot' | 'watchtower') => BUILDINGS[b][lang];
 
 const REGIONS: Record<RegionId, Text> = {
-  'greater-tunis': { ar: 'تونس الكبرى', en: 'Greater Tunis' },
-  'north-east': { ar: 'الشمال الشرقي', en: 'North-East' },
-  'north-west': { ar: 'الشمال الغربي', en: 'North-West' },
-  'centre-east': { ar: 'الوسط الشرقي', en: 'Centre-East' },
-  'centre-west': { ar: 'الوسط الغربي', en: 'Centre-West' },
-  'south-east': { ar: 'الجنوب الشرقي', en: 'South-East' },
-  'south-west': { ar: 'الجنوب الغربي', en: 'South-West' },
+  'the-heartlands': { ar: 'أرض القلب', en: 'The Heartlands' },
+  'greenwood': { ar: 'الغابة الخضراء', en: 'Greenwood' },
+  'sapphire-coast': { ar: 'الساحل الياقوتي', en: 'Sapphire Coast' },
+  'frostpeaks': { ar: 'قمم الصقيع', en: 'Frostpeaks' },
+  'southern-sands': { ar: 'الرمال الجنوبية', en: 'Southern Sands' },
+  'northmarch': { ar: 'الثغور الشمالية', en: 'Northmarch' },
+  'golden-fields': { ar: 'الحقول الذهبية', en: 'Golden Fields' },
+  'shadow-hills': { ar: 'التلال المظلمة', en: 'Shadow Hills' },
 };
 export const regionName = (r: RegionId) => REGIONS[r][lang];
 

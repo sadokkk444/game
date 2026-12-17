@@ -19,10 +19,10 @@ function nextRound(s: MatchState): MatchState {
 }
 
 describe('spells', () => {
-  const base = () => withHero(quiet({ tunis: ['a', u(3)], ariana: ['b', u(3)] }), 'a', 'mirell');
+  const base = () => withHero(quiet({ northharbour: ['a', u(3)], riverford: ['b', u(3)] }), 'a', 'mirell');
 
   it('only with the player\'s own hero, once per round', () => {
-    expect(checkOrders(base(), map, 'a', [spell('korrik', { target: 'tunis' }), spell('mirell'), spell('mirell')]))
+    expect(checkOrders(base(), map, 'a', [spell('korrik', { target: 'northharbour' }), spell('mirell'), spell('mirell')]))
       .toEqual(['wrong-hero', null, 'one-spell']);
   });
 
@@ -51,24 +51,24 @@ describe('spells', () => {
 });
 
 describe('Veyra: reveals the orders of two enemy governorates', () => {
-  const s = () => withHero(quiet({ tunis: ['a', u(3)], ariana: ['b', u(5)], manouba: ['b', u(4)], bizerte: ['b', u(2)] }), 'a', 'veyra');
-  const veyra = spell('veyra', { targets: ['ariana', 'manouba'] });
+  const s = () => withHero(quiet({ northharbour: ['a', u(3)], riverford: ['b', u(5)], highmeadow: ['b', u(4)], wheatmoor: ['b', u(2)] }), 'a', 'veyra');
+  const veyra = spell('veyra', { targets: ['riverford', 'highmeadow'] });
   const bOrders = ordersOf('b', [
-    move(['ariana', 'tunis'], u(5)),
-    { type: 'phantom', from: 'manouba', to: 'tunis' },
-    move(['bizerte', 'manouba'], u(2)),
+    move(['riverford', 'northharbour'], u(5)),
+    { type: 'phantom', from: 'highmeadow', to: 'northharbour' },
+    move(['wheatmoor', 'highmeadow'], u(2)),
   ]);
 
   it('two different enemy governorates', () => {
-    expect(checkOrders(s(), map, 'a', [spell('veyra', { targets: ['ariana'] })])).toEqual(['bad-target']);
-    expect(checkOrders(s(), map, 'a', [spell('veyra', { targets: ['ariana', 'ariana'] })])).toEqual(['bad-target']);
-    expect(checkOrders(s(), map, 'a', [spell('veyra', { targets: ['ariana', 'tunis'] })])).toEqual(['bad-target']);
+    expect(checkOrders(s(), map, 'a', [spell('veyra', { targets: ['riverford'] })])).toEqual(['bad-target']);
+    expect(checkOrders(s(), map, 'a', [spell('veyra', { targets: ['riverford', 'riverford'] })])).toEqual(['bad-target']);
+    expect(checkOrders(s(), map, 'a', [spell('veyra', { targets: ['riverford', 'northharbour'] })])).toEqual(['bad-target']);
   });
 
   it('before resolution, with exact units and phantoms marked; nothing from elsewhere', () => {
     expect(revealedFor(s(), [ordersOf('a', [veyra]), bOrders], 'a', map)).toEqual([
-      { at: 'ariana', orders: [{ type: 'move', path: ['ariana', 'tunis'], size: 'medium', units: u(5) }] },
-      { at: 'manouba', orders: [{ type: 'move', path: ['manouba', 'tunis'], size: 'large', phantom: true }] },
+      { at: 'riverford', orders: [{ type: 'move', path: ['riverford', 'northharbour'], size: 'medium', units: u(5) }] },
+      { at: 'highmeadow', orders: [{ type: 'move', path: ['highmeadow', 'northharbour'], size: 'large', phantom: true }] },
     ]);
     expect(revealedFor(s(), [ordersOf('a', []), bOrders], 'a', map)).toEqual([]);
   });
@@ -77,102 +77,102 @@ describe('Veyra: reveals the orders of two enemy governorates', () => {
     const before = s();
     const r = resolve(before, [ordersOf('a', [veyra]), bOrders]);
     const seen = resultViewFor(r, before, 'a', map).revealedOrders.find((o) => o.playerId === 'b')!.orders;
-    expect(seen).toContainEqual({ type: 'move', path: ['manouba', 'tunis'], size: 'large', phantom: true });
-    expect(seen).toContainEqual({ type: 'move', path: ['bizerte', 'manouba'], size: 'small' });   // bizerte stays hidden
+    expect(seen).toContainEqual({ type: 'move', path: ['highmeadow', 'northharbour'], size: 'large', phantom: true });
+    expect(seen).toContainEqual({ type: 'move', path: ['wheatmoor', 'highmeadow'], size: 'small' });   // wheatmoor stays hidden
   });
 });
 
 describe('Korrik: 3 free infantry', () => {
   it('in one of his governorates, ready next round, at no cost', () => {
-    const s = withHero(quiet({ tunis: ['a', u(3)] }), 'a', 'korrik');
-    const r = resolve(s, [ordersOf('a', [spell('korrik', { target: 'tunis' })])]);
-    expect(r.newState.governorates['tunis']!.recruiting).toEqual(u(3));
+    const s = withHero(quiet({ northharbour: ['a', u(3)] }), 'a', 'korrik');
+    const r = resolve(s, [ordersOf('a', [spell('korrik', { target: 'northharbour' })])]);
+    expect(r.newState.governorates['northharbour']!.recruiting).toEqual(u(3));
     expect(player(r.newState, 'a').attack).toBe(10);
   });
 
   it('only where he owns and where they fit', () => {
-    const s = withHero(quiet({ tunis: ['a', u(8)], ariana: ['b', u(1)] }), 'a', 'korrik');
-    expect(checkOrders(s, map, 'a', [spell('korrik', { target: 'ariana' })])).toEqual(['not-owned']);
-    expect(checkOrders(s, map, 'a', [spell('korrik', { target: 'tunis' })])).toEqual(['governorate-full']);
+    const s = withHero(quiet({ northharbour: ['a', u(8)], riverford: ['b', u(1)] }), 'a', 'korrik');
+    expect(checkOrders(s, map, 'a', [spell('korrik', { target: 'riverford' })])).toEqual(['not-owned']);
+    expect(checkOrders(s, map, 'a', [spell('korrik', { target: 'northharbour' })])).toEqual(['governorate-full']);
   });
 });
 
 describe('Draxen: changes one army\'s order after the reveal', () => {
-  const s = () => withHero(quiet({ tunis: ['a', u(6)], ariana: ['b', u(3)], manouba: ['b', u(1)] }), 'a', 'draxen');
-  const orders = ordersOf('a', [spell('draxen'), move(['tunis', 'ariana'], u(6))]);
-  const redirect: Redirect = { playerId: 'a', round: 1, move: 1, path: ['tunis', 'manouba'] };
+  const s = () => withHero(quiet({ northharbour: ['a', u(6)], riverford: ['b', u(3)], highmeadow: ['b', u(1)] }), 'a', 'draxen');
+  const orders = ordersOf('a', [spell('draxen'), move(['northharbour', 'riverford'], u(6))]);
+  const redirect: Redirect = { playerId: 'a', round: 1, move: 1, path: ['northharbour', 'highmeadow'] };
 
   it('the army goes to the new target', () => {
     const r = resolve(s(), [orders], [redirect]);
-    expect(r.newState.governorates['manouba']!.owner).toBe('a');
-    expect(r.newState.governorates['ariana']!.owner).toBe('b');
+    expect(r.newState.governorates['highmeadow']!.owner).toBe('a');
+    expect(r.newState.governorates['riverford']!.owner).toBe('b');
     expect(r.redirects).toEqual([redirect]);
   });
 
   it('only with a Draxen spell this round, from the same start', () => {
     expect(checkRedirect(s(), map, orders, redirect)).toBeNull();
-    expect(checkRedirect(s(), map, ordersOf('a', [move(['tunis', 'ariana'], u(6))]), { ...redirect, move: 0 })).toBe('no-spell');
-    expect(checkRedirect(s(), map, orders, { ...redirect, path: ['ariana', 'manouba'] })).toBe('bad-target');
-    expect(checkRedirect(s(), map, orders, { ...redirect, path: ['tunis', 'sfax'] })).toBe('not-neighbour');
-    const r = resolve(s(), [orders], [{ ...redirect, path: ['tunis', 'sfax'] }]);
+    expect(checkRedirect(s(), map, ordersOf('a', [move(['northharbour', 'riverford'], u(6))]), { ...redirect, move: 0 })).toBe('no-spell');
+    expect(checkRedirect(s(), map, orders, { ...redirect, path: ['riverford', 'highmeadow'] })).toBe('bad-target');
+    expect(checkRedirect(s(), map, orders, { ...redirect, path: ['northharbour', 'amberbay'] })).toBe('not-neighbour');
+    const r = resolve(s(), [orders], [{ ...redirect, path: ['northharbour', 'amberbay'] }]);
     expect(r.redirects).toEqual([]);
-    expect(r.newState.governorates['ariana']!.owner).toBe('a');
+    expect(r.newState.governorates['riverford']!.owner).toBe('a');
   });
 });
 
 describe('Brakka: shield', () => {
-  const s = () => withHero(quiet({ tunis: ['a', u(8)], ariana: ['b', u(1)] }), 'b', 'brakka');
+  const s = () => withHero(quiet({ northharbour: ['a', u(8)], riverford: ['b', u(1)] }), 'b', 'brakka');
 
   it('the governorate where she stands cannot be captured this round: attacks on it stay home', () => {
     const r = resolve(s(), [
-      ordersOf('a', [move(['tunis', 'ariana'], u(8))]),
-      ordersOf('b', [spell('brakka', { target: 'ariana' })]),
+      ordersOf('a', [move(['northharbour', 'riverford'], u(8))]),
+      ordersOf('b', [spell('brakka', { target: 'riverford' })]),
     ]);
-    expect(r.newState.governorates['ariana']!.owner).toBe('b');
-    expect(r.newState.governorates['ariana']!.shieldedRound).toBe(1);
-    expect(r.newState.governorates['tunis']!.units).toEqual(u(8));
+    expect(r.newState.governorates['riverford']!.owner).toBe('b');
+    expect(r.newState.governorates['riverford']!.shieldedRound).toBe(1);
+    expect(r.newState.governorates['northharbour']!.units).toEqual(u(8));
     expect(r.battles).toEqual([]);
   });
 
   it('only where she stands', () => {
     const t = s();
-    t.governorates['bizerte']!.owner = 'b';
-    expect(checkOrders(t, map, 'b', [spell('brakka', { target: 'bizerte' })])).toEqual(['bad-target']);
+    t.governorates['wheatmoor']!.owner = 'b';
+    expect(checkOrders(t, map, 'b', [spell('brakka', { target: 'wheatmoor' })])).toEqual(['bad-target']);
   });
 });
 
 describe('Tivor: destroys one fort level before his attack', () => {
   const s = () => {
-    const t = withHero(quiet({ tunis: ['a', u(1)], ariana: ['b', u(5)] }), 'a', 'tivor');
-    t.governorates['ariana']!.fort = 2;
+    const t = withHero(quiet({ northharbour: ['a', u(1)], riverford: ['b', u(5)] }), 'a', 'tivor');
+    t.governorates['riverford']!.fort = 2;
     return t;
   };
 
   it('even when the attack fails', () => {
-    const r = resolve(s(), [ordersOf('a', [move(['tunis', 'ariana'], u(1)), spell('tivor', { move: 0 })])]);
-    expect(r.newState.governorates['ariana']!.owner).toBe('b');
-    expect(r.newState.governorates['ariana']!.fort).toBe(1);
+    const r = resolve(s(), [ordersOf('a', [move(['northharbour', 'riverford'], u(1)), spell('tivor', { move: 0 })])]);
+    expect(r.newState.governorates['riverford']!.owner).toBe('b');
+    expect(r.newState.governorates['riverford']!.fort).toBe(1);
   });
 
   it('names one of the player\'s own attacks', () => {
     expect(checkOrders(s(), map, 'a', [spell('tivor', { move: 1 }), { type: 'bonus', to: 'attack' }]))
       .toEqual(['bad-target', null]);
-    expect(checkOrders(s(), map, 'a', [spell('tivor', { move: 1 }), move(['tunis', 'ariana'], u(1))]))
+    expect(checkOrders(s(), map, 'a', [spell('tivor', { move: 1 }), move(['northharbour', 'riverford'], u(1))]))
       .toEqual([null, null]);
   });
 });
 
 describe('Mirell: half of her fallen units come back', () => {
   it('at her capital, after the battles', () => {
-    const s = withHero(quiet({ tunis: ['a', u(2)], manouba: ['a', u(4)], ariana: ['b', u(10)] }), 'a', 'mirell');
-    const r = resolve(s, [ordersOf('a', [move(['manouba', 'ariana'], u(4)), spell('mirell')])]);
+    const s = withHero(quiet({ northharbour: ['a', u(2)], highmeadow: ['a', u(4)], riverford: ['b', u(10)] }), 'a', 'mirell');
+    const r = resolve(s, [ordersOf('a', [move(['highmeadow', 'riverford'], u(4)), spell('mirell')])]);
     expect(r.battles[0]!.losses['a']).toEqual(u(4));
-    expect(r.newState.governorates['tunis']!.units).toEqual(u(4));
+    expect(r.newState.governorates['northharbour']!.units).toEqual(u(4));
   });
 });
 
 describe('pacts', () => {
-  const s = () => quiet({ tunis: ['a', u(3)], ariana: ['b', u(3)] });
+  const s = () => quiet({ northharbour: ['a', u(3)], riverford: ['b', u(3)] });
 
   it('an offer accepted the next round starts a 3-round pact, with its payment', () => {
     const r1 = resolve(s(), [ordersOf('a', [{ type: 'pact-offer', to: 'b', payment: { attack: 2 } }])]);
@@ -216,7 +216,7 @@ describe('pacts', () => {
   it('attacking a pact partner: Traitor for 3 rounds, -10% for 2, the pact ends, no new pacts', () => {
     const t = s();
     t.pacts = [{ a: 'a', b: 'b', untilRound: 3 }];
-    const r = resolve(t, [ordersOf('a', [move(['tunis', 'ariana'], u(1))])]);
+    const r = resolve(t, [ordersOf('a', [move(['northharbour', 'riverford'], u(1))])]);
     const a = player(r.newState, 'a');
     expect([a.traitorUntilRound, a.weakenedUntilRound]).toEqual([4, 3]);
     expect(r.events).toContainEqual({ type: 'traitor', player: 'a', untilRound: 4 });
@@ -226,19 +226,19 @@ describe('pacts', () => {
 
   it('the -10% does not apply to the betraying attack itself', () => {
     const t = s();
-    const plain = resolve(t, [ordersOf('a', [move(['tunis', 'ariana'], u(3))])]).battles[0]!.sides[0]!.strength;
+    const plain = resolve(t, [ordersOf('a', [move(['northharbour', 'riverford'], u(3))])]).battles[0]!.sides[0]!.strength;
     t.pacts = [{ a: 'a', b: 'b', untilRound: 3 }];
-    expect(resolve(t, [ordersOf('a', [move(['tunis', 'ariana'], u(3))])]).battles[0]!.sides[0]!.strength).toBe(plain);
+    expect(resolve(t, [ordersOf('a', [move(['northharbour', 'riverford'], u(3))])]).battles[0]!.sides[0]!.strength).toBe(plain);
   });
 });
 
 describe('rebels', () => {
-  /** 'a' has lost everything; tunis was theirs. */
+  /** 'a' has lost everything; northharbour was theirs. */
   function rebelState(): MatchState {
-    const s = quiet({ ariana: ['b', u(2)], tunis: ['b', u(0)] });   // b's capital is ariana
+    const s = quiet({ riverford: ['b', u(2)], northharbour: ['b', u(0)] });   // b's capital is riverford
     const a = player(s, 'a');
     a.rebel = true;
-    a.formerGovernorates = ['tunis'];
+    a.formerGovernorates = ['northharbour'];
     delete a.capital;
     delete a.heroAt;
     return s;
@@ -252,24 +252,24 @@ describe('rebels', () => {
 
   it('a rebel army of up to 5 units appears in a former governorate and attacks it', () => {
     const s = rebelState();
-    expect(checkOrders(s, map, 'a', [{ type: 'rebel-recruit', at: 'tunis', units: u(6) }])).toEqual(['rebel-army-max']);
-    expect(checkOrders(s, map, 'a', [{ type: 'rebel-recruit', at: 'ariana', units: u(2) }])).toEqual(['not-former']);
-    expect(checkOrders(s, map, 'a', [{ type: 'rebel-recruit', at: 'tunis', units: u(2) }, { type: 'rebel-recruit', at: 'tunis', units: u(1) }]))
+    expect(checkOrders(s, map, 'a', [{ type: 'rebel-recruit', at: 'northharbour', units: u(6) }])).toEqual(['rebel-army-max']);
+    expect(checkOrders(s, map, 'a', [{ type: 'rebel-recruit', at: 'riverford', units: u(2) }])).toEqual(['not-former']);
+    expect(checkOrders(s, map, 'a', [{ type: 'rebel-recruit', at: 'northharbour', units: u(2) }, { type: 'rebel-recruit', at: 'northharbour', units: u(1) }]))
       .toEqual([null, 'rebel-army-max']);
   });
 
   it('retaking a governorate makes the rebel a normal player, with it as capital', () => {
-    const r = resolve(rebelState(), [ordersOf('a', [{ type: 'rebel-recruit', at: 'tunis', units: u(2) }])]);
+    const r = resolve(rebelState(), [ordersOf('a', [{ type: 'rebel-recruit', at: 'northharbour', units: u(2) }])]);
     const a = player(r.newState, 'a');
-    expect(r.newState.governorates['tunis']!.owner).toBe('a');
-    expect([a.rebel, a.capital, a.attack]).toEqual([false, 'tunis', 8]);
-    expect(r.events).toContainEqual({ type: 'rebel-returned', player: 'a', at: 'tunis' });
+    expect(r.newState.governorates['northharbour']!.owner).toBe('a');
+    expect([a.rebel, a.capital, a.attack]).toEqual([false, 'northharbour', 8]);
+    expect(r.events).toContainEqual({ type: 'rebel-returned', player: 'a', at: 'northharbour' });
   });
 
   it('a player who becomes a rebel loses their pacts', () => {
-    const s = quiet({ tunis: ['b', u(6)], ariana: ['a', u(0)] });
+    const s = quiet({ northharbour: ['b', u(6)], riverford: ['a', u(0)] });
     s.pacts = [{ a: 'a', b: 'c', untilRound: 3 }];
-    const r = resolve(s, [ordersOf('b', [move(['tunis', 'ariana'], u(6))])]);
+    const r = resolve(s, [ordersOf('b', [move(['northharbour', 'riverford'], u(6))])]);
     expect(player(r.newState, 'a').rebel).toBe(true);
     expect(r.newState.pacts).toEqual([]);
   });

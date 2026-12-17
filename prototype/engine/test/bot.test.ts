@@ -52,8 +52,8 @@ describe('bot split and capital', () => {
 
   it('chooses as capital the governorate with the most of its own neighbours', () => {
     const s = newMatch();
-    for (const id of ['tunis', 'ariana', 'ben-arous', 'manouba']) s.governorates[id]!.owner = 'a';
-    expect(botCapital(s, 'a', map)).toBe('tunis');
+    for (const id of ['northharbour', 'riverford', 'icewall', 'highmeadow']) s.governorates[id]!.owner = 'a';
+    expect(botCapital(s, 'a', map)).toBe('highmeadow');   // 3 own neighbours, like northharbour; first in map order
     expect(botCapital(s, 'b', map)).toBeUndefined();
   });
 });
@@ -61,33 +61,33 @@ describe('bot split and capital', () => {
 describe('bot orders', () => {
   it('are always allowed by the engine', () => {
     for (let seed = 0; seed < 30; seed++) {
-      const s = warState({ tunis: ['a', u(6)], ariana: ['b', u(1)], manouba: ['a', u(3)], 'ben-arous': ['b', u(4)] });
+      const s = warState({ northharbour: ['a', u(6)], riverford: ['b', u(1)], highmeadow: ['a', u(3)], 'icewall': ['b', u(4)] });
       const orders = botOrders(s, 'a', map, createRng(`o${seed}`));
       expect(checkOrders(s, map, 'a', orders).every((e) => e === null)).toBe(true);
     }
   });
 
   it('attack a weak neighbour and leave one unit home', () => {
-    const s = warState({ tunis: ['a', u(8)], ariana: ['b', u(1)], 'ben-arous': ['a', u(2)], manouba: ['a', u(2)] });
+    const s = warState({ northharbour: ['a', u(8)], riverford: ['b', u(1)], 'icewall': ['a', u(2)], highmeadow: ['a', u(2)] });
     const move = botOrders(s, 'a', map, createRng('atk')).find((o) => o.type === 'move');
-    expect(move).toMatchObject({ type: 'move', path: ['tunis', 'ariana'], units: u(7) });
+    expect(move).toMatchObject({ type: 'move', path: ['northharbour', 'riverford'], units: u(7) });
   });
 
   it('do not attack a much stronger army', () => {
-    const s = warState({ tunis: ['a', u(2)], ariana: ['b', u(10)], 'ben-arous': ['b', u(10)], manouba: ['b', u(10)] });
+    const s = warState({ northharbour: ['a', u(2)], riverford: ['b', u(10)], 'icewall': ['b', u(10)], highmeadow: ['b', u(10)] });
     s.players.find((p) => p.id === 'a')!.attack = 0;
     expect(botOrders(s, 'a', map, createRng('safe')).filter((o) => o.type === 'move')).toEqual([]);
   });
 
   it('recruit no more than they can pay for', () => {
-    const s = warState({ tunis: ['a', u(0)], ariana: ['a', u(0)] });
+    const s = warState({ northharbour: ['a', u(0)], riverford: ['a', u(0)] });
     s.players.find((p) => p.id === 'a')!.attack = 2;
     const recruits = botOrders(s, 'a', map, createRng('r')).filter((o) => o.type === 'recruit');
     expect(recruits.reduce((n, o) => n + (o.type === 'recruit' ? o.count : 0), 0)).toBeLessThanOrEqual(2);
   });
 
   it('a rebel bot sends nothing', () => {
-    const s = warState({ tunis: ['b', u(1)] });
+    const s = warState({ northharbour: ['b', u(1)] });
     s.players.find((p) => p.id === 'a')!.rebel = true;
     expect(botOrders(s, 'a', map, createRng('x'))).toEqual([]);
   });

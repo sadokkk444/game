@@ -183,14 +183,14 @@ describe('messages from phones', () => {
     expect(parseClientMessage('{oops')).toBeNull();
     expect(parseClientMessage('{"type":"fly"}')).toBeNull();
     expect(parseClientMessage('{"type":"pick-hero","hero":"zeus"}')).toBeNull();
-    expect(parseClientMessage('{"type":"orders","round":1,"orders":[{"type":"move","path":"tunis"}]}')).toBeNull();
+    expect(parseClientMessage('{"type":"orders","round":1,"orders":[{"type":"move","path":"northharbour"}]}')).toBeNull();
     expect(parseClientMessage('{"type":"join-room","code":"K7P2","name":"Yusf"}')).toEqual({ type: 'join-room', code: 'K7P2', name: 'Yusf' });
   });
 
   it('match actions need a room', () => {
     const { phone } = setup();
     const p = phone();
-    p.say({ type: 'pick', at: 'tunis' });
+    p.say({ type: 'pick', at: 'northharbour' });
     p.say({ type: 'start-match' });
     expect(p.errors()).toEqual(['not-in-room', 'not-in-room']);
   });

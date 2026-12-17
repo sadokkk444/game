@@ -43,16 +43,16 @@ describe('bot levels answer questions', () => {
 });
 
 describe('bot levels plan their orders', () => {
-  // Two armies of 'a' next to b's Manouba; every other neighbour is far too strong to attack.
+  // Two armies of 'a' next to b's Highmeadow; every other neighbour is far too strong to attack.
   const joinable = () => warState({
-    tunis: ['a', u(4)], 'ben-arous': ['a', u(4)], bizerte: ['b', u(2)], manouba: ['b', u(4)],
-    ariana: ['c', u(10)], zaghouan: ['c', u(10)], nabeul: ['c', u(10)],
+    northharbour: ['a', u(4)], icewall: ['a', u(4)], highmeadow: ['b', u(4)],
+    riverford: ['c', u(10)], gullcliff: ['c', u(10)], ironcrag: ['c', u(10)],
   });
 
   it('every level gives only orders the engine allows', () => {
     for (const level of BOT_LEVELS) {
       for (let seed = 0; seed < 20; seed++) {
-        const s = warState({ tunis: ['a', u(6)], ariana: ['b', u(1)], manouba: ['a', u(3)], 'ben-arous': ['b', u(4)] });
+        const s = warState({ northharbour: ['a', u(6)], riverford: ['b', u(1)], highmeadow: ['a', u(3)], 'icewall': ['b', u(4)] });
         const orders = botOrders(s, 'a', map, createRng(`ok${seed}`), level);
         expect(checkOrders(s, map, 'a', orders).every((e) => e === null)).toBe(true);
       }
@@ -64,42 +64,42 @@ describe('bot levels plan their orders', () => {
     expect(sent('easy')).toEqual([]);
     for (const level of ['normal', 'hard'] as const) {
       const list = sent(level);
-      expect(list.map((o) => o.type === 'move' && o.path).sort()).toEqual([['ben-arous', 'manouba'], ['tunis', 'manouba']]);
+      expect(list.map((o) => o.type === 'move' && o.path).sort()).toEqual([['icewall', 'highmeadow'], ['northharbour', 'highmeadow']]);
     }
   });
 
   it('a joined attack sends 10 units at most', () => {
-    // 6 + 6 units could go, against about 8 or 9 that 'a' sees in Manouba (a large army): 10 go.
+    // 6 + 6 units could go, against about 8 or 9 that 'a' sees in Highmeadow (a large army): 10 go.
     const s = warState({
-      tunis: ['a', u(6)], 'ben-arous': ['a', u(6)], bizerte: ['b', u(2)], manouba: ['b', u(10)],
-      ariana: ['c', u(10)], zaghouan: ['c', u(10)], nabeul: ['c', u(10)],
+      northharbour: ['a', u(6)], icewall: ['a', u(6)], highmeadow: ['b', u(10)],
+      riverford: ['c', u(10)], gullcliff: ['c', u(10)], ironcrag: ['c', u(10)],
     });
     const list = moves(botOrders(s, 'a', map, createRng('cap'), 'hard', 'aggressive'));
-    const toManouba = list.filter((o) => o.type === 'move' && o.path[1] === 'manouba');
-    expect(toManouba).toHaveLength(2);
-    expect(toManouba.reduce((n, o) => n + (o.type === 'move' ? o.units.infantry + o.units.archer + o.units.cavalry : 0), 0)).toBe(10);
+    const toHighmeadow = list.filter((o) => o.type === 'move' && o.path[1] === 'highmeadow');
+    expect(toHighmeadow).toHaveLength(2);
+    expect(toHighmeadow.reduce((n, o) => n + (o.type === 'move' ? o.units.infantry + o.units.archer + o.units.cavalry : 0), 0)).toBe(10);
   });
 
   it('normal and hard recruit the unit that beats the armies they can see next door; easy recruits infantry', () => {
-    // 'a' sees b's archers in Ariana through its watchtower: cavalry beats archers.
-    const s = warState({ tunis: ['a', u(2)], ariana: ['b', u(0, 6)], manouba: ['a', u(2)], 'ben-arous': ['a', u(2)] });
-    s.governorates['tunis']!.watchtower = true;
+    // 'a' sees b's archers in Riverford through its watchtower: cavalry beats archers.
+    const s = warState({ northharbour: ['a', u(2)], riverford: ['b', u(0, 6)], highmeadow: ['a', u(2)], 'icewall': ['a', u(2)] });
+    s.governorates['northharbour']!.watchtower = true;
     s.players.find((p) => p.id === 'a')!.attack = 30;
-    const unitAt = (level: BotLevel) => recruits(botOrders(s, 'a', map, createRng('ctr'), level)).find((o) => o.type === 'recruit' && o.at === 'tunis');
+    const unitAt = (level: BotLevel) => recruits(botOrders(s, 'a', map, createRng('ctr'), level)).find((o) => o.type === 'recruit' && o.at === 'northharbour');
     expect(unitAt('easy')).toMatchObject({ unit: 'infantry' });
     expect(unitAt('normal')).toMatchObject({ unit: 'cavalry' });
     expect(unitAt('hard')).toMatchObject({ unit: 'cavalry' });
   });
 
   it('an army it cannot see counts as infantry, so it recruits archers against it', () => {
-    const s = warState({ tunis: ['a', u(2)], ariana: ['b', u(0, 6)], manouba: ['a', u(2)], 'ben-arous': ['a', u(2)] });
+    const s = warState({ northharbour: ['a', u(2)], riverford: ['b', u(0, 6)], highmeadow: ['a', u(2)], 'icewall': ['a', u(2)] });
     s.players.find((p) => p.id === 'a')!.attack = 30;
-    expect(recruits(botOrders(s, 'a', map, createRng('ctr'), 'hard')).find((o) => o.type === 'recruit' && o.at === 'tunis'))
+    expect(recruits(botOrders(s, 'a', map, createRng('ctr'), 'hard')).find((o) => o.type === 'recruit' && o.at === 'northharbour'))
       .toMatchObject({ unit: 'archer' });
   });
 
   it('falls back to infantry when it cannot pay for the better unit', () => {
-    const s = warState({ tunis: ['a', u(2)], ariana: ['b', u(1)] });
+    const s = warState({ northharbour: ['a', u(2)], riverford: ['b', u(1)] });
     s.players.find((p) => p.id === 'a')!.attack = 3;       // 1 for upkeep, 2 to spend: not 3 archers, but 2 infantry
     const list = recruits(botOrders(s, 'a', map, createRng('cheap'), 'hard'));
     expect(list.length).toBeGreaterThan(0);
@@ -107,10 +107,10 @@ describe('bot levels plan their orders', () => {
   });
 
   it('hard builds depots in its safest governorates while the war is long, but not near the end', () => {
-    const s = warState({ tunis: ['a', u(2)], ariana: ['a', u(2)], manouba: ['a', u(2)], 'ben-arous': ['a', u(2)] });
+    const s = warState({ northharbour: ['a', u(2)], riverford: ['a', u(2)], highmeadow: ['a', u(2)], 'icewall': ['a', u(2)] });
     s.players.find((p) => p.id === 'a')!.defence = 20;
     const depots = (orders: Order[]) => orders.filter((o) => o.type === 'build' && o.building === 'depot');
-    expect(depots(botOrders(s, 'a', map, createRng('dep'), 'hard'))).toContainEqual({ type: 'build', at: 'tunis', building: 'depot' });
+    expect(depots(botOrders(s, 'a', map, createRng('dep'), 'hard'))).toContainEqual({ type: 'build', at: 'northharbour', building: 'depot' });
     expect(depots(botOrders(s, 'a', map, createRng('dep'), 'normal'))).toEqual([]);
     s.phaseEndsAt = s.warEndsAt! - 60_000;                 // one minute of war left
     expect(depots(botOrders(s, 'a', map, createRng('dep'), 'hard'))).toEqual([]);
@@ -122,33 +122,33 @@ describe('bot levels plan their orders', () => {
       return botOrders(s, 'a', map, createRng('pact'), 'hard').filter((o) => o.type === 'pact-accept').map((o) => o.type === 'pact-accept' && o.from);
     };
     // 'c' leads (it holds every governorate not listed) and 'b' is far away: only b's offer is taken.
-    const quiet = warState({ tunis: ['a', u(2)], tataouine: ['b', u(2)] });
+    const quiet = warState({ northharbour: ['a', u(2)], dustgate: ['b', u(2)] });
     expect(offers(quiet, ['b', 'c'])).toEqual(['b']);
-    // 'a' attacks b's weak Ariana this round, so it turns b down.
-    const war = warState({ tunis: ['a', u(8)], ariana: ['b', u(1)], tataouine: ['b', u(2)] });
+    // 'a' attacks b's weak Riverford this round, so it turns b down.
+    const war = warState({ northharbour: ['a', u(8)], riverford: ['b', u(1)], dustgate: ['b', u(2)] });
     expect(offers(war, ['b'])).toEqual([]);
   });
 
-  it('hard prefers an enemy capital to an equal governorate', () => {
-    // Ariana and Ben Arous are both value 3 and on the coast, with 1 unit each; Ben Arous is b's capital.
-    // Easy takes the first one it finds, Ariana; hard takes the capital.
+  it('hard prefers an enemy capital to a richer land', () => {
+    // Riverford (plains, value 3) and Icewall (snow, value 1) have 1 unit each; Icewall is b's capital.
+    // Easy takes the first one it finds, Riverford; hard takes the capital.
     const s = warState({
-      tunis: ['a', u(10)], tataouine: ['c', u(2)], ariana: ['c', u(1)], 'ben-arous': ['b', u(1)], manouba: ['a', u(2)],
+      northharbour: ['a', u(10)], dustgate: ['c', u(2)], riverford: ['c', u(1)], 'icewall': ['b', u(1)], highmeadow: ['a', u(2)],
     });
     const target = (level: BotLevel) => moves(botOrders(s, 'a', map, createRng('cap'), level, 'aggressive'))
-      .find((o) => o.type === 'move' && o.path[0] === 'tunis');
-    expect(target('easy')).toMatchObject({ path: ['tunis', 'ariana'] });
-    expect(target('hard')).toMatchObject({ path: ['tunis', 'ben-arous'] });
+      .find((o) => o.type === 'move' && o.path[0] === 'northharbour');
+    expect(target('easy')).toMatchObject({ path: ['northharbour', 'riverford'] });
+    expect(target('hard')).toMatchObject({ path: ['northharbour', 'icewall'] });
   });
 });
 
 describe('bots never see hidden forts', () => {
-  // 'a' (Tivor) attacks b's Ariana, Tunis's only enemy neighbour, which has a fort. Tivor's spell is for attacks on forts.
+  // 'a' (Tivor) attacks b's Riverford, Northharbour's only enemy neighbour, which has a fort. Tivor's spell is for attacks on forts.
   const tivorSpell = (watchtower: boolean) => {
-    const s = warState({ tunis: ['a', u(8)], 'ben-arous': ['a', u(2)], manouba: ['a', u(2)], tataouine: ['b', u(2)], ariana: ['b', u(1)] });
+    const s = warState({ northharbour: ['a', u(8)], 'icewall': ['a', u(2)], highmeadow: ['a', u(2)], dustgate: ['b', u(2)], riverford: ['b', u(1)] });
     s.players.find((p) => p.id === 'a')!.hero = 'tivor';
-    s.governorates['ariana']!.fort = 1;
-    s.governorates['tunis']!.watchtower = watchtower;
+    s.governorates['riverford']!.fort = 1;
+    s.governorates['northharbour']!.watchtower = watchtower;
     return botOrders(s, 'a', map, createRng('tivor'), 'hard').some((o) => o.type === 'spell');
   };
 

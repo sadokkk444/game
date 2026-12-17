@@ -5,7 +5,7 @@ import { rulesView } from '@game/engine';
 import type { BotLevel, Governorate, HeroId, Question, Team } from '@game/engine';
 import type { Clock } from './clock.ts';
 import { Game, type Seat } from './game.ts';
-import { HERO_IDS, MIN_PROTOCOL, PROTOCOL, type ClientMessage, type Connection, type RoomPlayer, type RoomView, type ServerBody, type ServerError, TEAM_IDS, type TeamId } from './protocol.ts';
+import { HERO_IDS, MIN_PROTOCOL, PROTOCOL, type ClientMessage, type Connection, type QuickChat, type RoomPlayer, type RoomView, type ServerBody, type ServerError, TEAM_IDS, type TeamId } from './protocol.ts';
 
 /** Starting values for rooms. */
 export const ROOMS = {
@@ -22,6 +22,7 @@ export const ROOMS = {
   matchWaitMs: 30_000,                                // matchmaking: start this long after the first person joined, bots in the empty seats
   seatKeepMs: 30_000,                                 // before the match: a dropped player keeps their seat this long
   maxRooms: 100,                                      // past this, new rooms get 'server-full' (protects the free server)
+  quickChatMs: 2_000,                                 // (#106) one quick chat every 2 s per person; faster ones are dropped
 } as const;
 
 interface Member {
@@ -33,6 +34,7 @@ interface Member {
   token: string;
   conn?: Connection;
   seatTimer?: () => void;   // before the match: frees the seat of a dropped player
+  lastChatAt?: number;      // (#106) when this person's last quick chat went out
 }
 
 interface Room {
@@ -113,6 +115,7 @@ export class Lobby {
       case 'join-room': return this.join(conn, m.code, m.name);
       case 'find-match': return this.findMatch(conn, m.name);
       case 'reconnect': return this.reconnect(conn, m.code, m.playerId, m.token);
+      case 'quick-chat': return this.quickChat(conn, m.phrase);
       default: break;
     }
     const seat = this.seats.get(conn);
@@ -161,6 +164,21 @@ export class Lobby {
       case 'redirect': return game ? game.redirect(id, m.redirect) : 'wrong-phase';
       case 'preview': return game ? game.preview(id, m.round, m.id, m.order) : null;   // no answer outside planning
     }
+  }
+
+  /**
+   * (#106) A quick-chat button: to every person in the room, the sender too. One every 2 s per person;
+   * a faster one, or one from a phone in no room, is dropped without an error.
+   */
+  private quickChat(conn: Connection, phrase: QuickChat): null {
+    const seat = this.seats.get(conn);
+    const member = seat?.room.members.find((m) => m.id === seat.id);
+    if (!seat || !member) return null;
+    const now = this.options.clock.now();
+    if (member.lastChatAt !== undefined && now - member.lastChatAt < ROOMS.quickChatMs) return null;
+    member.lastChatAt = now;
+    this.broadcast(seat.room, { type: 'quick-chat', from: member.id, phrase });
+    return null;
   }
 
   // ------------------------------------------------------------ rooms
