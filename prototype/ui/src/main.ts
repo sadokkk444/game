@@ -1245,7 +1245,7 @@ function onlinePlanning(): void {
         self?.rebel && !plan.done ? h('p', {}, t('rebelWait')) : h('p', {}, t('doneWaiting')),
         self?.rebel ? null : h('p', { class: 'muted small' }, t('ordersCount', { n: plan.orders.length })),
         !self ? null
-          : plan.done ? button(t('changeOrders'), () => ready(false))
+          : plan.done ? button(t(self.rebel ? 'notDoneYet' : 'changeOrders'), () => ready(false))
           : button(t('done'), () => ready(true), 'primary')),
     }), true);
     hudTimer(s.phaseEndsAt);
