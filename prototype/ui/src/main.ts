@@ -1228,23 +1228,23 @@ function onlinePlanning(): void {
   }
   const plan = planned;
   const self = match.players.find((p) => p.id === me());
-  // A rebel gives no orders, so they are done at once: otherwise planning could never end early (#105).
-  if (self?.rebel && !plan.done) {
-    plan.done = true;
-    sendMatch({ type: 'ready', round: plan.round, ready: true });
-  }
   if (plan.done || !self || self.rebel) {
+    // A rebel presses "I'm done" too, like everyone (#116, #120): the server waits for them. Their two
+    // orders (a gift, a rebel army) aren't on this page yet, so they get only the button.
+    const ready = (value: boolean) => {
+      plan.done = value;
+      sendMatch({ type: 'ready', round: plan.round, ready: value });
+      onlineRender();
+    };
     show(() => gameScreen(me(), {
       map: renderMap({ game: true, state: match, fog: onlineFog() }),
       side: h('div', {},
         resultBlock(),
-        h('p', {}, self?.rebel ? t('rebelWait') : t('doneWaiting')),
-        h('p', { class: 'muted small' }, t('ordersCount', { n: plan.orders.length })),
-        self && !self.rebel ? button(t('changeOrders'), () => {
-          plan.done = false;
-          sendMatch({ type: 'ready', round: plan.round, ready: false });
-          onlineRender();
-        }) : null),
+        self?.rebel && !plan.done ? h('p', {}, t('rebelWait')) : h('p', {}, t('doneWaiting')),
+        self?.rebel ? null : h('p', { class: 'muted small' }, t('ordersCount', { n: plan.orders.length })),
+        !self ? null
+          : plan.done ? button(t('changeOrders'), () => ready(false))
+          : button(t('done'), () => ready(true), 'primary')),
     }), true);
     hudTimer(s.phaseEndsAt);
     return;

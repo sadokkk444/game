@@ -132,7 +132,7 @@ const STRINGS = T({
   picked: { ar: '{name} أخذ {at}', en: '{name} took {at}' },
   rotate: { ar: 'أدر الهاتف أفقيًا للعب.', en: 'Turn your phone sideways to play.' },
   watchBattles: { ar: 'المعارك…', en: 'Battles…' },
-  rebelWait: { ar: 'أنت متمرّد: لا أوامر هذه الجولة.', en: 'You are a rebel: no orders this round.' },
+  rebelWait: { ar: 'أنت متمرّد: لا أرض لك. اضغط «انتهيت» عندما تكون جاهزًا.', en: "You are a rebel: you have no land. Press \"I'm done\" when you're ready." },
   value: { ar: 'القيمة', en: 'value' },
   evSpell: { ar: '{player} استعمل تعويذة {hero}', en: '{player} cast {hero}\'s spell' },
   evTraitor: { ar: '{player} خان حليفه', en: '{player} betrayed an ally' },
