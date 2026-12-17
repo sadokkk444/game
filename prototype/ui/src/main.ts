@@ -10,7 +10,7 @@ import {
   ECONOMY, FRIENDS, RuleError, START, TIMING, assaultWinChance, beginRoundQuestion, beginSplitQuestion, botAnswer,
   botCapital, botOrders, botPick, buildingCost, checkOrders, correctPlayers, createMatch, createRng, emptyUnits, endRound,
   endRoundQuestion, endSplitQuestion, isGreatWar, leaderOf, pickGovernorate, pickableGovernorates, questionMs,
-  rankAnswers, resolveRound, roundSeed, standings, startWar, totalUnits, UNIT_TYPES, viewFor,
+  rankAnswers, resolveRound, roundSeed, standings, startWar, totalUnits, UNIT_TYPES, unitsCost, viewFor,
 } from '@game/engine';
 import { GOVERNORATES, GOVERNORATE_LIST, QuestionDeck } from './data.ts';
 import { button, h } from './dom.ts';
@@ -494,7 +494,7 @@ function planningTurns(): void {
   for (const p of match.players) {
     if (botIds.has(p.id)) orders[p.id] = botOrders(match, p.id, GOVERNORATES, botRng);
   }
-  const people = humans().filter((p) => !p.rebel);
+  const people = humans();   // a rebel plans too: a gift, a rebel army (#106)
   const next = (i: number): void => {
     if (i >= people.length) { void resolve(orders); return; }
     const p = people[i]!;
@@ -518,7 +518,7 @@ function estimatedDefender(fog: Fog, at: string): { army: Army; fort: number } {
 
 const BUILDINGS: Building[] = ['fort', 'depot', 'watchtower'];
 // Order errors that mean no spell at all this round, whatever the target.
-const SPELL_BLOCKED = new Set(['no-spells-left', 'spell-cooldown', 'hero-wounded', 'one-spell']);
+const SPELL_BLOCKED = new Set(['rebel', 'no-spells-left', 'spell-cooldown', 'hero-wounded', 'one-spell']);
 
 /** Online, planning follows the server: its timer, and every change of orders is sent to it. */
 interface OnlinePlanning {
@@ -539,6 +539,11 @@ function planningScreen(playerId: string, orders: Order[], done: () => void, onl
   let note: string | null = null;
   let spellMode = false;
   let spellTargets: string[] = [];
+  // (#106) A rebel's two orders: a gift of resources to a player, and a rebel army in a former governorate.
+  let giftTo: string | null = null;
+  let giftAmount = { attack: 0, defence: 0 };
+  let rebelAt: string | null = null;
+  let rebelUnits: Units = emptyUnits();
 
   const sentFrom = (start: string): Units => {
     const sent = emptyUnits();
@@ -556,6 +561,8 @@ function planningScreen(playerId: string, orders: Order[], done: () => void, onl
       if (o.type === 'recruit') attack += ECONOMY.unitCost[o.unit] * o.count;
       if (o.type === 'phantom') attack += ECONOMY.phantomCost;
       if (o.type === 'build') defence += buildingCost(me, o.at, o.building);
+      if (o.type === 'gift') { attack += o.attack ?? 0; defence += o.defence ?? 0; }
+      if (o.type === 'rebel-recruit') attack += unitsCost(o.units);
     }
     return { attack, defence };
   };
@@ -563,6 +570,7 @@ function planningScreen(playerId: string, orders: Order[], done: () => void, onl
   const addOrder = (order: Order) => {
     orders.push(order);
     path = []; units = emptyUnits(); withHero = false; recruitCount = 1; note = null; spellMode = false; spellTargets = [];
+    giftTo = null; giftAmount = { attack: 0, defence: 0 }; rebelAt = null; rebelUnits = emptyUnits();
     changed();
     redraw();
   };
@@ -735,6 +743,48 @@ function planningScreen(playerId: string, orders: Order[], done: () => void, onl
     return panel;
   }
 
+  /** (#106) A rebel gives resources to another player. */
+  function giftPanel(left: { attack: number; defence: number }): HTMLElement {
+    const others = match.players.filter((p) => p.id !== playerId);
+    const order: Order = { type: 'gift', to: giftTo ?? '', ...(giftAmount.attack ? { attack: giftAmount.attack } : {}), ...(giftAmount.defence ? { defence: giftAmount.defence } : {}) };
+    const error = giftTo && giftAmount.attack + giftAmount.defence > 0 ? errorOf(order) : null;
+    const step = (r: Resource) => h('div', { class: 'stepper' },
+      h('span', {}, resourceName(r)),
+      button('−', () => { giftAmount[r] = Math.max(0, giftAmount[r] - 1); redraw(); }, 'small'),
+      h('b', {}, String(giftAmount[r])),
+      button('+', () => { giftAmount[r] = Math.min(Math.max(0, me[r] - left[r]), giftAmount[r] + 1); redraw(); }, 'small'));
+    const give = button(t('giftSend'), () => addOrder(order), 'primary');
+    give.disabled = !giftTo || giftAmount.attack + giftAmount.defence === 0 || error !== null;
+    return h('div', { class: 'box' },
+      h('h4', {}, t('giftTitle')),
+      h('div', { class: 'row' }, ...others.map((p) => button(nameOf(p.id), () => { giftTo = giftTo === p.id ? null : p.id; redraw(); }, giftTo === p.id ? 'small on' : 'small'))),
+      step('attack'), step('defence'),
+      give,
+      error ? h('p', { class: 'error' }, orderErrorText(error)) : null,
+    );
+  }
+
+  /** (#106) A rebel raises an army of up to 5 units in a governorate they used to own. */
+  function rebelArmyPanel(): HTMLElement {
+    if (!rebelAt) return h('div', { class: 'box' }, h('h4', {}, t('rebelArmyTitle')),
+      h('p', { class: 'muted small' }, me.formerGovernorates.length ? t('rebelArmyPick', { n: FRIENDS.rebelArmyMax }) : t('rebelArmyNone')));
+    const order: Order = { type: 'rebel-recruit', at: rebelAt, units: { ...rebelUnits } };
+    const count = totalUnits(rebelUnits);
+    const error = count > 0 ? errorOf(order) : null;
+    const raise = button(`${t('rebelArmyRaise')} · ${costText(unitsCost(rebelUnits), 'attack')}`, () => addOrder(order), 'primary');
+    raise.disabled = count === 0 || error !== null;
+    return h('div', { class: 'box' },
+      h('h4', {}, `${t('rebelArmyTitle')}: ${govName(rebelAt)} · ${count}/${FRIENDS.rebelArmyMax}`),
+      ...UNIT_TYPES.map((k) => h('div', { class: 'stepper' },
+        h('span', {}, `${unitName(k)} (${ECONOMY.unitCost[k]})`),
+        button('−', () => { rebelUnits[k] = Math.max(0, rebelUnits[k] - 1); redraw(); }, 'small'),
+        h('b', {}, String(rebelUnits[k])),
+        button('+', () => { if (count < FRIENDS.rebelArmyMax) rebelUnits[k] += 1; redraw(); }, 'small'))),
+      raise,
+      error ? h('p', { class: 'error' }, orderErrorText(error)) : null,
+    );
+  }
+
   function orderList(): HTMLElement {
     const errors = checkOrders(match, GOVERNORATES, playerId, orders);
     const server = online?.checked() ?? null;
@@ -747,6 +797,8 @@ function planningScreen(playerId: string, orders: Order[], done: () => void, onl
         : o.type === 'build' ? `${t('buildOrder')}: ${govName(o.at)} · ${buildingName(o.building)}`
         : o.type === 'phantom' ? `${t('phantomOrder')}: ${govName(o.from)} → ${govName(o.to)}`
         : o.type === 'bonus' ? `${t('bonusOrder')} ${resourceName(o.to)}`
+        : o.type === 'gift' ? `${t('giftOrder')}: ${nameOf(o.to)} · ${[o.attack ? costText(o.attack, 'attack') : '', o.defence ? costText(o.defence, 'defence') : ''].filter(Boolean).join(' + ')}`
+        : o.type === 'rebel-recruit' ? `${t('rebelArmyOrder')}: ${govName(o.at)} · ${unitsText(o.units)}`
         : o.type === 'spell' ? `${t('spellOrder')}: ${shortHero(o.hero)}${[o.target, ...(o.targets ?? [])].filter(Boolean).map((x) => ` · ${govName(x!)}`).join('')}`
         : o.type;
       list.append(h('li', {},
@@ -770,12 +822,15 @@ function planningScreen(playerId: string, orders: Order[], done: () => void, onl
     const map = renderMap({ game: true,
       state: match,
       fog,
-      selected: spellMode ? spellTargets : path,
+      selected: spellMode ? spellTargets : me.rebel ? (rebelAt ? [rebelAt] : []) : path,
       selectable: spellMode
         ? (id) => (me.hero === 'korrik' ? owns(id) : me.hero === 'veyra' ? !owns(id) : false)
+        : me.rebel ? (id) => me.formerGovernorates.includes(id)
         : (id) => owns(id),
-      onPick: spellMode ? spellTap : tapOwn,
-      ...(spellMode ? {} : { dragFrom: owns, onDrag: dragTo }),
+      onPick: spellMode ? spellTap
+        : me.rebel ? (id) => { rebelAt = rebelAt === id ? null : id; rebelUnits = emptyUnits(); redraw(); }
+        : tapOwn,
+      ...(spellMode || me.rebel ? {} : { dragFrom: owns, onDrag: dragTo }),
     });
 
     const side = h('div', {});
@@ -792,6 +847,8 @@ function planningScreen(playerId: string, orders: Order[], done: () => void, onl
           ...attacks.map(({ o, i }) => button(o.type === 'move' ? `${govName(o.path[0]!)} → ${govName(o.path[o.path.length - 1]!)}` : '', () => tryCast(spellOrder([], i)), 'small')));
       }
       side.append(button(t('cancel'), () => { spellMode = false; spellTargets = []; redraw(); }));
+    } else if (me.rebel) {
+      side.append(h('p', {}, t('rebelPlan')), giftPanel(left), rebelArmyPanel());
     } else if (path.length === 1) {
       side.append(h('p', {}, h('strong', {}, t('armyIn', { name: govName(path[0]!) }))));
       if (!me.rebel) side.append(recruitPanel(path[0]!), buildPanel(path[0]!));
@@ -802,10 +859,10 @@ function planningScreen(playerId: string, orders: Order[], done: () => void, onl
     }
     side.append(
       h('h3', {}, t('orders')),
-      orders.length ? orderList() : h('p', { class: 'muted small' }, t('noOrders')),
+      orders.length ? orderList() : h('p', { class: 'muted small' }, t(me.rebel ? 'noOrdersRebel' : 'noOrders')),
       h('div', { class: 'muted small' }, t('resourcesLeft', { a: me.attack - left.attack, d: me.defence - left.defence })),
-      h('div', { class: 'row small' }, h('span', {}, t('bonusTo')),
-        ...(['attack', 'defence'] as Resource[]).map((r) => button(resourceName(r), () => setBonus(r), bonusTo() === r ? 'small on' : 'small'))),
+      ...(me.rebel ? [] : [h('div', { class: 'row small' }, h('span', {}, t('bonusTo')),
+        ...(['attack', 'defence'] as Resource[]).map((r) => button(resourceName(r), () => setBonus(r), bonusTo() === r ? 'small on' : 'small')))]),
       button(t('done'), finish, 'primary'),
     );
 
@@ -1230,9 +1287,8 @@ function onlinePlanning(): void {
   }
   const plan = planned;
   const self = match.players.find((p) => p.id === me());
-  if (plan.done || !self || self.rebel) {
-    // A rebel presses "I'm done" too, like everyone (#116, #120): the server waits for them. Their two
-    // orders (a gift, a rebel army) aren't on this page yet, so they get only the button.
+  if (plan.done || !self) {
+    // Done (or watching): wait for the others. A rebel plans like everyone, with their two orders (#106, #120).
     const ready = (value: boolean) => {
       plan.done = value;
       sendMatch({ type: 'ready', round: plan.round, ready: value });
@@ -1242,8 +1298,8 @@ function onlinePlanning(): void {
       map: renderMap({ game: true, state: match, fog: onlineFog() }),
       side: h('div', {},
         resultBlock(),
-        self?.rebel && !plan.done ? h('p', {}, t('rebelWait')) : h('p', {}, t('doneWaiting')),
-        self?.rebel ? null : h('p', { class: 'muted small' }, t('ordersCount', { n: plan.orders.length })),
+        h('p', {}, t('doneWaiting')),
+        self ? h('p', { class: 'muted small' }, t('ordersCount', { n: plan.orders.length })) : null,
         !self ? null
           : plan.done ? button(t('changeOrders'), () => ready(false))
           : button(t('done'), () => ready(true), 'primary')),

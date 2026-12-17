@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-18 — Yusf (@Yusf-afk), the rebel's two orders on the page (#106)
+- A rebel now plans like everyone (online and on one phone): a gift of attack/defence to any player, and a rebel army of up to 5 units in a land they used to own (picked on the map). The bonus row is hidden and the spell button is greyed out ("Rebels cannot do this.").
+- Tested live: a rebel gave 2 attack + 1 defence to a bot and raised 2 infantry + 1 archer; the army took the land back and the player returned from the rebels. To get a rebel with a former land I patched the engine on my machine only for the test (not committed).
+- #124 now holds only the 2.2 s chat change: "Not done yet" is gone again, since a rebel has orders to change now.
+- Next: Stage 5 is done on my side; Stage 6 (Unity) once we both say "done" on #96.
+
 ## 2026-12-18 — Yusf (@Yusf-afk), quick chat on the page (#106)
 - The 3 quick-chat buttons ("Good luck!", "Ready!", "Let's go!", Arabic and English): in the waiting room with the last messages under them, and in the match at the bottom of the side panel, with each message shown for 4 s under the top bar. The buttons rest 2 s after a send, like the server's limit.
 - Fixed: when the server restarted during a match, the page crashed over and over (no seat to draw). It now goes home with "Your seat wasn't found".
