@@ -210,6 +210,7 @@ const STRINGS = T({
   ordersCount: { ar: 'عدد الأوامر: {n}', en: 'Orders: {n}' },
   doneWaiting: { ar: 'أنت جاهز. ينتهي التخطيط عندما يضغط الجميع «انتهيت»، أو عند انتهاء الوقت.', en: "You're done. Planning ends when everyone has pressed \"I'm done\", or when the time runs out." },
   changeOrders: { ar: 'تعديل أوامري', en: 'Change my orders' },
+  notDoneYet: { ar: 'لم أنتهِ بعد', en: 'Not done yet' },
   playerDone: { ar: 'انتهى من التخطيط', en: 'Done planning' },
   botLevel: { ar: 'مستوى البوتات', en: 'Bot level' },
   botLevelHint: { ar: 'مستوى واحد لكل البوتات في الغرفة.', en: 'One level for every bot in the room.' },
