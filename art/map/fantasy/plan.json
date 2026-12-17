@@ -1,0 +1,885 @@
+{
+ "seed": 31,
+ "size": [
+  960,
+  540
+ ],
+ "lands": [
+  {
+   "n": 0,
+   "x": 673.5,
+   "y": 323.5,
+   "area": 5980,
+   "terrain": "plains",
+   "value": 3,
+   "region": 6,
+   "coast": false,
+   "neighbours": [
+    2,
+    6,
+    11,
+    13,
+    14,
+    27
+   ],
+   "id": "goldfield",
+   "name": {
+    "en": "Goldfield",
+    "ar": "الحقل الذهبي"
+   },
+   "regionName": {
+    "en": "Golden Fields",
+    "ar": "الحقول الذهبية"
+   }
+  },
+  {
+   "n": 1,
+   "x": 283.8,
+   "y": 386.8,
+   "area": 4908,
+   "terrain": "desert",
+   "value": 1,
+   "region": 4,
+   "coast": true,
+   "neighbours": [
+    4,
+    20,
+    21
+   ],
+   "id": "sunscar",
+   "name": {
+    "en": "Sunscar",
+    "ar": "ندبة الشمس"
+   },
+   "regionName": {
+    "en": "Southern Sands",
+    "ar": "الرمال الجنوبية"
+   }
+  },
+  {
+   "n": 2,
+   "x": 612.7,
+   "y": 230.8,
+   "area": 8252,
+   "terrain": "mountains",
+   "value": 1,
+   "region": 0,
+   "coast": true,
+   "neighbours": [
+    0,
+    6,
+    14,
+    19,
+    28
+   ],
+   "id": "ironcrag",
+   "name": {
+    "en": "Ironcrag",
+    "ar": "الصخرة الحديدية"
+   },
+   "regionName": {
+    "en": "The Heartlands",
+    "ar": "أرض القلب"
+   }
+  },
+  {
+   "n": 3,
+   "x": 394.1,
+   "y": 190.1,
+   "area": 9681,
+   "terrain": "mountains",
+   "value": 1,
+   "region": 3,
+   "coast": false,
+   "neighbours": [
+    9,
+    16,
+    18,
+    19,
+    22,
+    24
+   ],
+   "id": "stormpeak",
+   "name": {
+    "en": "Stormpeak",
+    "ar": "قمة العاصفة"
+   },
+   "regionName": {
+    "en": "Frostpeaks",
+    "ar": "قمم الصقيع"
+   }
+  },
+  {
+   "n": 4,
+   "x": 321.7,
+   "y": 325.1,
+   "area": 7114,
+   "terrain": "forest",
+   "value": 2,
+   "region": 7,
+   "coast": false,
+   "neighbours": [
+    1,
+    5,
+    18,
+    20,
+    21,
+    22
+   ],
+   "id": "ravenwood",
+   "name": {
+    "en": "Ravenwood",
+    "ar": "غابة الغربان"
+   },
+   "regionName": {
+    "en": "Shadow Hills",
+    "ar": "التلال المظلمة"
+   }
+  },
+  {
+   "n": 5,
+   "x": 421.6,
+   "y": 371.1,
+   "area": 7180,
+   "terrain": "coast",
+   "value": 2,
+   "region": 4,
+   "coast": true,
+   "neighbours": [
+    4,
+    7,
+    18,
+    21,
+    24
+   ],
+   "id": "amberbay",
+   "name": {
+    "en": "Amberbay",
+    "ar": "خليج الكهرمان"
+   },
+   "regionName": {
+    "en": "Southern Sands",
+    "ar": "الرمال الجنوبية"
+   }
+  },
+  {
+   "n": 6,
+   "x": 571.9,
+   "y": 302.7,
+   "area": 7786,
+   "terrain": "plains",
+   "value": 3,
+   "region": 0,
+   "coast": false,
+   "neighbours": [
+    0,
+    2,
+    7,
+    11,
+    19,
+    24
+   ],
+   "id": "midvale",
+   "name": {
+    "en": "Midvale",
+    "ar": "الوادي الأوسط"
+   },
+   "regionName": {
+    "en": "The Heartlands",
+    "ar": "أرض القلب"
+   }
+  },
+  {
+   "n": 7,
+   "x": 517.7,
+   "y": 374.0,
+   "area": 8068,
+   "terrain": "coast",
+   "value": 2,
+   "region": 0,
+   "coast": true,
+   "neighbours": [
+    5,
+    6,
+    11,
+    24,
+    25
+   ],
+   "id": "baywatch",
+   "name": {
+    "en": "Baywatch",
+    "ar": "مرقب الخليج"
+   },
+   "regionName": {
+    "en": "The Heartlands",
+    "ar": "أرض القلب"
+   }
+  },
+  {
+   "n": 8,
+   "x": 893.0,
+   "y": 215.6,
+   "area": 8021,
+   "terrain": "coast",
+   "value": 2,
+   "region": 2,
+   "coast": true,
+   "neighbours": [
+    12,
+    17,
+    29
+   ],
+   "id": "pearlport",
+   "name": {
+    "en": "Pearlport",
+    "ar": "ميناء اللؤلؤ"
+   },
+   "regionName": {
+    "en": "Sapphire Coast",
+    "ar": "الساحل الياقوتي"
+   }
+  },
+  {
+   "n": 9,
+   "x": 414.8,
+   "y": 105.4,
+   "area": 8873,
+   "terrain": "snow",
+   "value": 1,
+   "region": 3,
+   "coast": true,
+   "neighbours": [
+    3,
+    16,
+    19
+   ],
+   "id": "frosthold",
+   "name": {
+    "en": "Frosthold",
+    "ar": "حصن الصقيع"
+   },
+   "regionName": {
+    "en": "Frostpeaks",
+    "ar": "قمم الصقيع"
+   }
+  },
+  {
+   "n": 10,
+   "x": 765.4,
+   "y": 82.5,
+   "area": 8976,
+   "terrain": "snow",
+   "value": 1,
+   "region": 5,
+   "coast": true,
+   "neighbours": [
+    12,
+    28,
+    29
+   ],
+   "id": "icewall",
+   "name": {
+    "en": "Icewall",
+    "ar": "جدار الجليد"
+   },
+   "regionName": {
+    "en": "Northmarch",
+    "ar": "الثغور الشمالية"
+   }
+  },
+  {
+   "n": 11,
+   "x": 628.9,
+   "y": 378.0,
+   "area": 6546,
+   "terrain": "swamp",
+   "value": 1,
+   "region": 0,
+   "coast": true,
+   "neighbours": [
+    0,
+    6,
+    7,
+    25,
+    27
+   ],
+   "id": "mirefen",
+   "name": {
+    "en": "Mirefen",
+    "ar": "مستنقع الوحل"
+   },
+   "regionName": {
+    "en": "The Heartlands",
+    "ar": "أرض القلب"
+   }
+  },
+  {
+   "n": 12,
+   "x": 780.1,
+   "y": 186.1,
+   "area": 7957,
+   "terrain": "plains",
+   "value": 3,
+   "region": 5,
+   "coast": false,
+   "neighbours": [
+    8,
+    10,
+    13,
+    14,
+    17,
+    28,
+    29
+   ],
+   "id": "highmeadow",
+   "name": {
+    "en": "Highmeadow",
+    "ar": "المرج العالي"
+   },
+   "regionName": {
+    "en": "Northmarch",
+    "ar": "الثغور الشمالية"
+   }
+  },
+  {
+   "n": 13,
+   "x": 758.1,
+   "y": 294.2,
+   "area": 6960,
+   "terrain": "plains",
+   "value": 3,
+   "region": 6,
+   "coast": false,
+   "neighbours": [
+    0,
+    12,
+    14,
+    17,
+    26,
+    27
+   ],
+   "id": "wheatmoor",
+   "name": {
+    "en": "Wheatmoor",
+    "ar": "سهل القمح"
+   },
+   "regionName": {
+    "en": "Golden Fields",
+    "ar": "الحقول الذهبية"
+   }
+  },
+  {
+   "n": 14,
+   "x": 695.6,
+   "y": 245.0,
+   "area": 6750,
+   "terrain": "plains",
+   "value": 3,
+   "region": 5,
+   "coast": false,
+   "neighbours": [
+    0,
+    2,
+    12,
+    13,
+    28
+   ],
+   "id": "riverford",
+   "name": {
+    "en": "Riverford",
+    "ar": "مخاضة النهر"
+   },
+   "regionName": {
+    "en": "Northmarch",
+    "ar": "الثغور الشمالية"
+   }
+  },
+  {
+   "n": 15,
+   "x": 235.8,
+   "y": 144.8,
+   "area": 8912,
+   "terrain": "forest",
+   "value": 2,
+   "region": 1,
+   "coast": true,
+   "neighbours": [
+    16,
+    22,
+    23
+   ],
+   "id": "elderwood",
+   "name": {
+    "en": "Elderwood",
+    "ar": "غابة الأقدمين"
+   },
+   "regionName": {
+    "en": "Greenwood",
+    "ar": "الغابة الخضراء"
+   }
+  },
+  {
+   "n": 16,
+   "x": 322.2,
+   "y": 106.5,
+   "area": 9598,
+   "terrain": "snow",
+   "value": 1,
+   "region": 3,
+   "coast": true,
+   "neighbours": [
+    3,
+    9,
+    15,
+    22
+   ],
+   "id": "whitefang",
+   "name": {
+    "en": "Whitefang",
+    "ar": "الناب الأبيض"
+   },
+   "regionName": {
+    "en": "Frostpeaks",
+    "ar": "قمم الصقيع"
+   }
+  },
+  {
+   "n": 17,
+   "x": 833.3,
+   "y": 258.9,
+   "area": 6584,
+   "terrain": "coast",
+   "value": 2,
+   "region": 2,
+   "coast": true,
+   "neighbours": [
+    8,
+    12,
+    13,
+    26
+   ],
+   "id": "saltmere",
+   "name": {
+    "en": "Saltmere",
+    "ar": "بحيرة الملح"
+   },
+   "regionName": {
+    "en": "Sapphire Coast",
+    "ar": "الساحل الياقوتي"
+   }
+  },
+  {
+   "n": 18,
+   "x": 371.2,
+   "y": 267.7,
+   "area": 7338,
+   "terrain": "mountains",
+   "value": 1,
+   "region": 7,
+   "coast": false,
+   "neighbours": [
+    3,
+    4,
+    5,
+    22,
+    24
+   ],
+   "id": "shadowcrest",
+   "name": {
+    "en": "Shadowcrest",
+    "ar": "ذروة الظل"
+   },
+   "regionName": {
+    "en": "Shadow Hills",
+    "ar": "التلال المظلمة"
+   }
+  },
+  {
+   "n": 19,
+   "x": 502.0,
+   "y": 214.5,
+   "area": 10452,
+   "terrain": "mountains",
+   "value": 1,
+   "region": 3,
+   "coast": true,
+   "neighbours": [
+    2,
+    3,
+    6,
+    9,
+    24
+   ],
+   "id": "eagles-nest",
+   "name": {
+    "en": "Eagle's Nest",
+    "ar": "عش النسر"
+   },
+   "regionName": {
+    "en": "Frostpeaks",
+    "ar": "قمم الصقيع"
+   }
+  },
+  {
+   "n": 20,
+   "x": 218.8,
+   "y": 338.9,
+   "area": 8142,
+   "terrain": "forest",
+   "value": 2,
+   "region": 1,
+   "coast": true,
+   "neighbours": [
+    1,
+    4,
+    22,
+    23
+   ],
+   "id": "mossglen",
+   "name": {
+    "en": "Mossglen",
+    "ar": "وادي الطحالب"
+   },
+   "regionName": {
+    "en": "Greenwood",
+    "ar": "الغابة الخضراء"
+   }
+  },
+  {
+   "n": 21,
+   "x": 357.6,
+   "y": 408.9,
+   "area": 6024,
+   "terrain": "desert",
+   "value": 1,
+   "region": 4,
+   "coast": true,
+   "neighbours": [
+    1,
+    4,
+    5
+   ],
+   "id": "mirage",
+   "name": {
+    "en": "Mirage",
+    "ar": "السراب"
+   },
+   "regionName": {
+    "en": "Southern Sands",
+    "ar": "الرمال الجنوبية"
+   }
+  },
+  {
+   "n": 22,
+   "x": 284.6,
+   "y": 227.9,
+   "area": 10086,
+   "terrain": "mountains",
+   "value": 1,
+   "region": 1,
+   "coast": false,
+   "neighbours": [
+    3,
+    4,
+    15,
+    16,
+    18,
+    20,
+    23
+   ],
+   "id": "greystone",
+   "name": {
+    "en": "Greystone",
+    "ar": "الحجر الرمادي"
+   },
+   "regionName": {
+    "en": "Greenwood",
+    "ar": "الغابة الخضراء"
+   }
+  },
+  {
+   "n": 23,
+   "x": 192.3,
+   "y": 255.7,
+   "area": 9453,
+   "terrain": "forest",
+   "value": 2,
+   "region": 1,
+   "coast": true,
+   "neighbours": [
+    15,
+    20,
+    22
+   ],
+   "id": "oakhaven",
+   "name": {
+    "en": "Oakhaven",
+    "ar": "ملاذ البلوط"
+   },
+   "regionName": {
+    "en": "Greenwood",
+    "ar": "الغابة الخضراء"
+   }
+  },
+  {
+   "n": 24,
+   "x": 460.0,
+   "y": 295.5,
+   "area": 8472,
+   "terrain": "forest",
+   "value": 2,
+   "region": 7,
+   "coast": false,
+   "neighbours": [
+    3,
+    5,
+    6,
+    7,
+    18,
+    19
+   ],
+   "id": "wolfden",
+   "name": {
+    "en": "Wolfden",
+    "ar": "وكر الذئاب"
+   },
+   "regionName": {
+    "en": "Shadow Hills",
+    "ar": "التلال المظلمة"
+   }
+  },
+  {
+   "n": 25,
+   "x": 585.5,
+   "y": 421.8,
+   "area": 4923,
+   "terrain": "desert",
+   "value": 1,
+   "region": 0,
+   "coast": true,
+   "neighbours": [
+    7,
+    11
+   ],
+   "id": "dustgate",
+   "name": {
+    "en": "Dustgate",
+    "ar": "بوابة الغبار"
+   },
+   "regionName": {
+    "en": "The Heartlands",
+    "ar": "أرض القلب"
+   }
+  },
+  {
+   "n": 26,
+   "x": 832.2,
+   "y": 333.9,
+   "area": 6655,
+   "terrain": "swamp",
+   "value": 1,
+   "region": 6,
+   "coast": true,
+   "neighbours": [
+    13,
+    17,
+    27
+   ],
+   "id": "blackmarsh",
+   "name": {
+    "en": "Blackmarsh",
+    "ar": "المستنقع الأسود"
+   },
+   "regionName": {
+    "en": "Golden Fields",
+    "ar": "الحقول الذهبية"
+   }
+  },
+  {
+   "n": 27,
+   "x": 734.2,
+   "y": 379.4,
+   "area": 7678,
+   "terrain": "desert",
+   "value": 1,
+   "region": 6,
+   "coast": true,
+   "neighbours": [
+    0,
+    11,
+    13,
+    26
+   ],
+   "id": "redsand",
+   "name": {
+    "en": "Redsand",
+    "ar": "الرمل الأحمر"
+   },
+   "regionName": {
+    "en": "Golden Fields",
+    "ar": "الحقول الذهبية"
+   }
+  },
+  {
+   "n": 28,
+   "x": 699.0,
+   "y": 158.5,
+   "area": 7396,
+   "terrain": "coast",
+   "value": 2,
+   "region": 5,
+   "coast": true,
+   "neighbours": [
+    2,
+    10,
+    12,
+    14
+   ],
+   "id": "northharbour",
+   "name": {
+    "en": "Northharbour",
+    "ar": "المرفأ الشمالي"
+   },
+   "regionName": {
+    "en": "Northmarch",
+    "ar": "الثغور الشمالية"
+   }
+  },
+  {
+   "n": 29,
+   "x": 853.1,
+   "y": 125.8,
+   "area": 10110,
+   "terrain": "coast",
+   "value": 2,
+   "region": 2,
+   "coast": true,
+   "neighbours": [
+    8,
+    10,
+    12
+   ],
+   "id": "gullcliff",
+   "name": {
+    "en": "Gullcliff",
+    "ar": "جرف النوارس"
+   },
+   "regionName": {
+    "en": "Sapphire Coast",
+    "ar": "الساحل الياقوتي"
+   }
+  }
+ ],
+ "regions": [
+  {
+   "n": 0,
+   "id": "the-heartlands",
+   "name": {
+    "en": "The Heartlands",
+    "ar": "أرض القلب"
+   },
+   "lands": [
+    "ironcrag",
+    "midvale",
+    "baywatch",
+    "mirefen",
+    "dustgate"
+   ]
+  },
+  {
+   "n": 1,
+   "id": "greenwood",
+   "name": {
+    "en": "Greenwood",
+    "ar": "الغابة الخضراء"
+   },
+   "lands": [
+    "elderwood",
+    "mossglen",
+    "greystone",
+    "oakhaven"
+   ]
+  },
+  {
+   "n": 2,
+   "id": "sapphire-coast",
+   "name": {
+    "en": "Sapphire Coast",
+    "ar": "الساحل الياقوتي"
+   },
+   "lands": [
+    "pearlport",
+    "saltmere",
+    "gullcliff"
+   ]
+  },
+  {
+   "n": 3,
+   "id": "frostpeaks",
+   "name": {
+    "en": "Frostpeaks",
+    "ar": "قمم الصقيع"
+   },
+   "lands": [
+    "stormpeak",
+    "frosthold",
+    "whitefang",
+    "eagles-nest"
+   ]
+  },
+  {
+   "n": 4,
+   "id": "southern-sands",
+   "name": {
+    "en": "Southern Sands",
+    "ar": "الرمال الجنوبية"
+   },
+   "lands": [
+    "sunscar",
+    "amberbay",
+    "mirage"
+   ]
+  },
+  {
+   "n": 5,
+   "id": "northmarch",
+   "name": {
+    "en": "Northmarch",
+    "ar": "الثغور الشمالية"
+   },
+   "lands": [
+    "icewall",
+    "highmeadow",
+    "riverford",
+    "northharbour"
+   ]
+  },
+  {
+   "n": 6,
+   "id": "golden-fields",
+   "name": {
+    "en": "Golden Fields",
+    "ar": "الحقول الذهبية"
+   },
+   "lands": [
+    "goldfield",
+    "wheatmoor",
+    "blackmarsh",
+    "redsand"
+   ]
+  },
+  {
+   "n": 7,
+   "id": "shadow-hills",
+   "name": {
+    "en": "Shadow Hills",
+    "ar": "التلال المظلمة"
+   },
+   "lands": [
+    "ravenwood",
+    "shadowcrest",
+    "wolfden"
+   ]
+  }
+ ]
+}

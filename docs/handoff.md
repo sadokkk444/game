@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-17 — Yusf (@Yusf-afk), art merged, terrains reviewed (#110, #112, #113)
+- Fixed #110's conflicts (kept every decision and handoff entry) and Sadok's map notes: `eagles-nest`, 2 to 7 neighbours. His mockup notes (one bot level per room, 2 pickers per question, the chat) are listed as known placeholders in `art/README.md`.
+- Reviewed, tested (engine 292, server 77) and merged #112 and #113: forest, swamp, snow and +4 for 5 lands.
+- Next for Yusf: move the fantasy map from `art/map/fantasy/plan.json` into `data/` and update `data/check-governorates.mjs`. Chat (answered on #110): quick-chat buttons only for now, free text later and only in private rooms. For Sadok: write it into the design and the format.
+
 ## 2026-12-17 — Sadok (@sadokkk444), forest, swamp and snow (#111)
 - Reviewed and approved #110 (notes: one bot level per room, the chat needs a decision, 2 pickers per split question; the Heartlands gets +4).
 - Format PR #112 (needs your approval): the 3 terrains, their numbers in `RulesView`, +4 for a 5-land region. The rules PR on top of it: forest archers +25% defending (added to the fort's), a Watchtower doesn't see into a forest, swamp attacker −15%, snow defender +20%, cavalry stopped by swamp and snow like desert.
@@ -40,6 +45,11 @@ Format:
 - Merged in the agreed order, keeping both sides where the docs clashed (decisions, handoff, roadmap). `main`: typecheck clean, engine 280 and server 60 tests pass. Closed #97: both of Sadok's Stage 5 boxes are ticked.
 - Next for Sadok: one format PR for Yusf's two answers on #99: a `ready` message (planning ends when every player still in the match is ready; bots count as ready; changing orders takes it back), and the bot level picked by the host in the waiting room (matchmaking uses normal). Then the server side.
 - For Yusf: the next version of the art with the review notes on #99. The biggest is the 6 heroes in every mockup. Also the terrain map alone, and the Arabic screen (prompt and notes on #99).
+
+## 2026-12-16 — Yusf
+- Done: second version of the Stage 5 art: new mockups (loading, city, waiting room, split, planning, Veyra's reveal, battle close-up, end of match), Brakka's new sheet, and the first plan of the fantasy map (30 lands, 8 regions) in `art/map/fantasy/`. Brakka's new look is in the design and the decisions log.
+- Big changes proposed to Sadok in #106: fantasy map, the player's city with levels and a shop, the battle close-up. Nothing is built until we agree.
+- Next: Sadok's answers on #106; then the map data in `data/` and the design update.
 
 ## 2026-12-15 — Sadok (@sadokkk444), the server side of the Unity format (#97)
 - Server PR on top of #98: `hello`/`welcome` (`old-app` closes an app too old), `ping`/`pong`, `orders-checked` with each order's cost and win chance plus what may be added next (also when planning starts and after a reconnect), `preview`/`preview-checked` (10 a second at most), the view's `ranking`, `pickable` and `greatWarAt`, and Draxen's `redirects` at the reveal.
