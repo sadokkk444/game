@@ -27,7 +27,7 @@ The game moves from Tunisia to an invented continent (#106). This is the first d
 | `war-map-style.jpg` | The painted war map: the style reference for the map. |
 | `make_map.py`, `render.py` | The scripts that made the plan (seed 31) and draw it. |
 
-Terrains: 6 coast, 5 plains, 5 mountains, 5 forest, 4 desert, 3 snow, 2 swamp. Every land can reach every other; each has 2 to 6 neighbours. Not used by the game yet: `data/` still holds Tunisia until #106 is agreed.
+Terrains: 6 coast, 5 plains, 5 mountains, 5 forest, 4 desert, 3 snow, 2 swamp. Every land can reach every other; each has 2 to 7 neighbours (Highmeadow and Greystone have 7). Not used by the game yet: `data/` still holds Tunisia until #106 is agreed.
 
 ## Screen mockups (`mockups/`, landscape)
 
@@ -47,3 +47,6 @@ Terrains: 6 coast, 5 plains, 5 mountains, 5 forest, 4 desert, 3 snow, 2 swamp. E
 - Emblems: some banners still show a fleur-de-lis (waiting room, battle, end of match). Each player gets their own emblem (lion, eagle, sun, tree... to be decided).
 - The final map in `8-end-of-match.jpg` still has Tunisia's shape; the ranking says "regions" where the game will say lands.
 - Resource names and amounts (gold, wood, stone...) and levels wait for the city's rules (#106).
+- `2-waiting-room.jpg` shows a level on each bot. The rule (#107) is one bot level for the whole room, picked by the host: one picker for the room.
+- `2-waiting-room.jpg` shows a chat; what the chat allows is still to be decided (see #110).
+- `4-split-pick.jpg` shows a picking order of 4 players. In the rules each question puts 2 lands in play: the fastest right answer picks first, the runner-up takes the other.
