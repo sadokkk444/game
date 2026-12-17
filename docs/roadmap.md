@@ -84,7 +84,7 @@ Goal: the game's final look is decided and drawn, before building it in 3D.
 Yusf:
 - [x] Concept art for the 6 heroes in realistic fantasy style, each one easy to recognise from far away. (`art/concept/heroes/`: a sheet and a full-body image for each, #99 and #110)
 - [x] The 3 unit types, the 3 buildings, and the 6 player colours. (`art/concept/units.jpg` in the 6 colours, `art/concept/buildings.jpg`, #99)
-- [ ] The real-terrain map: north green, centre steppe, south desert, sea, mountains. Now the fantasy continent (#106).
+- [x] The real-terrain map: north green, centre steppe, south desert, sea, mountains. Now the fantasy continent (#106). (`art/map/fantasy/war-map-style.jpg`, the painted style, and `fantasy-terrain.png`, the terrain of each land, #110)
 - [x] (#106) The fantasy map plan (about 30 lands, neighbours, terrain, values, about 8 regions), a border map, then the new `data/governorates.json` and `data/map-shapes.json`. (The plan #110, the data in `data/fantasy/` #114, the page's map with Sadok's engine switch)
 - [x] (#106) Mockups of the loading screen, the city, the war map from above, the waiting room, the end of match and Veyra's reveal screen (Draxen's reveal has no mockup; its rule is unchanged).
 - [x] Mockups of every screen in landscape (home, lobby, split, planning, reveal, results). (`art/mockups/`, #110: the home is now the city, the lobby the waiting room)

@@ -15,7 +15,7 @@ Format:
 
 ## 2026-12-17 — Yusf (@Yusf-afk), the page on the fantasy map (#106)
 - Reviewed (checked the tables against the data) and merged #115; merged #114. The page now draws `data/fantasy/` (30 lands, wide map, no Greater Tunis inset) and plays on it on one phone; checked at phone size (844 × 390).
-- Roadmap: ticked the heroes, units and buildings, the map plan and data, and both mockup boxes. Left: the 3D terrain map, and Sadok's terrain box.
+- Roadmap: ticked the heroes, units and buildings, the map plan and data, and both mockup boxes. Also the terrain map (Yusf: the painted war map and the terrain map count). Left: Sadok's terrain box only.
 - For Sadok: merge this PR together with your engine PR (it adds the 8 region names to `i18n.ts`). Tunisia's files (`data/governorates.json`, `data/map-shapes.json`, `data/build-map-shapes.mjs`) go once your PR no longer reads them.
 
 ## 2026-12-17 — Yusf (@Yusf-afk), the fantasy map data (#106)
