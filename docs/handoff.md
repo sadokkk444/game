@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-18 — Yusf (@Yusf-afk), Tunisia's map files removed (#106)
+- Deleted `data/governorates.json`, `data/map-shapes.json` and `data/build-map-shapes.mjs`: since #119 nothing reads them. `data/check-governorates.mjs` checks the fantasy map only.
+- `docs/data-format.md` (3 paths) and `docs/roles.md` now point to `data/fantasy/`. Only the file paths change in the format: Sadok, please approve.
+- Next: the quick-chat buttons on the page (on top of #117).
+
 ## 2026-12-17 — Sadok (@sadokkk444), the switch to the fantasy map (#106), quick chat, #116
 - Reviewed and approved #114. The simulator on the fantasy map (1,000 matches) gave 23 min, no hero or style above 60%, and more captures. No value changes. #115 put the 8 regions and quick chat into the format.
 - #119 (this PR): `RegionId`, the server, the simulator and every test use `data/fantasy/`. Tested online with #118: the page draws the server's map. It also ticks Sadok's Stage 5 box, so all of Stage 5 is ticked now.

@@ -11,7 +11,7 @@ The two parts meet in one place: [`docs/data-format.md`](data-format.md). Sadok'
 
 | Area | What it covers | Folder |
 | --- | --- | --- |
-| Map data | The 24 governorates: Arabic and English names, neighbours, terrain, regions | `data/governorates.json` |
+| Map data | The 30 lands of the fantasy map: Arabic and English names, neighbours, terrain, regions, outlines | `data/fantasy/` |
 | Question bank | 100 questions for the prototype, then 600, in Arabic and English, each with a source | `data/questions/` |
 | Prototype UI | The browser prototype's 2D map, question screen, planning screen, resolution summary and results | `prototype/ui/` |
 | Screens | All screens designed in Figma, then built in Unity, Arabic right to left | `prototype/ui/`, later the Unity UI |
