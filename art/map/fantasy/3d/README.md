@@ -11,8 +11,11 @@ Layers 3 and 4 are made in the Unity scene. `lands-preview.jpg` shows layers 1 a
 It is drawn by a small Python renderer, not by Unity.
 
 ```
+pip install -r art/map/fantasy/3d/requirements.txt
 python art/map/fantasy/3d/build-lands.py --preview
 ```
+
+It needs Python 3.10 or newer with numpy, scipy, matplotlib and Pillow (`requirements.txt`).
 
 It takes about a minute. Run it again whenever `data/fantasy/map-shapes.json` or `data/fantasy/governorates.json` changes.
 The random parts use a fixed seed, so every run gives the same map.
@@ -53,6 +56,11 @@ The random parts use a fixed seed, so every run gives the same map.
 - The file reads back as valid glTF (checked separately, together with a drawing of the mesh from above).
 
 It has not been opened in Unity yet, because Unity isn't installed yet.
+
+## Importing into Unity
+
+- **`ground.jpg`:** set its **Max Size to 4096** in the import settings. Unity's default, 2048, would shrink the 2880 × 1620 texture.
+- **`lands.glb`:** it is stored in Git LFS, so run `git lfs install` once before cloning or pulling.
 
 ## Next, in Unity
 
