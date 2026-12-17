@@ -13,11 +13,11 @@ Format:
 
 ---
 
-## 2026-12-17 — Sadok (@sadokkk444), the switch to the fantasy map (#106)
-- Reviewed and approved #114. The simulator on the fantasy map (1,000 matches): 23 min, no hero or style above 60%, more captures (60.8 vs 53.4). The total value of 51 equals Tunisia's, so no value changes.
-- Sadok's choices: switch everything at once, and a fixed list of the 8 regions. The format and design are in #115 (needs your approval), with the quick-chat buttons. Then the switch PR: `RegionId`, the server, the simulator and every test now use `data/fantasy/governorates.json` (engine 292, server 77).
-- For Yusf: merge #114, then #115, then the switch PR, together with your page PR (the page must draw the fantasy map once the server plays it). The switch PR puts the 8 region names from `plan.json` in your `i18n.ts`; change the words if you like. Tunisia's `data/governorates.json` and `map-shapes.json` are no longer used by the server or the tests: delete them with your page PR.
-- Next for Sadok: the server side of quick chat (#115), then Unity's connection to the server.
+## 2026-12-17 — Sadok (@sadokkk444), the switch to the fantasy map (#106), quick chat, #116
+- Reviewed and approved #114. The simulator on the fantasy map (1,000 matches) gave 23 min, no hero or style above 60%, and more captures. No value changes. #115 put the 8 regions and quick chat into the format.
+- #119 (this PR): `RegionId`, the server, the simulator and every test use `data/fantasy/`. Tested online with #118: the page draws the server's map. It also ticks Sadok's Stage 5 box, so all of Stage 5 is ticked now.
+- #120 (closes #116): Sadok's choice: a rebel presses I'm Done too, because rebels can still gift resources and raise a rebel army. #121: the server side of quick chat.
+- For Yusf: #118 is approved, with Sadok's OK on the terrain-map box. #117 needs one change: no automatic `ready` for rebels. Delete Tunisia's files after #118 and #119 are merged. The quick-chat buttons can go on the page now.
 
 ## 2026-12-17 — Yusf (@Yusf-afk), the fantasy map data (#106)
 - New `data/fantasy/governorates.json` (30 lands, same format as Tunisia's) and `data/fantasy/map-shapes.json` (outlines traced from the map plan; neighbours share exactly the same border line), built by `data/fantasy/build-fantasy-map.py`.
