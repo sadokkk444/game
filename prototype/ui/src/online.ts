@@ -463,7 +463,8 @@ function botLevelBlock(r: RoomView, isHost: boolean): HTMLElement | null {
 
 const PHRASES: QuickChat[] = ['good-luck', 'ready', 'lets-go'];
 const PHRASE_KEY: Record<QuickChat, Key> = { 'good-luck': 'chatGoodLuck', ready: 'chatReady', 'lets-go': 'chatLetsGo' };
-const CHAT_GAP_MS = 2000;                   // the server's limit: one every 2 s per person
+const CHAT_GAP_MS = 2200;                   // the server's limit is one every 2 s per person; 0.2 s more, so a
+                                            // slow network can't bring two messages to the server too close together
 const BUBBLE_MS = 4000;                     // how long a message shows during the match
 
 interface Chat { from: string; phrase: QuickChat; at: number }
