@@ -92,8 +92,6 @@ const STRINGS = T({
   capital: { ar: 'عاصمة', en: 'Capital' },
   roundOf: { ar: 'الجولة {n}، حوالي {m} دقيقة متبقية', en: 'Round {n}, about {m} min left' },
   income: { ar: 'نهاية الجولة: دُفع الدخل والمجنَّدون أصبحوا جاهزين.', en: 'End of round: income paid, and recruits are now ready.' },
-  mapAttribution: { ar: '© مساهمو OpenStreetMap', en: '© OpenStreetMap contributors' },
-  greaterTunis: { ar: 'تونس الكبرى', en: 'Greater Tunis' },
   mapLegend: { ar: '① قيمة الولاية · ★ عاصمة · ⚑ بطل · ▲ حصن · ◆ مخزن · ◉ برج مراقبة · ص/م/ك جيش صغير/متوسط/كبير', en: '① governorate value · ★ capital · ⚑ hero · ▲ fort · ◆ depot · ◉ watchtower · S/M/L small/medium/large army' },
   resourcesLeft: { ar: 'متبقٍّ بعد أوامرك: هجوم {a} · دفاع {d}', en: 'Left after your orders: attack {a} · defence {d}' },
   bonusTo: { ar: 'المكافآت تذهب إلى:', en: 'Bonuses go to:' },

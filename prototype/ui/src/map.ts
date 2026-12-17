@@ -1,14 +1,13 @@
-// The 2D map of the 24 governorates, drawn from data/map-shapes.json (OpenStreetMap outlines).
+// The 2D map of the fantasy continent's 30 lands (#106), drawn from data/fantasy/map-shapes.json.
 import type { ArmySize, GovernorateView, MatchState, PlayerView, Units } from '@game/engine';
 import { armySize, totalUnits } from '@game/engine';
-import shapes from '../../../data/map-shapes.json';
+import shapes from '../../../data/fantasy/map-shapes.json';
 import { GOVERNORATES } from './data.ts';
 import { getLang, t } from './i18n.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
 export const PLAYER_COLOURS = ['#d1495b', '#2e86ab', '#edae49', '#66a182', '#8e5ea2', '#f08a4b'];
 const NEUTRAL = '#d9d4c7';
-const GREATER_TUNIS = ['tunis', 'ariana', 'ben-arous', 'manouba'];
 
 type Shape = { path: string; label: number[] };
 const SHAPES: Record<string, Shape> = shapes.governorates;
@@ -57,13 +56,6 @@ export function playerColour(state: MatchState, playerId: string | null): string
   if (playerId === null) return NEUTRAL;
   const i = state.players.findIndex((p) => p.id === playerId);
   return PLAYER_COLOURS[i % PLAYER_COLOURS.length] ?? NEUTRAL;
-}
-
-function bbox(ids: string[]): [number, number, number, number] {
-  const nums = ids.flatMap((id) => [...SHAPES[id]!.path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((m) => [+m[1]!, +m[2]!] as const));
-  const xs = nums.map(([x]) => x), ys = nums.map(([, y]) => y);
-  const pad = 3;
-  return [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + 2 * pad];
 }
 
 function el<K extends keyof SVGElementTagNameMap>(name: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] {
@@ -132,42 +124,25 @@ function drawGovernorates(svg: SVGSVGElement, ids: string[], opts: MapOptions, s
   }
 }
 
-/** The whole map, with an inset that zooms on Greater Tunis. */
+/** The whole continent. Every land is big enough to tap, so there is no zoomed inset any more. */
 export function renderMap(opts: MapOptions): HTMLElement {
   const wrap = document.createElement('div');
   wrap.className = 'map';
 
-  const svg = el('svg', { viewBox: shapes.viewBox, class: 'map-main', role: 'img' });
-  const others = Object.keys(SHAPES).filter((id) => !GREATER_TUNIS.includes(id));
-  // On a game screen the map is about the phone's height; marks keep about the same size on screen.
-  const [, , , vh = 867] = String(shapes.viewBox).split(' ').map(Number);
-  const mainScale = opts.game ? Math.max(1, (vh / Math.max(240, window.innerHeight - 56)) * 0.75) : 1;
-  drawGovernorates(svg, others, opts, mainScale, !opts.game);
-  // Greater Tunis is too small to tap on the main map: outlines only there, the inset is interactive.
-  for (const id of GREATER_TUNIS) {
-    svg.append(el('path', { d: SHAPES[id]!.path, fill: playerColour(opts.state, opts.state.governorates[id]!.owner), stroke: '#4a4a4a', 'stroke-width': 0.4, 'data-gt': id }));
-  }
-  const [bx, by, bw, bh] = bbox(GREATER_TUNIS);
-  svg.append(el('rect', { x: bx, y: by, width: bw, height: bh, fill: 'none', stroke: '#111', 'stroke-dasharray': '2 2', 'stroke-width': 0.8 }));
+  // Marks (names, values, armies) keep about the same size on screen, whatever the map's size:
+  // the scale is the map units per screen pixel, guessed from the space the map gets.
+  const [, , vw = 960, vh = 540] = String(shapes.viewBox).split(' ').map(Number);
+  const space = opts.game
+    ? [window.innerWidth * 0.56, window.innerHeight - 56]      // the middle column of the game screen
+    : [Math.min(760, window.innerWidth - 24), window.innerHeight];
+  const scale = Math.max(1, Math.max(vw / Math.max(240, space[0]!), vh / Math.max(200, space[1]!)) * 0.9);
+  const svg = el('svg', { viewBox: shapes.viewBox, class: 'map-main', role: 'img', 'data-scale': scale });
+  drawGovernorates(svg, Object.keys(SHAPES), opts, scale, !opts.game);
   wrap.append(svg);
-
-  const inset = document.createElement('div');
-  inset.className = 'map-inset';
-  const caption = document.createElement('div');
-  caption.className = 'inset-caption';
-  caption.textContent = t('greaterTunis');
-  const insetSvg = el('svg', { viewBox: `${bx} ${by} ${bw} ${bh}`, class: 'map-zoom', 'data-scale': bw / 170 });
-  drawGovernorates(insetSvg, GREATER_TUNIS, opts, bw / 170);
-  inset.append(caption, insetSvg);
-  wrap.append(inset);
 
   const credit = document.createElement('div');
   credit.className = 'credit';
-  const legend = document.createElement('span');
-  legend.className = 'legend';
-  legend.textContent = `${t('mapLegend')} · `;
-  credit.append(legend, t('mapAttribution'));
-  credit.title = t('mapLegend');
+  credit.textContent = t('mapLegend');
   wrap.append(credit);
   return wrap;
 }
@@ -182,7 +157,7 @@ function svgPoint(svg: SVGSVGElement, e: PointerEvent): [number, number] {
   return [p.x, p.y];
 }
 
-/** Which governorate is under the pointer, on the main map or the Greater Tunis inset. */
+/** Which land is under the pointer. */
 function governorateAt(e: PointerEvent): string | null {
   const hit = document.elementFromPoint(e.clientX, e.clientY);
   return hit?.closest('[data-id]')?.getAttribute('data-id') ?? null;
@@ -194,7 +169,7 @@ function startDrag(e: PointerEvent, svg: SVGSVGElement, from: string, opts: MapO
   const startX = e.clientX, startY = e.clientY;
   let moved = false;
   const line = el('line', { x1: x0, y1: y0, x2: x0, y2: y0, class: 'drag-line' });
-  const scale = svg.classList.contains('map-zoom') ? Number(svg.getAttribute('data-scale') ?? 1) : 1;
+  const scale = Number(svg.getAttribute('data-scale') ?? 1);
   line.setAttribute('stroke-width', String(3 * scale));
   const move = (ev: PointerEvent) => {
     if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) moved = true;
@@ -299,7 +274,7 @@ export async function animateRound(
   // 3. Captured governorates change colour (0.5 s, a CSS transition).
   layer.remove();
   for (const [id, owner] of Object.entries(newOwners)) {
-    for (const p of mapEl.querySelectorAll<SVGPathElement>(`[data-id="${id}"] path, path[data-gt="${id}"]`)) {
+    for (const p of mapEl.querySelectorAll<SVGPathElement>(`[data-id="${id}"] path`)) {
       p.style.transition = skipping ? 'none' : 'fill 0.5s';
       p.setAttribute('fill', playerColour(state, owner));
     }

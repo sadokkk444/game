@@ -8,15 +8,16 @@
 
 ```ts
 type Terrain = 'mountains' | 'desert' | 'plains' | 'coast' | 'forest' | 'swamp' | 'snow';   // (#111) forest, swamp and snow: the fantasy map
-type RegionId = 'greater-tunis' | 'north-east' | 'north-west' | 'centre-east'
-              | 'centre-west' | 'south-east' | 'south-west';
+// The fantasy map's 8 regions (#106); the app shows their names in Arabic and English.
+type RegionId = 'the-heartlands' | 'greenwood' | 'sapphire-coast' | 'frostpeaks'
+              | 'southern-sands' | 'northmarch' | 'golden-fields' | 'shadow-hills';
 
 interface Governorate {
-  id: string;                 // kebab-case English name, e.g. "sidi-bouzid"
+  id: string;                 // kebab-case English name, e.g. "eagles-nest"
   name: { ar: string; en: string };
   region: RegionId;
   terrain: Terrain;
-  value: 1 | 2 | 3;           // wealth from real population (2024 census): 3 = 550,000 or more, 2 = 300,000 to 550,000, 1 = less
+  value: 1 | 2 | 3;           // wealth, from the terrain (#106): plains 3; coast and forest 2; mountains, desert, swamp and snow 1
   neighbours: string[];       // ids of governorates sharing a land border
 }
 ```
@@ -25,16 +26,16 @@ Example:
 
 ```json
 {
-  "id": "kairouan",
-  "name": { "ar": "القيروان", "en": "Kairouan" },
-  "region": "centre-west",
+  "id": "goldfield",
+  "name": { "ar": "الحقل الذهبي", "en": "Goldfield" },
+  "region": "golden-fields",
   "terrain": "plains",
   "value": 3,
-  "neighbours": ["siliana", "zaghouan", "sousse", "mahdia", "sfax", "sidi-bouzid", "kasserine"]
+  "neighbours": ["ironcrag", "midvale", "mirefen", "wheatmoor", "riverford", "redsand"]
 }
 ```
 
-Neighbour lists must be symmetric (if A lists B, B lists A). `data/check-governorates.mjs` checks this.
+The game's map is `data/fantasy/governorates.json` (#106): 30 lands. Neighbour lists must be symmetric (if A lists B, B lists A). `data/check-governorates.mjs` checks this.
 
 ### Questions — `data/questions/*.json`
 
@@ -445,6 +446,9 @@ type TeamId = 'A' | 'B' | 'C';
 // (#105) How well the bots play: what each level does is in decisions.md (2026-12-15).
 type BotLevel = 'easy' | 'normal' | 'hard';
 
+// (#106) The quick-chat buttons, the only chat for now. The app shows each one in Arabic and English.
+type QuickChat = 'good-luck' | 'ready' | 'lets-go';   // "Good luck!", "Ready!", "Let's go!"
+
 type RoomCode = string;       // 4 characters from "ABCDEFGHJKMNPQRSTUVWXYZ23456789" (no 0/O, 1/I/L), e.g. "K7P2"; joining ignores case
 
 interface RoomPlayer {
@@ -491,6 +495,7 @@ type ClientMessage =
   | { type: 'set-bot-level'; level: BotLevel }           // (#105) host only, private rooms, before the match
   | { type: 'start-match' }                               // host only; bots fill the empty seats
   | { type: 'leave-room' }
+  | { type: 'quick-chat'; phrase: QuickChat }           // (#106) in the room, before or during the match
   // During the match
   | { type: 'answer'; questionId: string; value: number } // split and round questions; the server stamps the time
   | { type: 'pick'; at: string }                          // split: the governorate picked
@@ -518,6 +523,7 @@ type ServerMessage = { now: number } & (
   | { type: 'player-joined'; player: RoomPlayer }         // for a short notice; `room` follows
   | { type: 'player-left'; playerId: string }             // left the room before the match
   | { type: 'player-connection'; playerId: string; connected: boolean }   // during the match
+  | { type: 'quick-chat'; from: string; phrase: QuickChat }   // (#106) to every person in the room, the sender too
   // The match
   | { type: 'match-started'; matchId: string; view: PlayerView }
   | { type: 'question'; question: QuestionView; phase: 'split' | 'round'; endsAt: number }
@@ -569,6 +575,12 @@ type ServerError =
   | 'server-full'             // too many rooms or connections on the server: try again later
   | 'old-app';                // (#97) 'hello' with a protocol the server no longer speaks: the app must be updated
 ```
+
+### Quick chat (#106)
+
+- Only the three buttons of `QuickChat`: no free text for now. Free text may come later, and only in private rooms.
+- A person may send one every 2 seconds. A faster one is dropped without an error, and so is one from a phone that isn't in a room.
+- The server sends it to every person in the room, in the waiting room and during the match, with the sender's player id. Bots don't chat.
 
 ### How a match goes over the network
 

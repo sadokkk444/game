@@ -16,8 +16,24 @@ Format:
 ## 2026-12-17 — Yusf (@Yusf-afk), "I'm done" and the bot level on the page (#105)
 - The browser page sends `ready` on "I'm done", shows a check ✓ next to every player who is done, and has "Change my orders" (sends `ready: false`). The host of a private room picks the bot level (easy, normal, hard); everyone else sees it.
 - Tested with the local server: the level picker, the checks, and planning ending at once when everyone was done. "Change my orders" is not tested live: with one active player, "I'm done" ends planning at once.
-- Found: a rebel holds up "I'm done" on the server (#116, Sadok). The page sends `ready` for a rebel by itself until then.
+- A rebel presses "I'm done" too (Sadok's choice on #116, #120): a rebel may still give a gift or raise a rebel army. The page shows rebels the button; their two orders come in a later PR.
 - Closed #9 and #10 (done long ago). The units, buildings and colours art was already in `art/concept/`.
+
+## 2026-12-17 — Sadok (@sadokkk444), the switch to the fantasy map (#106), quick chat, #116
+- Reviewed and approved #114. The simulator on the fantasy map (1,000 matches) gave 23 min, no hero or style above 60%, and more captures. No value changes. #115 put the 8 regions and quick chat into the format.
+- #119 (this PR): `RegionId`, the server, the simulator and every test use `data/fantasy/`. Tested online with #118: the page draws the server's map. It also ticks Sadok's Stage 5 box, so all of Stage 5 is ticked now.
+- #120 (closes #116): Sadok's choice: a rebel presses I'm Done too, because rebels can still gift resources and raise a rebel army. #121: the server side of quick chat.
+- For Yusf: Sadok approved and merged #118, with his OK on the terrain-map box. #117 needs one change: no automatic `ready` for rebels. Delete Tunisia's files after #118 and #119 are merged. The quick-chat buttons can go on the page now.
+
+## 2026-12-17 — Yusf (@Yusf-afk), the page on the fantasy map (#106)
+- Reviewed (checked the tables against the data) and merged #115; merged #114. The page now draws `data/fantasy/` (30 lands, wide map, no Greater Tunis inset) and plays on it on one phone; checked at phone size (844 × 390).
+- Roadmap: ticked the heroes, units and buildings, the map plan and data, and both mockup boxes. Also the terrain map (Yusf: the painted war map and the terrain map count). Left: Sadok's terrain box only.
+- For Sadok: merge this PR together with your engine PR (it adds the 8 region names to `i18n.ts`). Tunisia's files (`data/governorates.json`, `data/map-shapes.json`, `data/build-map-shapes.mjs`) go once your PR no longer reads them.
+
+## 2026-12-17 — Yusf (@Yusf-afk), the fantasy map data (#106)
+- New `data/fantasy/governorates.json` (30 lands, same format as Tunisia's) and `data/fantasy/map-shapes.json` (outlines traced from the map plan; neighbours share exactly the same border line), built by `data/fantasy/build-fantasy-map.py`.
+- `data/check-governorates.mjs` now checks both maps, and their shapes; `npm run check:data` covers the fantasy map. Tunisia is unchanged, so the game and every test still play on Tunisia.
+- For Sadok: the simulator can read `data/fantasy/governorates.json` now. Switching the game over needs the 8 new region ids in `RegionId` (a format change) and your tests moved off Tunisia's ids: how do you want to do it?
 
 ## 2026-12-17 — Yusf (@Yusf-afk), art merged, terrains reviewed (#110, #112, #113)
 - Fixed #110's conflicts (kept every decision and handoff entry) and Sadok's map notes: `eagles-nest`, 2 to 7 neighbours. His mockup notes (one bot level per room, 2 pickers per question, the chat) are listed as known placeholders in `art/README.md`.

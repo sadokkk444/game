@@ -65,14 +65,8 @@ input, select { font: inherit; padding: 8px; border: 1px solid var(--line); bord
 details.soon { margin-top: 10px; }
 
 /* Map */
-.map { position: relative; direction: ltr; width: 100%; max-width: 560px; margin: 0 auto; }
+.map { position: relative; direction: ltr; width: 100%; max-width: 760px; margin: 0 auto; }
 .map-main { width: 100%; display: block; }
-.map-inset {
-  position: absolute; bottom: 18px; right: 0; width: 31%;   /* the empty sea south-east of Tataouine; maps are not mirrored in Arabic */
-  background: rgba(255, 255, 255, 0.92); border: 1px solid #111; border-radius: 8px; padding: 2px;
-}
-.inset-caption { font-size: 0.75rem; text-align: center; color: var(--muted); }
-.map-zoom { width: 100%; display: block; }
 .credit { font-size: 0.7rem; color: var(--muted); text-align: end; }
 .gov text { text-anchor: middle; pointer-events: none; font-family: inherit; }
 .gov-name { fill: #1f2328; paint-order: stroke; stroke: rgba(255, 255, 255, 0.85); stroke-width: 2px; font-weight: 600; }
@@ -132,12 +126,10 @@ button.spell:disabled { opacity: 0.45; cursor: not-allowed; }
 .chance.even { color: #9a6700; }
 .chance.bad { color: var(--error); }
 
-/* The map fills the middle; its height decides its size. */
-.game .map { height: 100%; width: auto; max-width: 100%; aspect-ratio: auto; display: flex; flex-direction: column; }
-.game .map-main { height: calc(100% - 14px); width: auto; max-width: 100%; margin: 0 auto; touch-action: none; }
-.game .map-inset { width: 125px; right: -78px; bottom: 14px; }
-.game .credit { font-size: 0.6rem; white-space: nowrap; }
-.game .credit .legend { display: none; }
+/* The map fills the middle: as wide as it can be, without getting taller than the screen (#106: a wide continent). */
+.game .map { height: 100%; width: 100%; max-width: 100%; display: flex; flex-direction: column; justify-content: center; }
+.game .map-main { width: 100%; height: auto; max-height: calc(100% - 14px); margin: 0 auto; touch-action: none; }
+.game .credit { display: none; }
 .gov.draggable { cursor: grab; }
 .gov.draggable path { filter: brightness(1.05); }
 .drag-line { stroke: #111; stroke-dasharray: 4 3; stroke-linecap: round; pointer-events: none; }
