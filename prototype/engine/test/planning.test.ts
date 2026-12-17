@@ -272,7 +272,7 @@ describe('rules for the app (#97)', () => {
     const rules = rulesView();
     expect(rules.timing.planningMs).toBe(TIMING.planningMs);
     expect(rules.economy.unitCost).toEqual(ECONOMY.unitCost);
-    expect(rules.economy.regionBonus).toEqual({ 3: 2, 4: 3 });
+    expect(rules.economy.regionBonus).toEqual({ 3: 2, 4: 3, 5: 4 });
     expect(JSON.parse(JSON.stringify(rules))).toEqual(rules);
   });
 });

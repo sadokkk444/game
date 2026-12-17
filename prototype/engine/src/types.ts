@@ -1,7 +1,7 @@
 // Types shared with the UI and data, as in docs/data-format.md.
 // Only the types the engine uses so far; more are added with each rule.
 
-export type Terrain = 'mountains' | 'desert' | 'plains' | 'coast';
+export type Terrain = 'mountains' | 'desert' | 'plains' | 'coast' | 'forest' | 'swamp' | 'snow';   // forest, swamp, snow: the fantasy map (#111)
 export type UnitType = 'infantry' | 'archer' | 'cavalry';
 export type HeroId = 'veyra' | 'korrik' | 'draxen' | 'brakka' | 'tivor' | 'mirell';
 

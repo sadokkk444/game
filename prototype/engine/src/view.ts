@@ -26,14 +26,15 @@ function sameSide(state: MatchState, a: string, b: string | null): boolean {
 
 /**
  * Governorates a player sees exactly: their own and their team mates', and every governorate
- * next to one of those that has a watchtower.
+ * next to one of those that has a watchtower, except a forest.
  */
 export function visibleGovernorates(state: MatchState, map: GameMap, playerId: string): Set<string> {
   const visible = new Set<string>();
   for (const [id, gov] of Object.entries(state.governorates)) {
     if (!sameSide(state, playerId, gov.owner)) continue;
     visible.add(id);
-    if (gov.watchtower) for (const n of map[id]?.neighbours ?? []) visible.add(n);
+    // A watchtower doesn't see into a forest (#111).
+    if (gov.watchtower) for (const n of map[id]?.neighbours ?? []) if (map[n]?.terrain !== 'forest') visible.add(n);
   }
   return visible;
 }

@@ -14,6 +14,9 @@ export const BATTLE = {
   fortBonus: [0, 0.35, 0.7] as readonly number[],
   mountainsDefence: 0.3,
   desertAttack: -0.1,
+  archerForestBonus: 0.25,  // archers defending in a forest, added to the fort bonus (#111)
+  swampAttack: -0.15,       // (#111)
+  snowDefence: 0.2,         // (#111)
   korrikAttack: 0.2,
   brakkaDefence: 0.3,
   traitorPenalty: -0.1,
@@ -72,6 +75,7 @@ export function armyStrength(army: Army, enemy: Army, stance: Stance): number {
     let factor = 1;
     if (enemyTotal > 0) factor += BATTLE.counterBonus * (enemyUnits[BATTLE.beats[type]] / enemyTotal);
     if (type === 'archer' && stance.role === 'defender' && fort > 0) factor += BATTLE.archerFortBonus;
+    if (type === 'archer' && stance.role === 'defender' && stance.terrain === 'forest') factor += BATTLE.archerForestBonus;
     if (type === 'cavalry' && stance.role === 'attacker' && stance.terrain === 'plains') factor += BATTLE.cavalryPlainsBonus;
     sum += units[type] * BATTLE.baseStrength[type] * factor;
   }
@@ -80,10 +84,12 @@ export function armyStrength(army: Army, enemy: Army, stance: Stance): number {
   if (stance.role === 'defender') {
     multiplier += BATTLE.fortBonus[fort] ?? 0;
     if (stance.terrain === 'mountains') multiplier += BATTLE.mountainsDefence;
+    if (stance.terrain === 'snow') multiplier += BATTLE.snowDefence;
     if (army.hero === 'brakka') multiplier += BATTLE.brakkaDefence;
     if (stance.dugIn) multiplier += BATTLE.digIn;
   } else {
     if (stance.role === 'attacker' && stance.terrain === 'desert') multiplier += BATTLE.desertAttack;
+    if (stance.role === 'attacker' && stance.terrain === 'swamp') multiplier += BATTLE.swampAttack;
     if (army.hero === 'korrik') multiplier += BATTLE.korrikAttack;
     if (stance.attacksLeader) multiplier += BATTLE.leaderBonus;
   }
