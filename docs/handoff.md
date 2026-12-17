@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-17 — Yusf (@Yusf-afk), "I'm done" and the bot level on the page (#105)
+- The browser page sends `ready` on "I'm done", shows a check ✓ next to every player who is done, and has "Change my orders" (sends `ready: false`). The host of a private room picks the bot level (easy, normal, hard); everyone else sees it.
+- Tested with the local server: the level picker, the checks, and planning ending at once when everyone was done. "Change my orders" is not tested live: with one active player, "I'm done" ends planning at once.
+- Found: a rebel holds up "I'm done" on the server (#116, Sadok). The page sends `ready` for a rebel by itself until then.
+- Closed #9 and #10 (done long ago). The units, buildings and colours art was already in `art/concept/`.
+
 ## 2026-12-17 — Yusf (@Yusf-afk), art merged, terrains reviewed (#110, #112, #113)
 - Fixed #110's conflicts (kept every decision and handoff entry) and Sadok's map notes: `eagles-nest`, 2 to 7 neighbours. His mockup notes (one bot level per room, 2 pickers per question, the chat) are listed as known placeholders in `art/README.md`.
 - Reviewed, tested (engine 292, server 77) and merged #112 and #113: forest, swamp, snow and +4 for 5 lands.

@@ -409,7 +409,8 @@ function gameScreen(viewer: string, parts: GameParts): HTMLElement {
       const p = match.players.find((x) => x.id === s.player)!;
       return h('li', { class: s.player === viewer ? 'me' : '' },
         h('span', { class: 'dot', style: `background:${playerColour(match, s.player)}` }),
-        h('span', { class: 'who' }, `${botIds.has(p.id) ? '🤖 ' : ''}${nameOf(p.id)}`),
+        h('span', { class: 'who' }, `${botIds.has(p.id) ? '🤖 ' : ''}${nameOf(p.id)}`,
+          isReady(p.id) ? h('span', { class: 'ready-mark', title: t('playerDone') }, ' ✓') : null),
         h('span', { class: 'muted small' }, shortHero(p.hero)),
         h('b', {}, String(s.governorates)));
     })));
@@ -954,6 +955,7 @@ let openQuestion: OpenQuestion | null = null;
 let lastResult: QuestionResult | null = null;
 let planned: { round: number; orders: Order[]; done: boolean } | null = null;
 let checked: (OrderError | null)[] | null = null;
+let readyPlayers: { round: number; players: Set<string> } | null = null;   // (#105) who pressed "I'm done"
 let capitalSent: string | null = null;
 let picking = false;                                  // a split pick was sent, its view hasn't come yet
 let reveal: { round: number; orders: SeenOrders[]; endsAt: number } | null = null;
@@ -967,6 +969,11 @@ let shownKey = '';
 let animation = 0;                                    // the latest round animation; an older one stops
 
 const me = () => onlineMe() ?? '';
+
+/** (#105) Online, during planning: this player has pressed "I'm done" (bots always have). */
+function isReady(playerId: string): boolean {
+  return onlineGame && match.phase === 'planning' && readyPlayers?.round === match.round && readyPlayers.players.has(playerId);
+}
 
 /** A full MatchState built from the view, so the screens and the engine's checks can use it. What the fog hides is empty. */
 function stateFromView(v: PlayerView): MatchState {
@@ -994,7 +1001,7 @@ function setView(v: PlayerView): void {
 const onlineFog = (): Fog => ({ kind: 'player', view: view! });
 
 function resetOnline(): void {
-  view = null; openQuestion = null; lastResult = null; planned = null; checked = null; capitalSent = null;
+  view = null; openQuestion = null; lastResult = null; planned = null; checked = null; readyPlayers = null; capitalSent = null;
   picking = false; reveal = null; redirectMove = null; redirectSent = null; roundShown = null; over = null;
   matchNote = null; shownKey = ''; animation++;
 }
@@ -1029,6 +1036,11 @@ function onMatch(m: MatchMessage): void {
       if (planned?.round === m.round) checked = m.results;
       if (!shownKey.startsWith('q:')) redraw();
       return;
+    case 'ready-players':
+      readyPlayers = { round: m.round, players: new Set(m.players) };
+      // Coming back after a dropped connection: the server still counts this player as done.
+      if (planned?.round === m.round && readyPlayers.players.has(me())) planned.done = true;
+      break;
     case 'reveal':
       reveal = { round: m.round, orders: m.orders, endsAt: m.endsAt };
       break;
@@ -1216,13 +1228,23 @@ function onlinePlanning(): void {
   }
   const plan = planned;
   const self = match.players.find((p) => p.id === me());
+  // A rebel gives no orders, so they are done at once: otherwise planning could never end early (#105).
+  if (self?.rebel && !plan.done) {
+    plan.done = true;
+    sendMatch({ type: 'ready', round: plan.round, ready: true });
+  }
   if (plan.done || !self || self.rebel) {
     show(() => gameScreen(me(), {
       map: renderMap({ game: true, state: match, fog: onlineFog() }),
       side: h('div', {},
         resultBlock(),
-        h('p', {}, self?.rebel ? t('rebelWait') : t('ordersSent')),
-        h('p', { class: 'muted small' }, t('ordersCount', { n: plan.orders.length }))),
+        h('p', {}, self?.rebel ? t('rebelWait') : t('doneWaiting')),
+        h('p', { class: 'muted small' }, t('ordersCount', { n: plan.orders.length })),
+        self && !self.rebel ? button(t('changeOrders'), () => {
+          plan.done = false;
+          sendMatch({ type: 'ready', round: plan.round, ready: false });
+          onlineRender();
+        }) : null),
     }), true);
     hudTimer(s.phaseEndsAt);
     return;
@@ -1231,6 +1253,8 @@ function onlinePlanning(): void {
   planningScreen(me(), plan.orders, () => {
     plan.done = true;
     sendOrders(plan.orders);
+    // After the orders: sending orders takes "I'm done" back, so "ready" must come second (#105).
+    sendMatch({ type: 'ready', round: plan.round, ready: true });
     onlineRender();
   }, { endsAt: s.phaseEndsAt, onChange: sendOrders, checked: () => checked, banner: resultBlock });
 }

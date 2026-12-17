@@ -13,6 +13,8 @@ import { PLAYER_COLOURS } from './map.ts';
 
 type RoomCode = string;
 type TeamId = 'A' | 'B' | 'C';
+/** (#105) How well the room's bots play; the host picks it. */
+export type BotLevel = 'easy' | 'normal' | 'hard';
 
 interface RoomPlayer {
   id: string;
@@ -32,6 +34,7 @@ interface RoomView {
   startsAt?: number;
   players: RoomPlayer[];
   started: boolean;
+  botLevel?: BotLevel;        // (#105) one level for every bot in the room
 }
 
 type ClientMessage =
@@ -41,11 +44,13 @@ type ClientMessage =
   | { type: 'pick-hero'; hero: HeroId }
   | { type: 'pick-team'; team: TeamId }
   | { type: 'start-match' }
+  | { type: 'set-bot-level'; level: BotLevel }           // (#105) host only, private rooms, before the match
   | { type: 'leave-room' }
   | { type: 'answer'; questionId: string; value: number }
   | { type: 'pick'; at: string }
   | { type: 'capital'; at: string }
   | { type: 'orders'; round: number; orders: Order[] }
+  | { type: 'ready'; round: number; ready: boolean }      // (#105) "I'm done" (true), or not done any more (false)
   | { type: 'redirect'; redirect: Redirect }
   | { type: 'reconnect'; code: RoomCode; playerId: string; token: string };
 
@@ -59,12 +64,13 @@ export type MatchMessage =
   | { type: 'question-result'; questionId: string; answer: number; correct: string[]; ranking: string[] }
   | { type: 'view'; view: PlayerView }
   | { type: 'orders-checked'; round: number; results: (OrderError | null)[] }
+  | { type: 'ready-players'; round: number; players: string[] }   // (#105) who is done now, bots included
   | { type: 'reveal'; round: number; orders: SeenOrders[]; endsAt: number }
   | { type: 'round-result'; result: RoundResultView }
   | { type: 'round-end'; events: MatchEvent[]; view: PlayerView }
   | { type: 'match-over'; ranking: Standing[]; winner: string; tieBreak: boolean };
 const MATCH_TYPES = new Set<string>([
-  'match-started', 'question', 'question-result', 'view', 'orders-checked', 'reveal', 'round-result', 'round-end', 'match-over',
+  'match-started', 'question', 'question-result', 'view', 'orders-checked', 'ready-players', 'reveal', 'round-result', 'round-end', 'match-over',
 ]);
 
 type ServerMessage = { now: number } & (
@@ -410,11 +416,29 @@ function waitingRoom(): HTMLElement {
         h('div', { class: 'choices' }, ...teams.map((team) =>
           button(t('teamN', { team: teamLabel(team) }), () => act({ type: 'pick-team', team }), mine?.team === team ? 'chosen' : ''))))
       : null,
+    botLevelBlock(r, isHost),
     isHost ? h('p', { class: 'muted small' }, t('hostStartHint')) : null,
     isHost ? button(t('startMatch'), () => act({ type: 'start-match' }), 'primary') : null,
     !isHost && !r.matchmaking ? h('p', { class: 'muted' }, t('waitingForHost')) : null,
     h('div', { class: 'row' }, button(t('leaveRoom'), () => { goOffline(); screen = 'home'; render(); }, 'small')),
   );
+}
+
+const BOT_LEVELS: BotLevel[] = ['easy', 'normal', 'hard'];
+const BOT_LEVEL_KEY: Record<BotLevel, Key> = { easy: 'botEasy', normal: 'botNormal', hard: 'botHard' };
+
+/** (#105) One level for every bot in the room. The host of a private room picks it; everyone else sees it. */
+function botLevelBlock(r: RoomView, isHost: boolean): HTMLElement | null {
+  const level = r.botLevel ?? 'normal';
+  if (!isHost) return h('p', { class: 'muted small' }, t('botLevelIs', { level: t(BOT_LEVEL_KEY[level]) }));
+  return h('div', {},
+    h('h3', {}, t('botLevel')),
+    h('div', { class: 'choices' }, ...BOT_LEVELS.map((l) => {
+      const b = button(t(BOT_LEVEL_KEY[l]), () => act({ type: 'set-bot-level', level: l }), l === level ? 'chosen' : '');
+      b.setAttribute('aria-pressed', String(l === level));
+      return b;
+    })),
+    h('p', { class: 'muted small' }, t('botLevelHint')));
 }
 
 /** Updates the matchmaking countdown twice a second, as long as it is on screen. One timer at a time. */
