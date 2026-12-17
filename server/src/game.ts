@@ -8,7 +8,7 @@ import {
   startWar, viewFor,
 } from '@game/engine';
 import type {
-  Answer, GameMap, Governorate, HeroId, MatchState, Order, PlayerOrders, PlayerView, Question, Redirect, Rng, Team,
+  Answer, BotLevel, GameMap, Governorate, HeroId, MatchState, Order, PlayerOrders, PlayerView, Question, Redirect, Rng, Team,
 } from '@game/engine';
 import type { Clock } from './clock.ts';
 import type { QuestionView, ServerBody, ServerError } from './protocol.ts';
@@ -37,6 +37,8 @@ export interface GameSetup {
   questions: Question[];
   seedSecret: string;       // never leaves the server
   clock: Clock;
+  botLevel: BotLevel;       // every bot plays at this level (#105)
+  connected: (playerId: string) => boolean;            // a person's phone is connected now
   send: (playerId: string, body: ServerBody) => void;   // to a person's phone (never called for bots)
   onOver?: () => void;
 }
@@ -45,7 +47,7 @@ type Open =
   | { kind: 'question'; phase: 'split' | 'round' | 'tie'; question: Question; answers: Answer[]; endsAt: number; who: string[] }
   | { kind: 'pick' }
   | { kind: 'capital'; choices: Record<string, string> }
-  | { kind: 'planning'; orders: Map<string, Order[]> }
+  | { kind: 'planning'; orders: Map<string, Order[]>; ready: Set<string> }   // ready: bots, and people who pressed "I'm Done" (#105)
   | { kind: 'reveal'; before: MatchState; orders: PlayerOrders[]; redirects: Map<string, Redirect>; endsAt: number; draxen: boolean }
   | { kind: 'resolution' }
   | { kind: 'over'; winner: string; tieBreak: boolean };
@@ -124,6 +126,7 @@ export class Game {
       this.send(playerId, { type: 'question', question: questionView(open.question), phase: open.phase === 'round' ? 'round' : 'split', endsAt: open.endsAt });
     } else if (open.kind === 'planning') {
       this.send(playerId, this.checked(open, playerId));
+      this.send(playerId, this.readyPlayers(open));
     } else if (open.kind === 'reveal') {
       this.send(playerId, this.revealFor(open, playerId));
     } else if (open.kind === 'over') {
@@ -172,7 +175,28 @@ export class Game {
     }
     open.orders.set(playerId, orders);
     this.send(playerId, checked);
+    if (open.ready.delete(playerId)) this.sendReady(open);   // changed orders: not done any more (#105)
     return null;
+  }
+
+  /**
+   * "I'm Done" (#105), or not any more. Planning ends at once when every connected person is done.
+   * Outside planning or for another round it is ignored, without an error.
+   */
+  ready(playerId: string, round: number, ready: boolean): ServerError | null {
+    const open = this.open;
+    if (open.kind !== 'planning' || round !== this.state.round) return null;
+    if (ready === open.ready.has(playerId)) return null;
+    if (ready) open.ready.add(playerId);
+    else open.ready.delete(playerId);
+    this.sendReady(open);
+    this.endPlanningIfAllReady();
+    return null;
+  }
+
+  /** A person's phone connected or dropped: planning doesn't wait for someone who is away (#105). */
+  connectionChanged(): void {
+    this.endPlanningIfAllReady();
   }
 
   /**
@@ -272,7 +296,7 @@ export class Game {
     this.open = open;
     for (const id of who) {
       if (!this.bots.has(id)) continue;
-      const a = botAnswer(question, endsAt - this.now, this.rng);
+      const a = botAnswer(question, endsAt - this.now, this.rng, this.setup.botLevel);
       this.after(a.delayMs, () => this.answer(id, question.id, a.value));
     }
     this.after(endsAt - this.now, () => this.closeQuestion());
@@ -315,16 +339,24 @@ export class Game {
 
   private startPlanning(): void {
     const orders = new Map<string, Order[]>();
-    for (const id of this.bots) orders.set(id, botOrders(this.state, id, this.map, this.rng));
-    const open: Open = { kind: 'planning', orders };
+    for (const id of this.bots) orders.set(id, botOrders(this.state, id, this.map, this.rng, this.setup.botLevel));
+    const open: Open = { kind: 'planning', orders, ready: new Set(this.bots) };
     this.open = open;
     this.after(this.state.phaseEndsAt - this.now, () => this.endPlanning());
-    // Each phone gets the planning view, then what it may order (#97). A phone that already sent
-    // orders gets them checked again.
+    // Each phone gets the planning view, then what it may order (#97) and who is done (#105).
     for (const id of this.people) {
       this.send(id, { type: 'view', view: this.viewOf(id) });
       this.send(id, this.checked(open, id));
+      this.send(id, this.readyPlayers(open));
     }
+  }
+
+  /** Ends planning when every connected person is done; with nobody connected, it lasts its full time (#105). */
+  private endPlanningIfAllReady(): void {
+    const open = this.open;
+    if (open.kind !== 'planning') return;
+    const here = this.people.filter((id) => this.setup.connected(id));
+    if (here.length > 0 && here.every((id) => open.ready.has(id))) this.endPlanning();
   }
 
   private endPlanning(): void {
@@ -439,6 +471,16 @@ export class Game {
     if (!open.draxen) return [];
     const asResult = { round: open.before.round, revealedOrders: open.orders, redirects: [], battles: [], events: [], newState: open.before };
     return resultViewFor(asResult, open.before, playerId, this.map).revealedOrders;
+  }
+
+  /** Who is done planning, in seat order (#105). */
+  private readyPlayers(open: Extract<Open, { kind: 'planning' }>): ServerBody {
+    return { type: 'ready-players', round: this.state.round, players: this.ids.filter((id) => open.ready.has(id)) };
+  }
+
+  private sendReady(open: Extract<Open, { kind: 'planning' }>): void {
+    const body = this.readyPlayers(open);
+    for (const id of this.people) this.send(id, body);
   }
 
   private sendViews(): void {

@@ -210,7 +210,7 @@ describe('planning help', () => {
     lobby.disconnect(b);
     const back = phone();
     back.say({ type: 'reconnect', code, playerId, token });
-    expect(back.inbox.map((m) => m.type)).toEqual(['joined', 'room', 'view', 'orders-checked']);
+    expect(back.inbox.map((m) => m.type)).toEqual(['joined', 'room', 'view', 'orders-checked', 'ready-players']);
     expect(back.last('orders-checked')).toMatchObject({ round: 1, results: [null], details: [{ cost: { attack: 1, defence: 0 } }] });
   });
 });

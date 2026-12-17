@@ -13,6 +13,27 @@ Format:
 
 ---
 
+## 2026-12-16 — Sadok (@sadokkk444), Yusf's big changes in the docs (#106)
+- Sadok accepted all of Yusf's changes on #106. This PR writes them into the design, the decisions log and the roadmap: the fantasy continent and its 3 new terrains, the player's city, levels and shop, the battle close-up, the art style.
+- Roadmap: the map plan, the new mockups and Sadok's terrain rules are added to Stage 5; the close-up to Stage 6; a new **Stage 7** for the city, accounts and payments (polish is now 8, release 9).
+- Next for Sadok: the terrain rules with tests and their format PR, once Yusf's map data is in. For Yusf: review this PR; Brakka's new look stays on your branch.
+
+## 2026-12-16 — Sadok (@sadokkk444), "I'm Done" and the bot level (#105)
+- Your two answers on #99. Format PR #107 (needs your approval): `ready` / `ready-players`, `set-bot-level` and `room.botLevel`. Server PR on top of it.
+- Planning ends at once when every connected person is done; bots are always done, a player who is away doesn't hold it up, changing orders takes it back. Rooms start at normal bots; matchmaking is always normal.
+- Engine 280 and server 75 tests pass (15 new); no engine change.
+- For Yusf: approve #107 (5 choices beyond your answers are listed there), then merge it, then the server PR. The page's "Done" button can then send `ready`, and the waiting room can show a level picker for the host.
+
+## 2026-12-16 — Sadok (@sadokkk444), test that orders stay secret (#103)
+- New `server/test/secret-orders.test.ts`: over the sockets, player B gets nothing of player A's orders before the reveal (no order, `orders-checked`, `preview-checked`, `myOrders` or recruits), also when both phones reconnect during planning. A gets their own orders back after a reconnect.
+- Tests only, no server change: the server already keeps orders secret. Checked by adding 4 leaks to `game.ts` one at a time: each one makes a test fail. 62 server tests.
+- For Yusf: review and merge when you can. #102 (handoff) is still open too: this entry and its entry both go at the top, keep both.
+
+## 2026-12-15 — Sadok (@sadokkk444), merged #95, #98, #101, #100 and #99
+- Merged in the agreed order, keeping both sides where the docs clashed (decisions, handoff, roadmap). `main`: typecheck clean, engine 280 and server 60 tests pass. Closed #97: both of Sadok's Stage 5 boxes are ticked.
+- Next for Sadok: one format PR for Yusf's two answers on #99: a `ready` message (planning ends when every player still in the match is ready; bots count as ready; changing orders takes it back), and the bot level picked by the host in the waiting room (matchmaking uses normal). Then the server side.
+- For Yusf: the next version of the art with the review notes on #99. The biggest is the 6 heroes in every mockup. Also the terrain map alone, and the Arabic screen (prompt and notes on #99).
+
 ## 2026-12-16 — Yusf
 - Done: second version of the Stage 5 art: new mockups (loading, city, waiting room, split, planning, Veyra's reveal, battle close-up, end of match), Brakka's new sheet, and the first plan of the fantasy map (30 lands, 8 regions) in `art/map/fantasy/`. Brakka's new look is in the design and the decisions log.
 - Big changes proposed to Sadok in #106: fantasy map, the player's city with levels and a shop, the battle close-up. Nothing is built until we agree.
