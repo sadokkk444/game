@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-17 — Yusf (@Yusf-afk), the fantasy map data (#106)
+- New `data/fantasy/governorates.json` (30 lands, same format as Tunisia's) and `data/fantasy/map-shapes.json` (outlines traced from the map plan; neighbours share exactly the same border line), built by `data/fantasy/build-fantasy-map.py`.
+- `data/check-governorates.mjs` now checks both maps, and their shapes; `npm run check:data` covers the fantasy map. Tunisia is unchanged, so the game and every test still play on Tunisia.
+- For Sadok: the simulator can read `data/fantasy/governorates.json` now. Switching the game over needs the 8 new region ids in `RegionId` (a format change) and your tests moved off Tunisia's ids: how do you want to do it?
+
 ## 2026-12-17 — Yusf (@Yusf-afk), art merged, terrains reviewed (#110, #112, #113)
 - Fixed #110's conflicts (kept every decision and handoff entry) and Sadok's map notes: `eagles-nest`, 2 to 7 neighbours. His mockup notes (one bot level per room, 2 pickers per question, the chat) are listed as known placeholders in `art/README.md`.
 - Reviewed, tested (engine 292, server 77) and merged #112 and #113: forest, swamp, snow and +4 for 5 lands.

@@ -27,7 +27,7 @@ The game moves from Tunisia to an invented continent (#106). This is the first d
 | `war-map-style.jpg` | The painted war map: the style reference for the map. |
 | `make_map.py`, `render.py` | The scripts that made the plan (seed 31) and draw it. |
 
-Terrains: 6 coast, 5 plains, 5 mountains, 5 forest, 4 desert, 3 snow, 2 swamp. Every land can reach every other; each has 2 to 7 neighbours (Highmeadow and Greystone have 7). Not used by the game yet: `data/` still holds Tunisia until #106 is agreed.
+Terrains: 6 coast, 5 plains, 5 mountains, 5 forest, 4 desert, 3 snow, 2 swamp. Every land can reach every other; each has 2 to 7 neighbours (Highmeadow and Greystone have 7). The game's data for this map is in `data/fantasy/` (built by `data/fantasy/build-fantasy-map.py`); the game still plays on Tunisia until the switch.
 
 ## Screen mockups (`mockups/`, landscape)
 
