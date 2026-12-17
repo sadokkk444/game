@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-17 — Yusf (@Yusf-afk), art merged, terrains reviewed (#110, #112, #113)
+- Fixed #110's conflicts (kept every decision and handoff entry) and Sadok's map notes: `eagles-nest`, 2 to 7 neighbours. His mockup notes (one bot level per room, 2 pickers per question, the chat) are listed as known placeholders in `art/README.md`.
+- Reviewed, tested (engine 292, server 77) and merged #112 and #113: forest, swamp, snow and +4 for 5 lands.
+- Next for Yusf: move the fantasy map from `art/map/fantasy/plan.json` into `data/` and update `data/check-governorates.mjs`. Chat (answered on #110): quick-chat buttons only for now, free text later and only in private rooms. For Sadok: write it into the design and the format.
+
 ## 2026-12-17 — Sadok (@sadokkk444), forest, swamp and snow (#111)
 - Reviewed and approved #110 (notes: one bot level per room, the chat needs a decision, 2 pickers per split question; the Heartlands gets +4).
 - Format PR #112 (needs your approval): the 3 terrains, their numbers in `RulesView`, +4 for a 5-land region. The rules PR on top of it: forest archers +25% defending (added to the fort's), a Watchtower doesn't see into a forest, swamp attacker −15%, snow defender +20%, cavalry stopped by swamp and snow like desert.
