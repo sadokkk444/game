@@ -27,15 +27,15 @@ function match(winner: string, players: SeatSummary[], extra: Partial<MatchSumma
 
 describe('bot styles', () => {
   it('aggressive bots leave nobody home; balanced ones leave 1', () => {
-    const s = warState({ tunis: ['a', u(8)], ariana: ['b', u(1)], 'ben-arous': ['a', u(2)], manouba: ['a', u(2)] });
+    const s = warState({ northharbour: ['a', u(8)], riverford: ['b', u(1)], 'icewall': ['a', u(2)], highmeadow: ['a', u(2)] });
     const sent = (style: 'aggressive' | 'balanced') =>
-      botOrders(s, 'a', map, createRng('st'), 'easy', style).find((o) => o.type === 'move' && o.path[0] === 'tunis');
+      botOrders(s, 'a', map, createRng('st'), 'easy', style).find((o) => o.type === 'move' && o.path[0] === 'northharbour');
     expect(sent('aggressive')).toMatchObject({ units: u(8) });
     expect(sent('balanced')).toMatchObject({ units: u(7) });
   });
 
   it('defensive bots send their round bonus to defence', () => {
-    const s = warState({ tunis: ['a', u(2)] });
+    const s = warState({ northharbour: ['a', u(2)] });
     expect(botOrders(s, 'a', map, createRng('d'), 'easy', 'defensive')).toContainEqual({ type: 'bonus', to: 'defence' });
   });
 });
@@ -125,7 +125,7 @@ describe('the report', () => {
 });
 
 describe('the same seed gives the same numbers on every computer', () => {
-  // Golden values. If this test fails after a rule or bot change, regenerate them on purpose.
+  // Golden values, on the fantasy map since #106. If this test fails after a rule, bot or map change, regenerate them on purpose.
   // If it fails on another computer or Node version with no change, something draws random
   // numbers in an engine-dependent way (for example `sort(() => rng() - 0.5)`): see #63.
   it('one fixed match', () => {
@@ -134,17 +134,17 @@ describe('the same seed gives the same numbers on every computer', () => {
       governorates, questions,
     });
     expect(r.winner).toBe('bot1');
-    expect(r.gameMs).toBe(1_399_943);
-    expect(r.events.filter((e) => e.type === 'captured')).toHaveLength(69);
+    expect(r.gameMs).toBe(1_388_700);
+    expect(r.events.filter((e) => e.type === 'captured')).toHaveLength(64);
     expect(r.ranking.map((s) => [s.player, s.governorates, s.controlPoints])).toEqual([
-      ['bot1', 8, 169], ['bot4', 8, 147], ['bot2', 6, 130], ['bot3', 2, 58],
+      ['bot1', 17, 315], ['bot2', 6, 113], ['bot4', 5, 136], ['bot3', 1, 37],
     ]);
   });
 
   it('20 simulated matches', () => {
     const r = buildReport(simulate({ matches: 20, seed: 'golden', governorates, questions }));
     expect(r.byHero.map((g) => [g.key, g.wins])).toEqual([
-      ['korrik', 6], ['tivor', 4], ['draxen', 3], ['brakka', 3], ['mirell', 3], ['veyra', 1],
+      ['mirell', 8], ['draxen', 5], ['korrik', 2], ['veyra', 2], ['brakka', 2], ['tivor', 1],
     ]);
   });
 });

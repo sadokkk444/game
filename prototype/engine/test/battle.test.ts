@@ -20,7 +20,7 @@ const defend: Stance = { role: 'defender', terrain: 'coast', fort: 0 };
 const enemyInfantry = army('e', u(1));
 
 const assault = (over: Partial<AssaultInput>): AssaultInput => ({
-  at: 'kairouan',
+  at: 'shadowcrest',
   terrain: 'coast',
   fort: 0,
   defender: army('d', u(2)),
@@ -240,10 +240,10 @@ describe('special cases', () => {
   });
 
   it('crossed attacks: the armies meet on the border, the survivor goes on', () => {
-    const r = resolveCrossed({ a: army('a', u(6)), aFrom: 'sousse', b: army('b', u(2)), bFrom: 'kairouan' }, noLuck);
+    const r = resolveCrossed({ a: army('a', u(6)), aFrom: 'greystone', b: army('b', u(2)), bFrom: 'shadowcrest' }, noLuck);
     expect(r.battle.kind).toBe('crossed');
-    expect(r.battle.at).toBe('sousse');
-    expect(r.battle.from).toBe('kairouan');
+    expect(r.battle.at).toBe('greystone');
+    expect(r.battle.from).toBe('shadowcrest');
     expect(r.survivor).toBe('a');
     expect(r.army.units).toEqual(u(4));                // 6 − round(6 × 2/6)
     expect(r.battle.losses['b']).toEqual(u(2));

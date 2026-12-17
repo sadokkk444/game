@@ -71,7 +71,7 @@ describe('hello and welcome', () => {
   });
 
   it('the new messages are parsed, and broken ones refused', () => {
-    const order = { type: 'recruit', at: 'tunis', unit: 'infantry', count: 1 };
+    const order = { type: 'recruit', at: 'northharbour', unit: 'infantry', count: 1 };
     expect(parseClientMessage(JSON.stringify({ type: 'preview', round: 2, id: 7, order })))
       .toEqual({ type: 'preview', round: 2, id: 7, order });
     expect(parseClientMessage(JSON.stringify({ type: 'preview', round: 2, id: '7', order }))).toBeNull();
@@ -167,7 +167,8 @@ describe('planning help', () => {
     playLikeUnity(p);
     clock.runUntil(() => p.last('orders-checked') !== undefined);
     const capital = lastView(p).state.players.find((x) => x.id === 'p1')!.capital!;
-    p.say({ type: 'orders', round: 1, orders: [{ type: 'recruit', at: capital, unit: 'cavalry', count: 3 }] });
+    const limit = governorates.find((g) => g.id === capital)!.value;   // a land recruits at most its value a round
+    p.say({ type: 'orders', round: 1, orders: [{ type: 'recruit', at: capital, unit: 'cavalry', count: limit }] });
     p.say({ type: 'preview', round: 1, id: 41, order: { type: 'recruit', at: capital, unit: 'infantry', count: 1 } });
     expect(p.last('preview-checked')).toMatchObject({ round: 1, id: 41, result: 'recruit-limit', detail: { cost: { attack: 0, defence: 0 } } });
     const watchtower = { type: 'build', at: capital, building: 'watchtower' } as const;
@@ -184,7 +185,7 @@ describe('planning help', () => {
   it('no answer to a preview outside planning, for another round, or past 10 a second', () => {
     const { phones, clock } = started(['korrik']);
     const [p] = phones as [Phone];
-    const order = { type: 'build', at: 'tunis', building: 'fort' } as const;
+    const order = { type: 'build', at: 'northharbour', building: 'fort' } as const;
     p.say({ type: 'preview', round: 0, id: 1, order });          // a split question is open
     playLikeUnity(p);
     clock.runUntil(() => p.last('orders-checked') !== undefined);

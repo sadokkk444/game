@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-17 — Sadok (@sadokkk444), the switch to the fantasy map (#106)
+- Reviewed and approved #114. The simulator on the fantasy map (1,000 matches): 23 min, no hero or style above 60%, more captures (60.8 vs 53.4). The total value of 51 equals Tunisia's, so no value changes.
+- Sadok's choices: switch everything at once, and a fixed list of the 8 regions. The format and design are in #115 (needs your approval), with the quick-chat buttons. Then the switch PR: `RegionId`, the server, the simulator and every test now use `data/fantasy/governorates.json` (engine 292, server 77).
+- For Yusf: merge #114, then #115, then the switch PR, together with your page PR (the page must draw the fantasy map once the server plays it). The switch PR puts the 8 region names from `plan.json` in your `i18n.ts`; change the words if you like. Tunisia's `data/governorates.json` and `map-shapes.json` are no longer used by the server or the tests: delete them with your page PR.
+- Next for Sadok: the server side of quick chat (#115), then Unity's connection to the server.
+
 ## 2026-12-17 — Yusf (@Yusf-afk), the fantasy map data (#106)
 - New `data/fantasy/governorates.json` (30 lands, same format as Tunisia's) and `data/fantasy/map-shapes.json` (outlines traced from the map plan; neighbours share exactly the same border line), built by `data/fantasy/build-fantasy-map.py`.
 - `data/check-governorates.mjs` now checks both maps, and their shapes; `npm run check:data` covers the fantasy map. Tunisia is unchanged, so the game and every test still play on Tunisia.

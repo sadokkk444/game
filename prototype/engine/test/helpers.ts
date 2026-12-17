@@ -1,8 +1,8 @@
-import governoratesJson from '../../../data/governorates.json';
+import governoratesJson from '../../../data/fantasy/governorates.json';
 import { buildMap, createMatch } from '../src/index.ts';
 import type { Governorate, MatchState, Order, PlayerOrders, Question, Units } from '../src/index.ts';
 
-/** The real map from data/governorates.json. */
+/** The game's map: the fantasy continent from data/fantasy/governorates.json (#106). */
 export const governorates = governoratesJson as unknown as Governorate[];
 export const map = buildMap(governorates);
 

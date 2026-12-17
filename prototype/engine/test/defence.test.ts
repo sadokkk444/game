@@ -37,57 +37,57 @@ describe('Dig in: +8% defence', () => {
   });
 
   it('is part of the win chance shown before an attack', () => {
-    const input = { at: 'ariana', terrain: 'coast' as const, fort: 0 as const, defender: army('d', u(4)) };
+    const input = { at: 'riverford', terrain: 'coast' as const, fort: 0 as const, defender: army('d', u(4)) };
     expect(assaultWinChance(army('a', u(4)), { ...input, dugIn: true }))
       .toBeLessThan(assaultWinChance(army('a', u(4)), input));
   });
 
   it('a governorate held all round with no units leaving is dug in next round', () => {
-    const s = quiet({ tunis: ['a', u(3)], ariana: ['b', u(3)] });
+    const s = quiet({ northharbour: ['a', u(3)], riverford: ['b', u(3)] });
     const r = resolve(s, []);
-    expect(r.newState.governorates['tunis']!.dugInRound).toBe(2);
-    expect(r.newState.governorates['ariana']!.dugInRound).toBe(2);
+    expect(r.newState.governorates['northharbour']!.dugInRound).toBe(2);
+    expect(r.newState.governorates['riverford']!.dugInRound).toBe(2);
   });
 
   it('units leaving (a move home, or an attack) break it', () => {
-    const s = quiet({ tunis: ['a', u(3)], manouba: ['a', u(3)], ariana: ['b', u(1)] });
-    const r = resolve(s, [ordersOf('a', [move(['tunis', 'manouba'], u(1)), move(['manouba', 'ariana'], u(3))])]);
-    expect(r.newState.governorates['tunis']!.dugInRound).toBeUndefined();
-    expect(r.newState.governorates['manouba']!.dugInRound).toBeUndefined();
+    const s = quiet({ northharbour: ['a', u(3)], highmeadow: ['a', u(3)], riverford: ['b', u(1)] });
+    const r = resolve(s, [ordersOf('a', [move(['northharbour', 'highmeadow'], u(1)), move(['highmeadow', 'riverford'], u(3))])]);
+    expect(r.newState.governorates['northharbour']!.dugInRound).toBeUndefined();
+    expect(r.newState.governorates['highmeadow']!.dugInRound).toBeUndefined();
   });
 
   it('units arriving and recruits do not break it', () => {
-    const s = quiet({ tunis: ['a', u(3)], manouba: ['a', u(3)] });
-    const r = resolve(s, [ordersOf('a', [move(['tunis', 'manouba'], u(1)), recruit('manouba', 1)])]);
-    expect(r.newState.governorates['manouba']!.dugInRound).toBe(2);
+    const s = quiet({ northharbour: ['a', u(3)], highmeadow: ['a', u(3)] });
+    const r = resolve(s, [ordersOf('a', [move(['northharbour', 'highmeadow'], u(1)), recruit('highmeadow', 1)])]);
+    expect(r.newState.governorates['highmeadow']!.dugInRound).toBe(2);
   });
 
   it('a move cancelled because the target is full does not break it (the army never left)', () => {
-    const s = quiet({ tunis: ['a', u(3)], manouba: ['a', u(9)] });
-    const r = resolve(s, [ordersOf('a', [move(['tunis', 'manouba'], u(2))])]);
-    expect(r.newState.governorates['tunis']!.units).toEqual(u(3));
-    expect(r.newState.governorates['tunis']!.dugInRound).toBe(2);
+    const s = quiet({ northharbour: ['a', u(3)], highmeadow: ['a', u(9)] });
+    const r = resolve(s, [ordersOf('a', [move(['northharbour', 'highmeadow'], u(2))])]);
+    expect(r.newState.governorates['northharbour']!.units).toEqual(u(3));
+    expect(r.newState.governorates['northharbour']!.dugInRound).toBe(2);
   });
 
   it('a governorate captured this round is not dug in', () => {
-    const s = quiet({ tunis: ['a', u(6)], ariana: ['b', u(1)] });
-    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(5))])]);
-    expect(r.newState.governorates['ariana']!.owner).toBe('a');
-    expect(r.newState.governorates['ariana']!.dugInRound).toBeUndefined();
+    const s = quiet({ northharbour: ['a', u(6)], riverford: ['b', u(1)] });
+    const r = resolve(s, [ordersOf('a', [move(['northharbour', 'riverford'], u(5))])]);
+    expect(r.newState.governorates['riverford']!.owner).toBe('a');
+    expect(r.newState.governorates['riverford']!.dugInRound).toBeUndefined();
   });
 
   it('a defender that held but fought off an attack stays dug in', () => {
-    const s = quiet({ tunis: ['a', u(1)], ariana: ['b', u(6)] });
-    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(1))])]);
-    expect(r.newState.governorates['ariana']!.owner).toBe('b');
-    expect(r.newState.governorates['ariana']!.dugInRound).toBe(2);
+    const s = quiet({ northharbour: ['a', u(1)], riverford: ['b', u(6)] });
+    const r = resolve(s, [ordersOf('a', [move(['northharbour', 'riverford'], u(1))])]);
+    expect(r.newState.governorates['riverford']!.owner).toBe('b');
+    expect(r.newState.governorates['riverford']!.dugInRound).toBe(2);
   });
 
   it('a dug-in governorate defends with +8% in the round it is dug in, and not in other rounds', () => {
     const attacked = (dugInRound: number | undefined) => {
-      const s = quiet({ tunis: ['a', u(5)], ariana: ['b', u(4)] });
-      if (dugInRound !== undefined) s.governorates['ariana']!.dugInRound = dugInRound;
-      const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(5))])]);
+      const s = quiet({ northharbour: ['a', u(5)], riverford: ['b', u(4)] });
+      if (dugInRound !== undefined) s.governorates['riverford']!.dugInRound = dugInRound;
+      const r = resolve(s, [ordersOf('a', [move(['northharbour', 'riverford'], u(5))])]);
       return r.battles[0]!.sides[1]!.strength;
     };
     expect(attacked(1)).toBeCloseTo(attacked(undefined) * 1.08);
@@ -97,21 +97,21 @@ describe('Dig in: +8% defence', () => {
   it('decides a close battle', () => {
     // 2 infantry and 1 archer (4.25) against 4 infantry: 4 normally, 4.32 dug in.
     const attackWith = (dug: boolean) => {
-      const s = quiet({ tunis: ['a', u(2, 1, 0)], ariana: ['b', u(4)] });
-      if (dug) s.governorates['ariana']!.dugInRound = 1;
-      return resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(2, 1, 0))])]).newState.governorates['ariana']!.owner;
+      const s = quiet({ northharbour: ['a', u(2, 1, 0)], riverford: ['b', u(4)] });
+      if (dug) s.governorates['riverford']!.dugInRound = 1;
+      return resolve(s, [ordersOf('a', [move(['northharbour', 'riverford'], u(2, 1, 0))])]).newState.governorates['riverford']!.owner;
     };
     expect(attackWith(false)).toBe('a');
     expect(attackWith(true)).toBe('b');
   });
 
   it('players see it on governorates they can see', () => {
-    const s = quiet({ tunis: ['a', u(3)], ariana: ['b', u(3)] });
-    s.governorates['tunis']!.dugInRound = 1;
-    s.governorates['ariana']!.dugInRound = 1;
+    const s = quiet({ northharbour: ['a', u(3)], riverford: ['b', u(3)] });
+    s.governorates['northharbour']!.dugInRound = 1;
+    s.governorates['riverford']!.dugInRound = 1;
     const view = viewFor(s, 'a', map);
-    expect(view.state.governorates['tunis']!.dugInRound).toBe(1);
-    expect(view.state.governorates['ariana']!.dugInRound).toBeUndefined();
+    expect(view.state.governorates['northharbour']!.dugInRound).toBe(1);
+    expect(view.state.governorates['riverford']!.dugInRound).toBeUndefined();
   });
 });
 
@@ -119,39 +119,39 @@ describe('Spoils of defence', () => {
   it('a winning defender gains half (rounded down) of the attack cost of the units the attacker lost', () => {
     expect(ECONOMY.spoilsShare).toBe(0.5);
     // The attacker loses 2 cavalry and 1 infantry: 3 + 3 + 1 = 7 → 3 attack.
-    const s = quiet({ tunis: ['a', u(1, 0, 2)], ariana: ['b', u(8)] });
+    const s = quiet({ northharbour: ['a', u(1, 0, 2)], riverford: ['b', u(8)] });
     const before = player(s, 'b').attack;
-    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(1, 0, 2))])]);
-    expect(r.newState.governorates['ariana']!.owner).toBe('b');
+    const r = resolve(s, [ordersOf('a', [move(['northharbour', 'riverford'], u(1, 0, 2))])]);
+    expect(r.newState.governorates['riverford']!.owner).toBe('b');
     expect(r.battles[0]!.losses['a']).toEqual(u(1, 0, 2));
     expect(player(r.newState, 'b').attack).toBe(before + 3);
-    expect(r.events).toContainEqual({ type: 'spoils', player: 'b', at: 'ariana', attack: 3 });
+    expect(r.events).toContainEqual({ type: 'spoils', player: 'b', at: 'riverford', attack: 3 });
   });
 
   it('nothing when the attacker captures the governorate', () => {
-    const s = quiet({ sfax: ['b', u(1)], tunis: ['a', u(6)], ariana: ['b', u(1)] });   // b's capital is Sfax
+    const s = quiet({ amberbay: ['b', u(1)], northharbour: ['a', u(6)], riverford: ['b', u(1)] });   // b's capital is Amberbay
     const before = player(s, 'b').attack;
-    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(6))])]);
-    expect(r.newState.governorates['ariana']!.owner).toBe('a');
+    const r = resolve(s, [ordersOf('a', [move(['northharbour', 'riverford'], u(6))])]);
+    expect(r.newState.governorates['riverford']!.owner).toBe('a');
     expect(player(r.newState, 'b').attack).toBe(before);
     expect(r.events.some((e) => e.type === 'spoils')).toBe(false);
   });
 
   it('nothing when the lost units are worth less than 2 (half of 1 rounds down to 0)', () => {
-    const s = quiet({ tunis: ['a', u(1)], ariana: ['b', u(6)] });
+    const s = quiet({ northharbour: ['a', u(1)], riverford: ['b', u(6)] });
     const before = player(s, 'b').attack;
-    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(1))])]);
+    const r = resolve(s, [ordersOf('a', [move(['northharbour', 'riverford'], u(1))])]);
     expect(player(r.newState, 'b').attack).toBe(before);
     expect(r.events.some((e) => e.type === 'spoils')).toBe(false);
   });
 
   it('a double attack: only the battle against the defender counts', () => {
-    // a and c both attack ariana; they fight each other first. c's 4 infantry die there and earn b nothing.
-    const s = quiet({ tunis: ['a', u(0, 0, 3)], bizerte: ['c', u(4)], ariana: ['b', u(10)] });
+    // a and c both attack riverford; they fight each other first. c's 4 infantry die there and earn b nothing.
+    const s = quiet({ northharbour: ['a', u(0, 0, 3)], wheatmoor: ['c', u(4)], riverford: ['b', u(10)] });
     const before = player(s, 'b').attack;
     const r = resolve(s, [
-      ordersOf('a', [move(['tunis', 'ariana'], u(0, 0, 3))]),
-      ordersOf('c', [move(['bizerte', 'ariana'], u(4))]),
+      ordersOf('a', [move(['northharbour', 'riverford'], u(0, 0, 3))]),
+      ordersOf('c', [move(['wheatmoor', 'riverford'], u(4))]),
     ]);
     const [first, assault] = r.battles;
     expect(first!.kind).toBe('attackers');
@@ -163,11 +163,11 @@ describe('Spoils of defence', () => {
   });
 
   it('crossed attacks: no spoils, nobody defends a governorate', () => {
-    const s = quiet({ gabes: ['a', u(1)], sfax: ['b', u(1)], tunis: ['a', u(1, 0, 2)], ariana: ['b', u(8)] });   // capitals far away
+    const s = quiet({ baywatch: ['a', u(1)], amberbay: ['b', u(1)], northharbour: ['a', u(1, 0, 2)], riverford: ['b', u(8)] });   // capitals far away
     const before = { a: player(s, 'a').attack, b: player(s, 'b').attack };
     const r = resolve(s, [
-      ordersOf('a', [move(['tunis', 'ariana'], u(1, 0, 2))]),
-      ordersOf('b', [move(['ariana', 'tunis'], u(8))]),
+      ordersOf('a', [move(['northharbour', 'riverford'], u(1, 0, 2))]),
+      ordersOf('b', [move(['riverford', 'northharbour'], u(8))]),
     ]);
     expect(r.battles[0]!.kind).toBe('crossed');
     expect(r.events.some((e) => e.type === 'spoils')).toBe(false);
@@ -175,10 +175,10 @@ describe('Spoils of defence', () => {
   });
 
   it('a neutral garrison gains nothing', () => {
-    const s = quiet({ tunis: ['a', u(1, 0, 2)], ariana: ['b', u(8)] });
-    s.governorates['ariana']!.owner = null;
-    const r = resolve(s, [ordersOf('a', [move(['tunis', 'ariana'], u(1, 0, 2))])]);
-    expect(r.newState.governorates['ariana']!.owner).toBeNull();
+    const s = quiet({ northharbour: ['a', u(1, 0, 2)], riverford: ['b', u(8)] });
+    s.governorates['riverford']!.owner = null;
+    const r = resolve(s, [ordersOf('a', [move(['northharbour', 'riverford'], u(1, 0, 2))])]);
+    expect(r.newState.governorates['riverford']!.owner).toBeNull();
     expect(r.events.some((e) => e.type === 'spoils')).toBe(false);
   });
 });

@@ -36,7 +36,7 @@ describe('over real WebSockets', () => {
     server = await startServer({ port: 0, clock: new FakeClock(), governorates, questions });
     const app = await client(server.port);
     app.send({ type: 'hello', protocol: 2, client: 'unity', version: '0.1.0' });
-    expect((await app.next('welcome')).governorates).toHaveLength(24);
+    expect((await app.next('welcome')).governorates).toHaveLength(30);   // the fantasy map
     app.send({ type: 'ping' });
     await app.next('pong');
     const old = await client(server.port);
