@@ -1,6 +1,6 @@
 """Builds the fantasy map's data files from the map plan (#106, #110):
-  data/fantasy/governorates.json  the 30 lands, in the format of data/governorates.json
-  data/fantasy/map-shapes.json    their 2D outlines, in the format of data/map-shapes.json
+  data/fantasy/governorates.json  the 30 lands (docs/data-format.md, "Governorates")
+  data/fantasy/map-shapes.json    their 2D outlines, read by the browser page (prototype/ui/src/map.ts)
 
 Run, from the repository root (needs Python 3 with numpy and scipy):
   python art/map/fantasy/make_map.py <folder> 31        # recreates the pixel map of the plan (labels.npy)

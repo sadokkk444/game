@@ -4,7 +4,7 @@
 
 ## Static data (`data/`)
 
-### Governorates — `data/governorates.json`
+### Governorates — `data/fantasy/governorates.json`
 
 ```ts
 type Terrain = 'mountains' | 'desert' | 'plains' | 'coast' | 'forest' | 'swamp' | 'snow';   // (#111) forest, swamp and snow: the fantasy map
@@ -360,7 +360,7 @@ The engine is pure functions with no UI code, so the same code runs in the brows
 ```ts
 type Rng = () => number;      // seeded, returns 0 <= x < 1
 
-type GameMap = Record<string, Governorate>;   // data/governorates.json indexed by id
+type GameMap = Record<string, Governorate>;   // data/fantasy/governorates.json indexed by id
 
 function resolveRound(state: MatchState, orders: PlayerOrders[], redirects: Redirect[], rng: Rng, map: GameMap): RoundResult;
 function viewFor(state: MatchState, playerId: string, map: GameMap, myOrders?: PlayerOrders): PlayerView;
@@ -675,7 +675,7 @@ interface RulesView {
 ```
 
 - The app sends `hello` first on every new connection, reconnects included, with `protocol: 2`, `client: 'unity'` and its version (for example `"0.1.0"`, for the server's logs). The server answers `welcome`. If it no longer speaks that protocol, it answers `error` `old-app` and closes the connection, and the app asks the player to update it.
-- `welcome.governorates` is `data/governorates.json` as the server has it: names, borders, terrain and values never need an app update. The app keeps only its art, keyed by governorate id.
+- `welcome.governorates` is `data/fantasy/governorates.json` as the server has it: names, borders, terrain and values never need an app update. The app keeps only its art, keyed by governorate id.
 - `welcome.rules` is for help texts and labels only (for example "Archer · 2"). The app never uses it to decide what is allowed: that comes from `options`, `orders-checked` and `preview-checked`.
 
 #### Planning help

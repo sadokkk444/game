@@ -18,6 +18,11 @@ Format:
 - Fixed: when the server restarted during a match, the page crashed over and over (no seat to draw). It now goes home with "Your seat wasn't found".
 - Tested live with two tabs on the local server. On top of #117: merge that first.
 
+## 2026-12-18 — Yusf (@Yusf-afk), Tunisia's map files removed (#106)
+- Deleted `data/governorates.json`, `data/map-shapes.json` and `data/build-map-shapes.mjs`: since #119 nothing reads them. `data/check-governorates.mjs` checks the fantasy map only.
+- `docs/data-format.md` (3 paths) and `docs/roles.md` now point to `data/fantasy/`. Only the file paths change in the format: Sadok, please approve.
+- Next: the quick-chat buttons on the page (on top of #117).
+
 ## 2026-12-17 — Yusf (@Yusf-afk), "I'm done" and the bot level on the page (#105)
 - The browser page sends `ready` on "I'm done", shows a check ✓ next to every player who is done, and has "Change my orders" (sends `ready: false`). The host of a private room picks the bot level (easy, normal, hard); everyone else sees it.
 - Tested with the local server: the level picker, the checks, and planning ending at once when everyone was done. "Change my orders" is not tested live: with one active player, "I'm done" ends planning at once.

@@ -1,21 +1,13 @@
-// Checks the map data against docs/data-format.md: each map's governorates.json and its map-shapes.json.
+// Checks the map data against docs/data-format.md: governorates.json and its map-shapes.json.
 // Run: node data/check-governorates.mjs
-//   data/            Tunisia, the prototype's map (24 governorates, 7 regions)
-//   data/fantasy/    the fantasy continent (#106): 30 lands, 8 regions, built by data/fantasy/build-fantasy-map.py
+//   data/fantasy/    the game's map, the fantasy continent (#106): 30 lands, 8 regions, built by data/fantasy/build-fantasy-map.py
+// (Tunisia, the prototype's map, was removed once nothing read it any more.)
 import { readFileSync } from 'node:fs';
 
 const TERRAINS = new Set(['mountains', 'desert', 'plains', 'coast', 'forest', 'swamp', 'snow']);
 const REGION_BONUS_SIZES = new Set([3, 4, 5]);   // region sizes with a bonus (docs/design-v0.5.md)
 
 const MAPS = [
-  {
-    name: 'Tunisia', folder: './', count: 24,
-    regions: {
-      'greater-tunis': 4, 'north-east': 3, 'north-west': 4, 'centre-east': 4,
-      'centre-west': 3, 'south-east': 3, 'south-west': 3,
-    },
-    terrains: new Set(['mountains', 'desert', 'plains', 'coast']),   // the new terrains are for the fantasy map only
-  },
   {
     name: 'fantasy', folder: './fantasy/', count: 30,
     regions: {
