@@ -1,7 +1,7 @@
 // Static data from data/: the governorates and the question bank.
 import type { Governorate, Question, Rng } from '@game/engine';
 import { buildMap } from '@game/engine';
-import governorates from '../../../data/governorates.json';
+import governorates from '../../../data/fantasy/governorates.json';   // the fantasy continent (#106)
 
 const questionFiles = import.meta.glob<{ default: Question[] }>('../../../data/questions/*.json', { eager: true });
 

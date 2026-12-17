@@ -17,7 +17,12 @@ Format:
 - Reviewed and approved #114. The simulator on the fantasy map (1,000 matches) gave 23 min, no hero or style above 60%, and more captures. No value changes. #115 put the 8 regions and quick chat into the format.
 - #119 (this PR): `RegionId`, the server, the simulator and every test use `data/fantasy/`. Tested online with #118: the page draws the server's map. It also ticks Sadok's Stage 5 box, so all of Stage 5 is ticked now.
 - #120 (closes #116): Sadok's choice: a rebel presses I'm Done too, because rebels can still gift resources and raise a rebel army. #121: the server side of quick chat.
-- For Yusf: #118 is approved, with Sadok's OK on the terrain-map box. #117 needs one change: no automatic `ready` for rebels. Delete Tunisia's files after #118 and #119 are merged. The quick-chat buttons can go on the page now.
+- For Yusf: Sadok approved and merged #118, with his OK on the terrain-map box. #117 needs one change: no automatic `ready` for rebels. Delete Tunisia's files after #118 and #119 are merged. The quick-chat buttons can go on the page now.
+
+## 2026-12-17 — Yusf (@Yusf-afk), the page on the fantasy map (#106)
+- Reviewed (checked the tables against the data) and merged #115; merged #114. The page now draws `data/fantasy/` (30 lands, wide map, no Greater Tunis inset) and plays on it on one phone; checked at phone size (844 × 390).
+- Roadmap: ticked the heroes, units and buildings, the map plan and data, and both mockup boxes. Also the terrain map (Yusf: the painted war map and the terrain map count). Left: Sadok's terrain box only.
+- For Sadok: merge this PR together with your engine PR (it adds the 8 region names to `i18n.ts`). Tunisia's files (`data/governorates.json`, `data/map-shapes.json`, `data/build-map-shapes.mjs`) go once your PR no longer reads them.
 
 ## 2026-12-17 — Yusf (@Yusf-afk), the fantasy map data (#106)
 - New `data/fantasy/governorates.json` (30 lands, same format as Tunisia's) and `data/fantasy/map-shapes.json` (outlines traced from the map plan; neighbours share exactly the same border line), built by `data/fantasy/build-fantasy-map.py`.
