@@ -171,5 +171,6 @@ class MatchOverView  { Standing[] Ranking; string Winner; bool TieBreak; }      
 ## Testing screens without a server
 
 - **Recorded matches:** the game client can play back a file of server messages, recorded from a real match on the local server, at real speed or step by step. Screens can be built and tested with no server and no network.
-- **The local server:** `npm run server` on the same computer runs the real one (`ws://localhost:8080`). The game client connects to it in the editor, and to the online server in a build.
+- **The local server:** `npm run server` on the same computer runs the real one, on port 8080 or the port in `PORT` (Windows reserves 8080 on some PCs; then use another, such as `PORT=8787`).
+- **The server address is a setting:** a field `Server Url` on `GameClient`, set in the Unity editor, so nobody changes code to test locally. In the editor it is `ws://localhost:8080` by default; each of us sets our own port there. A build always connects to the online server.
 - **No offline match:** the app runs no rules (`decisions.md`, 2026-12-14), so a match against bots also goes through the server, with bots in the empty seats.
