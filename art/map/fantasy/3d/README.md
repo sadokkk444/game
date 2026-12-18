@@ -30,7 +30,7 @@ The random parts use a fixed seed, so every run gives the same map.
   - **The painted ground:**
     - the colours follow the map asset sheet's palette (forest #2D5A27, grass #7FA043, dry #CBA64A, rock #8B6F4E, cliff #6E6B66, snow #E8EEF7), and biomes blend smoothly into each other;
     - plains are grass with golden dry patches and darker meadows, on rolling hills (coast and forest land has them too);
-    - a river runs from the northern mountains to the south coast (RIVER in ground.py); it runs in a valley with sloped banks; its water level never rises downstream and meets the sea through a gap in the cliffs. `river.json` gives Unity its path (map units), water level and half-width, to build the water surface;
+    - a river runs from the northern mountains to the south coast (`RIVER` in `ground.py`); it runs in a valley with sloped banks; its water level never rises downstream and meets the sea through a gap in the cliffs. `river.json` gives Unity its path (map units), water level and half-width, to build the water surface;
     - forests are a dark forest floor, with no trees painted: trees and rocks are 3D models placed in Unity;
     - the middle range is brown rock; snow lands are white, with rock on steep slopes;
     - deserts are dunes, each land its own shade (golden, beige or red); swamps have pools; coast land has beaches;
