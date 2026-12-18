@@ -87,6 +87,9 @@ class Ground:
         core = {t: self.blur(self.mask[t], 18) for t in ('mountains', 'snow')}    # peaks rise away from the edges
         # Rolling hills: round rises about 15 map units wide, and a few bigger ones (the sheet's 'Hill').
         hills = np.clip(self.fbm(16, 3), 0, 1) ** 1.4 * 0.10 + np.clip(self.fbm(34, 2) - 0.2, 0, 1) ** 1.5 * 0.16
+        # Snow lands: a broad, smooth snowfield with a few long ridges (the sharp peaks are 3D models placed in Unity).
+        snow_ridge = self.blur((1 - np.abs(self.fbm(55, 2))) ** 3, 2)
+        self.snow_ridge = snow_ridge
         layer = {
             'plains':    0.02 + 0.025 * (n_big * 0.5 + 0.5) + hills,
             'coast':     0.015 + 0.02 * (n_big * 0.5 + 0.5) + hills * 0.7,
@@ -94,7 +97,7 @@ class Ground:
             'desert':    0.03 + 0.05 * (np.sin(xs * 0.35 + ys * 0.12 + n_big * 4) * 0.5 + 0.5) ** 2,
             'swamp':     0.0 + 0.01 * n_small,
             'mountains': 0.08 + 0.62 * np.clip(core['mountains'] * 1.4, 0, 1) ** 1.3 * (0.4 + 0.6 * ridged) + 0.04 * n_mid,
-            'snow':      0.07 + 0.50 * np.clip(core['snow'] * 1.4, 0, 1) ** 1.3 * (0.4 + 0.6 * ridged) + 0.03 * n_mid,
+            'snow':      0.06 + 0.40 * np.clip(core['snow'] * 1.4, 0, 1) ** 1.2 * (0.75 + 0.25 * snow_ridge) + 0.015 * n_big,
         }
         weight = {t: self.blur(self.mask[t], 6) for t in TERRAINS}
         total = sum(weight.values()) + 1e-9
@@ -184,13 +187,20 @@ class Ground:
         rock = mix(flat(c(118, 92, 64)), flat(c(160, 132, 98)), n_mid * 0.5 + 0.5)
         rock = mix(rock, flat(c(110, 107, 102)), smoothstep(0.2, 0.8, n_small) * 0.5)          # grey stone
         hgt = self.height - BASE
+        ys_px, xs_px = np.mgrid[0:H, 0:W] / self.R
         gy, gx = np.gradient(self.height * self.R / SCALE / self.R)                        # slope, per map unit
         slope = np.hypot(gx, gy)
         snowline = smoothstep(0.62, 0.72, hgt + 0.06 * n_small)                       # the middle range is rock; its 3D peaks carry the snow
         mountains = mix(mix(grass * 0.9, rock, smoothstep(0.06, 0.22, hgt)), flat(c(232, 238, 247)), snowline)
         mountains = mix(mountains, rock * 0.85, smoothstep(1.2, 2.0, slope) * 0.6)
-        snow = mix(flat(c(232, 238, 247)), flat(c(206, 216, 232)), n_mid * 0.5 + 0.5)
-        snow = mix(snow, rock * 0.9, smoothstep(0.8, 1.5, slope) * 0.75)
+        # Snow: bright white, blue-grey in the hollows, wind lines, and grey rock showing on the ridge crests and steep slopes.
+        hollow = smoothstep(0.0, 0.03, self.blur(self.height, 6) - self.height)
+        wind = smoothstep(0.55, 0.9, self.fbm(3, 2) * 0.5 + 0.5 + 0.35 * np.sin(xs_px * 0.9 + ys_px * 0.4 + n_mid * 3))
+        snow = mix(flat(c(240, 244, 250)), flat(c(222, 230, 242)), n_big * 0.5 + 0.5)
+        snow = mix(snow, flat(c(186, 202, 226)), hollow * 0.8)
+        snow = mix(snow, flat(c(252, 252, 255)), wind * 0.35)
+        crest = smoothstep(0.55, 0.85, self.snow_ridge) * smoothstep(0.15, 0.3, hgt)
+        snow = mix(snow, flat(c(110, 107, 102)) * (0.9 + 0.2 * (n_small[..., None] * 0.5 + 0.5)), np.maximum(crest * 0.55, smoothstep(0.9, 1.6, slope) * 0.8))
         snow = mix(mix(grass * 0.85, rock, 0.5), snow, smoothstep(0.02, 0.12, hgt))         # green and rocky low down
         # Deserts: each land its own shade, golden, beige or red.
         hue = {'sunscar': c(196, 96, 54), 'redsand': c(206, 112, 60), 'dustgate': c(200, 176, 132), 'mirage': c(214, 170, 82)}

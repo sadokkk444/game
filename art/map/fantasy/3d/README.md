@@ -32,7 +32,7 @@ The random parts use a fixed seed, so every run gives the same map.
     - plains are grass with golden dry patches and darker meadows, on rolling hills (coast and forest land has them too);
     - a river runs from the northern mountains to the south coast (`RIVER` in `ground.py`); it runs in a valley with sloped banks; its water level never rises downstream and meets the sea through a gap in the cliffs. `river.json` gives Unity its path (map units), water level and half-width, to build the water surface;
     - forests are a dark forest floor, with no trees painted: trees and rocks are 3D models placed in Unity;
-    - the middle range is brown rock; snow lands are white, with rock on steep slopes;
+    - the middle range is brown rock; snow lands are smooth, white snowfields with a few long ridges, blue-grey hollows, wind lines and grey rock on the crests (the sharp peaks are 3D models placed in Unity);
     - deserts are dunes, each land its own shade (golden, beige or red); swamps have pools; coast land has beaches;
     - light comes from the north-west, with a thin, faint line on every border.
 - **`build-lands.py`:** builds `lands.glb` and `ground.jpg`.
