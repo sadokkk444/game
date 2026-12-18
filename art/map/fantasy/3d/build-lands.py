@@ -27,7 +27,7 @@ from ground import GOVS, IDS, SCALE, VH, VW, Ground, outline, shapes   # noqa: E
 HERE = Path(__file__).resolve().parent
 GRID = 3.0                  # spacing of the points inside a land, in map units (0.075 Unity units)
 R = 3                       # raster pixels per map unit for the relief and the texture (2880 x 1620)
-CLIFF = (118, 98, 78)
+CLIFF = (110, 107, 102)      # the asset sheet's cliff, #6E6B66
 
 g = Ground(R=R)
 ground_img = g.texture()

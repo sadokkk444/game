@@ -28,11 +28,13 @@ The random parts use a fixed seed, so every run gives the same map.
     - forests are hilly, deserts have dunes, and plains, coast and swamp stay low;
     - the shore has cliffs, except on coast land, which slopes down to a beach.
   - **The painted ground:**
-    - plains are field plots with hedges;
+    - the colours follow the map asset sheet's palette (forest #2D5A27, grass #7FA043, dry #CBA64A, rock #8B6F4E, cliff #6E6B66, snow #E8EEF7), and biomes blend smoothly into each other;
+    - plains are grass with golden dry patches and darker meadows;
+    - a river runs from the northern mountains to the south coast (RIVER in ground.py); its bed is below sea level, so the water shows through;
     - forests are a dark forest floor, with no trees painted: trees and rocks are 3D models placed in Unity;
-    - mountains are rock with snow on the peaks;
-    - deserts are sand dunes, swamps have pools, and coast land has beaches;
-    - light comes from the north-west, with a thin light line on every border.
+    - the middle range is brown rock; snow lands are white, with rock on steep slopes;
+    - deserts are dunes, each land its own shade (golden, beige or red); swamps have pools; coast land has beaches;
+    - light comes from the north-west, with a thin, faint line on every border.
 - **`build-lands.py`:** builds `lands.glb` and `ground.jpg`.
 - **`lands.glb`:** the 30 lands as 3D tiles whose tops follow the relief. It is about 59,000 triangles and 1.9 MB.
 - **`ground.jpg`:** the texture over the whole map, 2880 × 1620.
