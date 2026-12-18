@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-18 — Yusf (@Yusf-afk), the 3D map's look (#106)
+- Done: Unity 6000.3.30f1 installed (matches Sadok). The 3D map now follows Yusf's asset sheet: its palette, smooth biome blends, rolling hills, taller rocky coast cliffs (flat land is 0.40 high, was 0.25), smooth snowfields, and a river in a valley from the northern mountains to the south coast.
+- New file `art/map/fantasy/3d/river.json`: the river's path, water level and width, so Unity can build the river's water.
+- Tested in a throwaway Unity 6.3 project (URP, glTFast): sharp 3D peaks, pine and autumn forests, villages, boulders, rocky cliff walls, sea and river water, and an elevated orthographic camera. Those scripts move into `unity/Assets/Map/` once the Unity project exists.
+- Blocked / question for Sadok: waiting for the Unity project on `main` to bring the map in.
+
 ## 2026-12-18 — Sadok (@sadokkk444), the game client doc (#127)
 - Merged #117, #122–#126, #129 and #130 after reviews; both wrote "Stage 5 done" on #96. Stage 6 is split by layer, Android first.
 - New `docs/game-client.md` (#127, PR #128): what the Unity game client gives the screens: the state, which screen to show (`Step`), the events and the methods. It needs Yusf's approval, like `data-format.md`.

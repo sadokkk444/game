@@ -153,10 +153,14 @@ class Ground:
 
         # The valley: a flat bed under the water, then banks that rise gently back to the land.
         bed = level - 0.025 * (1 - smoothstep(half * 0.3, half, dist))
-        valley = np.where(dist < half, bed, level + 0.004 + (dist - half) * 0.05)
-        near = dist < half + 12
-        h = np.where(near, np.minimum(h, valley), h)
+        # Banks rise slowly (about 0.025 per map unit), so the 3-unit mesh grid follows them without streaks,
+        # and the valley is softened so its edge meets the land smoothly.
+        rise = dist - half
+        valley = np.where(dist < half, bed, level + 0.004 + 0.025 * rise + 0.0015 * rise ** 2)
+        carved = np.minimum(h, valley)
+        h = np.where(dist < half + 24, self.blur(carved, 2.5) * (dist >= half) + carved * (dist < half), h)
         self.river_level = level
+        self.river_near = 1 - smoothstep(half + 6, half + 16, dist)
         self.river_bank = (1 - smoothstep(half, half + 2.0, dist)) * self.land
         # The path for Unity's river water: every 4th point, in map units, with its water level and half-width.
         self.river_path = [(float(line[j, 0]), float(line[j, 1]), float(lvl[j]), float(1.6 + 2.2 * j / len(line)))
@@ -223,7 +227,9 @@ class Ground:
         # shows the forest floor under them.
 
         # Light from the north-west, on the relief.
-        hs = self.height
+        # The light is baked from the relief; near the river it uses a smoothed relief, as coarse as the mesh,
+        # so the banks don't get painted ledges the 3D ground doesn't have.
+        hs = self.height + (self.blur(self.height, 2.5) - self.height) * self.river_near
         gy, gx = np.gradient(hs * self.R / SCALE)             # height change per raster pixel, in raster pixels
         k = 1.0 / self.R
         nx, ny, nz = -gx * k, np.ones_like(gx), -gy * k       # y up; z = south
