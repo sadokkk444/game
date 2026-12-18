@@ -11,7 +11,7 @@ coverage/
 .env
 .env.*
 
-# Unity (later)
+# Unity (Stage 6: the project is in unity/)
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
@@ -23,6 +23,16 @@ coverage/
 *.sln
 *.apk
 *.aab
+*.unitypackage
+[Mm]emoryCaptures/
+[Rr]ecordings/
+.utmp/
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+.vsconfig
 
 # Blender backups
 *.blend1

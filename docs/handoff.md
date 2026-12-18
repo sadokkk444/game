@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## 2026-12-18 — Yusf (@Yusf-afk), the Stage 6 setup (#96)
+- As agreed on #96: the Stage 6 boxes in `docs/roadmap.md` (split by layer, Android first, iPhone after the Android release), the `unity/` folder owners and the Unity rules in `CLAUDE.md`, the Unity rows in `docs/roles.md`.
+- Git LFS in `.gitattributes`: every binary in `unity/`, and 3D models (`.glb`, `.fbx`, `.blend`) anywhere, so `art/map/fantasy/3d/lands.glb` moves to LFS. Run `git lfs install` once before pulling.
+- Yusf installed Unity Hub and installs the newest Unity 6 LTS it offers, with Android Build Support; he posts the exact version on #96. Sadok, please create the project with that same version.
+
 ## 2026-12-18 — Yusf (@Yusf-afk), Stage 6 starts: the map's 3D land tiles
 - Both of us wrote "Stage 5 done" on #96. I proposed a split for Stage 6 there (Sadok: Unity project, connection, game client, 2D screens; Yusf: 3D map, planning on the map, battle close-up, models, HUD). Waiting for Sadok's answer.
 - `art/map/fantasy/3d/`: `ground.py` builds a relief and a painted ground texture from each land's terrain (mountain ranges, forests of trees, field plots, dunes, beaches and cliffs); `build-lands.py` turns them into `lands.glb` (30 tiles, one object per land id, tops following the relief) and `ground.jpg`, with a preview and a README.

@@ -98,15 +98,19 @@ Done when: both approve every drawing and mockup, and the art list is complete.
 
 ## Stage 6: The real app in Unity (3D)
 
-Goal: the game in Unity, on Android and iPhone, with the stage 5 art.
+Goal: the game in Unity, on Android, with the stage 5 art. iPhone comes after the Android release: it needs a Mac and an Apple developer account (agreed on #96).
 
-- [ ] Yusf: 3D map with real terrain, armies and battles on the map, HUD, all screens, Arabic right to left.
+The work is split by layer (agreed on #96): Sadok writes the logic and the connection, Yusf what the player sees.
+
+- [ ] Both: `docs/game-client.md`, what the game client offers the screens, in its own PR approved by both (#127).
+- [ ] Sadok: the Unity project (the Unity 6 LTS version both install, the packages, the Android build), the connection to the server, and the game client; matches against bots (the bots run on the server).
+- [ ] Sadok: the 2D screens: home, rooms, waiting room, questions, results (with Yusf's UI style).
+- [ ] Yusf: the 3D map with real terrain, armies and battles on the map, planning on the map, the HUD, the UI style, Arabic right to left. (The ground: #126.)
 - [ ] Yusf: the battle close-up, with Skip (#106).
 - [ ] Yusf: hero 3D models (made or bought, then adjusted).
-- [ ] Sadok: connect Unity to the server; matches against bots (the bots run on the server).
 - [ ] Both: the app runs smoothly on a cheap Android phone.
 
-Done when: a full online match plays in the Unity app on Android and iPhone, with the same results as the browser version.
+Done when: a full online match plays in the Unity app on Android, with the same results as the browser version.
 
 ## Stage 7: The player's city, levels and shop (#106)
 
