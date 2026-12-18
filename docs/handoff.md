@@ -14,10 +14,16 @@ Format:
 ---
 
 ## 2026-12-18 — Sadok (@sadokkk444), the game client doc (#127)
-- Merged #117, #122–#126 after reviews; both wrote "Stage 5 done" on #96. Sadok agreed to Yusf's split of Stage 6 by layer, with iPhone after Android.
-- New `docs/game-client.md` (#127): what the Unity game client gives the screens: the state, which screen to show (`Step`), the events and the methods. It needs Yusf's approval, like `data-format.md`.
-- Next for Sadok: once it's agreed, the Unity project (Unity 6 is installed on Sadok's PC) and the connection to the server, with recorded matches so screens can be tested without a server.
-- For Yusf: please review #127. When you update `CLAUDE.md` for Stage 6, list `docs/game-client.md` next to `data-format.md`.
+- Merged #117, #122–#126, #129 and #130 after reviews; both wrote "Stage 5 done" on #96. Stage 6 is split by layer, Android first.
+- New `docs/game-client.md` (#127, PR #128): what the Unity game client gives the screens: the state, which screen to show (`Step`), the events and the methods. It needs Yusf's approval, like `data-format.md`.
+- Unity: Sadok has 6000.3.30f1 (Unity 6.3 LTS) with Android Build Support; proposed on #129 that both use it. Git LFS is set up on Sadok's PC.
+- Next for Sadok: once #128 is agreed, the Unity project and the connection to the server, with recorded matches so screens can be tested without a server.
+- For Yusf: please review #128.
+
+## 2026-12-18 — Yusf (@Yusf-afk), the Stage 6 setup (#96)
+- As agreed on #96: the Stage 6 boxes in `docs/roadmap.md` (split by layer, Android first, iPhone after the Android release), the `unity/` folder owners and the Unity rules in `CLAUDE.md`, the Unity rows in `docs/roles.md`.
+- Git LFS in `.gitattributes`: every binary in `unity/`, and 3D models (`.glb`, `.fbx`, `.blend`) anywhere, so `art/map/fantasy/3d/lands.glb` moves to LFS. Run `git lfs install` once before pulling.
+- Yusf installed Unity Hub and installs the newest Unity 6 LTS it offers, with Android Build Support; he posts the exact version on #96. Sadok, please create the project with that same version.
 
 ## 2026-12-18 — Yusf (@Yusf-afk), Stage 6 starts: the map's 3D land tiles
 - Both of us wrote "Stage 5 done" on #96. I proposed a split for Stage 6 there (Sadok: Unity project, connection, game client, 2D screens; Yusf: 3D map, planning on the map, battle close-up, models, HUD). Waiting for Sadok's answer.

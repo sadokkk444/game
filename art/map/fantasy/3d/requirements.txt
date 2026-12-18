@@ -1,0 +1,6 @@
+# The Python libraries build-lands.py and ground.py need: pip install -r art/map/fantasy/3d/requirements.txt
+# (the versions the current lands.glb and ground.jpg were built with; newer ones should work too)
+numpy>=2.5.5
+scipy>=1.18.1
+matplotlib>=3.11.2
+Pillow>=13.0.0

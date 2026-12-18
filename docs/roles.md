@@ -14,9 +14,9 @@ The two parts meet in one place: [`docs/data-format.md`](data-format.md). Sadok'
 | Map data | The 30 lands of the fantasy map: Arabic and English names, neighbours, terrain, regions, outlines | `data/fantasy/` |
 | Question bank | 100 questions for the prototype, then 600, in Arabic and English, each with a source | `data/questions/` |
 | Prototype UI | The browser prototype's 2D map, question screen, planning screen, resolution summary and results | `prototype/ui/` |
-| Screens | All screens designed in Figma, then built in Unity, Arabic right to left | `prototype/ui/`, later the Unity UI |
+| Screens | The prototype's screens; in Unity (Stage 6), the HUD, planning on the map and the UI style (fonts, colours, buttons, Arabic right to left) | `prototype/ui/`, `unity/Assets/Map/`, `unity/Assets/UI/` |
 | Heroes | The six hero drawings, then their 3D models, rigs and animations (Veyra first) | `art/heroes/` |
-| 3D world | Unit figurines, the 3D board of Tunisia, buildings, effects | `art/` |
+| 3D world | The 3D map of the fantasy continent, unit figurines, buildings, the battle close-up, effects | `art/`, `unity/Assets/Map/`, `unity/Assets/Battle/`, `unity/Assets/Art/` |
 
 ## Sadok's part
 
@@ -25,7 +25,7 @@ The two parts meet in one place: [`docs/data-format.md`](data-format.md). Sadok'
 | Rules engine | Rounds and phases, battles, resources, upkeep, buildings, regions, capitals, heroes' passives and spells, pacts, rebels, the Great War | `prototype/engine/` |
 | Tests | An automated test for every rule | `prototype/engine/` |
 | Balancing | A simulator that plays many matches to find a hero, unit or cost that is too strong or too weak | `prototype/engine/` |
-| Unity game logic | The engine ported to C# for the Unity app | later, Unity `Scripts/` |
+| Unity app | The Unity project and Android build, the connection to the server, the game client (`docs/game-client.md`), the 2D screens (home, rooms, questions, results) | `unity/` (see `CLAUDE.md`) |
 | Online play | Firebase: private rooms, secret orders kept on the server, server-side timing and battle resolution, reconnection | `server/` |
 
 ## Shared work
