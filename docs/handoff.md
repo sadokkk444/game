@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-18 — Sadok (@sadokkk444), the Unity project (#131)
+- Merged #128 (`docs/game-client.md`, approved by Yusf). New `unity/`: Unity 6000.3.30f1, the "Universal 3D" template (URP, `Mobile` quality on Android), Android only: landscape, IL2CPP, ARM64 and ARMv7, API 25 or newer. Packages: Newtonsoft JSON and glTFast. How to open and build it: `unity/README.md`.
+- Checked: an Android APK builds from the command line (53 MB with both architectures; about 20 minutes the first time).
+- `.gitignore`: the Unity patterns now apply only to `unity/`'s own folders, so a folder named `Build` or `Temp` inside `Assets/` is kept.
+- For Yusf: please review the PR. `CLAUDE.md` now gives you `Assets/Settings/` (the URP settings) and the input actions file: say if you'd rather not. The app's name and package id are placeholders until the game's name is chosen.
+- Next for Sadok: the connection to the server and the game client, as `docs/game-client.md` says.
+
 ## 2026-12-18 — Sadok (@sadokkk444), the game client doc (#127)
 - Merged #117, #122–#126, #129 and #130 after reviews; both wrote "Stage 5 done" on #96. Stage 6 is split by layer, Android first.
 - New `docs/game-client.md` (#127, PR #128): what the Unity game client gives the screens: the state, which screen to show (`Step`), the events and the methods. It needs Yusf's approval, like `data-format.md`.
