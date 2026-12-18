@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-18 — Sadok (@sadokkk444), the game client (#133)
+- New in `unity/Assets/Scripts/`: `Net/` (the C# message classes, Newtonsoft JSON, the WebSocket) and `Game/` (`GameClient` and its logic `GameSession`): the state, steps, events and methods of `docs/game-client.md`, with hello, ping, reconnect, the server clock, "I'm Done", previews, quick chat and Tivor's index fix.
+- `server/scripts/record-match.ts` records a whole match against bots on the real server code (fake clock, one second); `GameClient` plays it back in the editor, so screens can be built with no server (Game → Game Client Settings).
+- Tests: 17 edit-mode tests on the recorded match, plus one on demand against the real local server (start of a match against bots and a reconnect): all pass. The Android build still builds.
+- For Yusf: please review the PR (after #132). The server address and the recording are set per computer in Game → Game Client Settings, not on a component in a scene, so neither of us changes a shared file. `Answer` takes a `double`, since some number answers have decimals (42.195).
+- Next for Sadok: the 2D screens (home, rooms, waiting room, questions, results), on top of `GameClient`.
+
 ## 2026-12-18 — Sadok (@sadokkk444), the Unity project (#131)
 - Merged #128 (`docs/game-client.md`, approved by Yusf). New `unity/`: Unity 6000.3.30f1, the "Universal 3D" template (URP, `Mobile` quality on Android), Android only: landscape, IL2CPP, ARM64 and ARMv7, API 25 or newer. Packages: Newtonsoft JSON and glTFast. How to open and build it: `unity/README.md`.
 - Checked: an Android APK builds from the command line (53 MB with both architectures; about 20 minutes the first time).

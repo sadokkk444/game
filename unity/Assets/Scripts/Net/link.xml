@@ -1,0 +1,5 @@
+<!-- IL2CPP strips code it thinks is unused. Newtonsoft JSON creates the message classes by reflection,
+     so keep all of them (#133). -->
+<linker>
+  <assembly fullname="Game.Net" preserve="all" />
+</linker>
