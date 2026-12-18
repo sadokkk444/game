@@ -29,7 +29,7 @@ The random parts use a fixed seed, so every run gives the same map.
     - the shore has cliffs, except on coast land, which slopes down to a beach.
   - **The painted ground:**
     - the colours follow the map asset sheet's palette (forest #2D5A27, grass #7FA043, dry #CBA64A, rock #8B6F4E, cliff #6E6B66, snow #E8EEF7), and biomes blend smoothly into each other;
-    - plains are grass with golden dry patches and darker meadows;
+    - plains are grass with golden dry patches and darker meadows, on rolling hills (coast and forest land has them too);
     - a river runs from the northern mountains to the south coast (RIVER in ground.py); its bed is below sea level, so the water shows through;
     - forests are a dark forest floor, with no trees painted: trees and rocks are 3D models placed in Unity;
     - the middle range is brown rock; snow lands are white, with rock on steep slopes;

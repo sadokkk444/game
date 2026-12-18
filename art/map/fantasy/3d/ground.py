@@ -85,10 +85,12 @@ class Ground:
         ridged = (1 - np.abs(self.fbm(26, 3))) ** 2
         ys, xs = np.mgrid[0:self.H, 0:self.W] / self.R
         core = {t: self.blur(self.mask[t], 18) for t in ('mountains', 'snow')}    # peaks rise away from the edges
+        # Rolling hills: round rises about 15 map units wide, and a few bigger ones (the sheet's 'Hill').
+        hills = np.clip(self.fbm(16, 3), 0, 1) ** 1.4 * 0.10 + np.clip(self.fbm(34, 2) - 0.2, 0, 1) ** 1.5 * 0.16
         layer = {
-            'plains':    0.02 + 0.025 * (n_big * 0.5 + 0.5),
-            'coast':     0.015 + 0.02 * (n_big * 0.5 + 0.5),
-            'forest':    0.05 + 0.07 * (n_mid * 0.5 + 0.5),
+            'plains':    0.02 + 0.025 * (n_big * 0.5 + 0.5) + hills,
+            'coast':     0.015 + 0.02 * (n_big * 0.5 + 0.5) + hills * 0.7,
+            'forest':    0.05 + 0.07 * (n_mid * 0.5 + 0.5) + hills * 0.9,
             'desert':    0.03 + 0.05 * (np.sin(xs * 0.35 + ys * 0.12 + n_big * 4) * 0.5 + 0.5) ** 2,
             'swamp':     0.0 + 0.01 * n_small,
             'mountains': 0.08 + 0.62 * np.clip(core['mountains'] * 1.4, 0, 1) ** 1.3 * (0.4 + 0.6 * ridged) + 0.04 * n_mid,
