@@ -132,12 +132,33 @@ class Ground:
         for k, (x, y) in enumerate(line):
             xi, yi = int(x * self.R), int(y * self.R)
             if 0 <= xi < self.W and 0 <= yi < self.H: idx_img[yi, xi] = k / len(line)
-        prog = idx_img[along[0], along[1]]
-        half = 1.0 + 1.6 * prog
-        bed = SEA - 0.03
-        carve = 1 - smoothstep(half, half + 2.5, dist)                                    # 1 in the water, 0 beyond the banks
-        self.river_bank = (1 - smoothstep(half + 0.5, half + 3.5, dist)) * self.land
-        return h * (1 - carve) + np.minimum(h, bed + (h - bed) * smoothstep(half * 0.6, half + 2.5, dist)) * carve
+        nearest = idx_img[along[0], along[1]]                                            # 0..1 along the river
+        prog = nearest
+        half = 1.6 + 2.2 * prog                                                           # half-width of the water
+
+        # The water level: the land's height along the river, smoothed, never rising downstream,
+        # and ramping down to the sea over the last stretch so the river meets the sea through a gap in the cliffs.
+        xi = np.clip((line[:, 0] * self.R).astype(int), 0, self.W - 1); yi = np.clip((line[:, 1] * self.R).astype(int), 0, self.H - 1)
+        on = self.land[yi, xi]
+        mouth = int(np.argmin(on[len(on) // 2:])) + len(on) // 2 if not on[len(on) // 2:].all() else len(on) - 1
+        lvl = ndimage.gaussian_filter1d(h[yi, xi], 12) - 0.03
+        lvl = np.minimum.accumulate(lvl)
+        k = np.arange(len(lvl))
+        lvl = np.minimum(lvl, SEA + 0.004 + np.maximum(mouth - k, 0) * (0.30 / 110))
+        lvl[mouth:] = SEA
+        level = lvl[np.clip((nearest * len(line)).astype(int), 0, len(line) - 1)]
+
+        # The valley: a flat bed under the water, then banks that rise gently back to the land.
+        bed = level - 0.025 * (1 - smoothstep(half * 0.3, half, dist))
+        valley = np.where(dist < half, bed, level + 0.004 + (dist - half) * 0.05)
+        near = dist < half + 12
+        h = np.where(near, np.minimum(h, valley), h)
+        self.river_level = level
+        self.river_bank = (1 - smoothstep(half, half + 2.0, dist)) * self.land
+        # The path for Unity's river water: every 4th point, in map units, with its water level and half-width.
+        self.river_path = [(float(line[j, 0]), float(line[j, 1]), float(lvl[j]), float(1.6 + 2.2 * j / len(line)))
+                           for j in range(0, min(mouth + 12, len(line)), 4)]
+        return h
 
     def height_at(self, x, y):
         """Heights at map points (map units), bilinear."""
@@ -186,7 +207,7 @@ class Ground:
         weight = {t: self.blur(self.mask[t], 4) for t in TERRAINS}                       # biomes blend smoothly
         total = sum(weight.values()) + 1e-9
         col = sum(weight[t][..., None] * layer[t] for t in TERRAINS) / total[..., None]
-        col = mix(col, flat(c(70, 60, 44)), self.river_bank * 0.6)                           # the river's wet banks
+        col = mix(col, flat(c(96, 112, 60)), self.river_bank * 0.5)                          # the river's green, wet banks
 
         # No trees are painted: the 3D map puts tree and rock models on the land, so the ground only
         # shows the forest floor under them.

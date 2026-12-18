@@ -32,6 +32,7 @@ CLIFF = (110, 107, 102)      # the asset sheet's cliff, #6E6B66
 g = Ground(R=R)
 ground_img = g.texture()
 ground_img.save(HERE / 'ground.jpg', quality=88)
+(HERE / 'river.json').write_text(json.dumps({'note': 'The river for Unity: map units (x, y), water level, half-width.', 'points': [[round(v, 4) for v in pt] for pt in g.river_path]}, separators=(',', ':')), encoding='utf-8')
 gy_, gx_ = np.gradient(g.height)                 # height change per raster pixel
 from scipy import ndimage                        # noqa: E402
 
