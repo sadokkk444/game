@@ -29,7 +29,7 @@ The random parts use a fixed seed, so every run gives the same map.
     - the shore has cliffs, except on coast land, which slopes down to a beach.
   - **The painted ground:**
     - plains are field plots with hedges;
-    - forests are dense round tree crowns;
+    - forests are a dark forest floor, with no trees painted: trees and rocks are 3D models placed in Unity;
     - mountains are rock with snow on the peaks;
     - deserts are sand dunes, swamps have pools, and coast land has beaches;
     - light comes from the north-west, with a thin light line on every border.
@@ -55,12 +55,13 @@ The random parts use a fixed seed, so every run gives the same map.
 - Every top faces up, and every cliff faces out to sea.
 - The file reads back as valid glTF (checked separately, together with a drawing of the mesh from above).
 
-It has not been opened in Unity yet, because Unity isn't installed yet.
+It was opened in a test Unity 6.3 project (URP, glTFast 6.22): it imports without errors, with all 30 lands.
 
 ## Importing into Unity
 
-- **`ground.jpg`:** set its **Max Size to 4096** in the import settings. Unity's default, 2048, would shrink the 2880 × 1620 texture.
+- **`ground.jpg`:** in its import settings, set **Max Size to 4096** and **Non-Power of 2 to None**. With Unity's defaults, the 2880 × 1620 texture is squeezed to 2048 × 2048.
 - **`lands.glb`:** it is stored in Git LFS, so run `git lfs install` once before cloning or pulling.
+- **Which way is north:** tested in Unity 6.3 with glTFast 6.22. The map comes in turned 180° (north to −Z), not mirrored. Turn the map's root object 180° about Y: then north is +Z and east is +X.
 
 ## Next, in Unity
 

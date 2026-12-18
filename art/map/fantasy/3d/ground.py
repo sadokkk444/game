@@ -150,30 +150,11 @@ class Ground:
         total = sum(weight.values()) + 1e-9
         col = sum(weight[t][..., None] * layer[t] for t in TERRAINS) / total[..., None]
 
-        # Trees: small round crowns on forest (dense), and a few on plains and coast. They shade like bumps.
-        crowns = Image.new('L', (W, H), 0); shadow = Image.new('L', (W, H), 0)
-        dc, ds = ImageDraw.Draw(crowns), ImageDraw.Draw(shadow)
-        tree_w = self.mask['forest'] * 0.9 + 0.012 * (self.mask['plains'] + self.mask['coast']) + 0.12 * self.mask['swamp']
-        tree_w += 0.25 * self.mask['mountains'] * (self.height - BASE < 0.2)
-        tree_w *= smoothstep(1.5, 4, self.shore)
-        n = int(self.land.sum() / (self.R * self.R) * 0.45)
-        px = self.rng.uniform(0, W, n); py = self.rng.uniform(0, H, n)
-        keep = self.rng.uniform(0, 1, n) < tree_w[py.astype(int), px.astype(int)]
-        r = 2.3 * self.R
-        for x, y in sorted(zip(px[keep], py[keep]), key=lambda p: p[1]):
-            rr = r * self.rng.uniform(0.75, 1.25)
-            ds.ellipse([x - rr + 0.6 * r, y - rr + 0.5 * r, x + rr + 0.6 * r, y + rr + 0.5 * r], fill=255)
-            for s_, v_ in ((1.0, 120), (0.7, 190), (0.35, 255)):     # a crown lit from the north-west
-                o_ = (1 - s_) * rr * 0.45
-                dc.ellipse([x - rr * s_ - o_, y - rr * s_ - o_, x + rr * s_ - o_, y + rr * s_ - o_], fill=v_)
-        crowns = ndimage.gaussian_filter(np.array(crowns, float) / 255, 0.6)
-        shadow = ndimage.gaussian_filter(np.array(shadow, float) / 255, 1.0)
-        tree_col = mix(flat(c(26, 66, 24)), flat(c(96, 150, 58)), crowns ** 1.5)
-        col = col * (1 - 0.45 * shadow[..., None] * (crowns < 0.05)[..., None])
-        col = mix(col, tree_col, np.clip(crowns * 1.6, 0, 1))
+        # No trees are painted: the 3D map puts tree and rock models on the land, so the ground only
+        # shows the forest floor under them.
 
-        # Light from the north-west, on the relief plus the tree crowns.
-        hs = self.height + 0.015 * crowns
+        # Light from the north-west, on the relief.
+        hs = self.height
         gy, gx = np.gradient(hs * self.R / SCALE)             # height change per raster pixel, in raster pixels
         k = 1.0 / self.R
         nx, ny, nz = -gx * k, np.ones_like(gx), -gy * k       # y up; z = south
