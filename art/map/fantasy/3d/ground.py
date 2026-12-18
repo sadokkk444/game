@@ -16,7 +16,7 @@ from scipy import ndimage
 ROOT = Path(__file__).resolve().parents[4]
 SCALE = 1 / 40          # map units to Unity units
 SEA = 0.08              # sea level (Unity units); the tiles' bottom is 0
-BASE = 0.25             # height of flat land
+BASE = 0.40             # height of flat land: the cliffs rise about 0.3 above the sea
 SEED = 31
 
 shapes = json.loads((ROOT / 'data/fantasy/map-shapes.json').read_text(encoding='utf-8'))
@@ -105,6 +105,10 @@ class Ground:
         h = h - 0.03 * (1 - smoothstep(0, 1.5, self.shore))                    # a slightly rounded cliff top
         h = self._river(h)
         self.height = np.where(self.land, h, SEA - 0.06)
+        # For sampling the tiles' edge points: the land's height carried out over the sea, so a point on the
+        # coast takes the land's height, not a blend with the sea (which pulled the cliff tops down in streaks).
+        iy, ix = ndimage.distance_transform_edt(~self.land, return_distances=False, return_indices=True)
+        self.height_land = h[iy, ix]
 
     # A river from the northern mountains to the south coast, through the middle of the map.
     RIVER = [(506, 196), (532, 236), (566, 262), (584, 300), (606, 334), (628, 362), (640, 398), (652, 440), (660, 480)]
@@ -135,7 +139,7 @@ class Ground:
 
     def height_at(self, x, y):
         """Heights at map points (map units), bilinear."""
-        return ndimage.map_coordinates(self.height, [np.asarray(y) * self.R - 0.5, np.asarray(x) * self.R - 0.5], order=1, mode='nearest')
+        return ndimage.map_coordinates(self.height_land, [np.asarray(y) * self.R - 0.5, np.asarray(x) * self.R - 0.5], order=1, mode='nearest')
 
     # ------------------------------------------------------------------ the painted ground
     def _colour(self):
