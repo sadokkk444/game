@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-18 — Sadok (@sadokkk444), the game client doc (#127)
+- Merged #117, #122–#126, #129 and #130 after reviews; both wrote "Stage 5 done" on #96. Stage 6 is split by layer, Android first.
+- New `docs/game-client.md` (#127, PR #128): what the Unity game client gives the screens: the state, which screen to show (`Step`), the events and the methods. It needs Yusf's approval, like `data-format.md`.
+- Unity: Sadok has 6000.3.30f1 (Unity 6.3 LTS) with Android Build Support; proposed on #129 that both use it. Git LFS is set up on Sadok's PC.
+- Next for Sadok: once #128 is agreed, the Unity project and the connection to the server, with recorded matches so screens can be tested without a server.
+- For Yusf: please review #128.
+
 ## 2026-12-18 — Yusf (@Yusf-afk), the Stage 6 setup (#96)
 - As agreed on #96: the Stage 6 boxes in `docs/roadmap.md` (split by layer, Android first, iPhone after the Android release), the `unity/` folder owners and the Unity rules in `CLAUDE.md`, the Unity rows in `docs/roles.md`.
 - Git LFS in `.gitattributes`: every binary in `unity/`, and 3D models (`.glb`, `.fbx`, `.blend`) anywhere, so `art/map/fantasy/3d/lands.glb` moves to LFS. Run `git lfs install` once before pulling.
