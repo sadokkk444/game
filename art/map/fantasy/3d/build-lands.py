@@ -22,7 +22,7 @@ from matplotlib.path import Path as Poly
 from scipy.spatial import Delaunay, cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ground import GOVS, IDS, SCALE, VH, VW, Ground, outline, shapes   # noqa: E402
+from ground import GOVS, IDS, OUTLINES, SCALE, VH, VW, Ground, shapes   # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 GRID = 2.0                  # spacing of the points inside a land, in map units (0.05 Unity units)
@@ -31,7 +31,9 @@ CLIFF = (110, 107, 102)      # the asset sheet's cliff, #6E6B66
 
 g = Ground(R=R)
 ground_img = g.texture()
-ground_img.save(HERE / 'ground.jpg', quality=88)
+ground_img.save(HERE / 'ground.jpg', quality=90)
+g.normal_map().save(HERE / 'ground-normal.jpg', quality=92, subsampling=0)
+g.kind_map().save(HERE / 'ground-kinds.jpg', quality=88, subsampling=0)
 (HERE / 'props.json').write_text(json.dumps({'note': 'Where Unity puts trees and rocks: per kind, [x, y, size] in map units.', **g.props()}, separators=(',', ':')), encoding='utf-8')
 (HERE / 'river.json').write_text(json.dumps({'note': 'The river for Unity: map units (x, y), water level, half-width.', 'points': [[round(v, 4) for v in pt] for pt in g.river_path]}, separators=(',', ':')), encoding='utf-8')
 gy_, gx_ = np.gradient(g.height)                 # height change per raster pixel
@@ -48,18 +50,6 @@ def slope(x, y):
 
 def to3d(x, y, h):   # map units (y down) to glTF units, centred: x east, y up, z south (so north is -z)
     return ((x - VW / 2) * SCALE, h, (y - VH / 2) * SCALE)
-
-
-def key(p): return (round(p[0], 3), round(p[1], 3))
-
-
-def densify(a, b):
-    """Points from a to b (b excluded), spaced at most GRID/2. The same for a shared edge, whichever way round."""
-    n = max(1, math.ceil(math.dist(a, b) / (GRID / 2)))
-    lo, hi = (a, b) if key(a) <= key(b) else (b, a)
-    pts = [(lo[0] + (hi[0] - lo[0]) * i / n, lo[1] + (hi[1] - lo[1]) * i / n) for i in range(n + 1)]
-    if lo is not a: pts.reverse()
-    return pts[:-1]
 
 
 def fix_flat(p, tris, n_ring):
@@ -96,35 +86,75 @@ def fix_flat(p, tris, n_ring):
     return np.array(out)
 
 
-# Which outline edges two lands share (the others are on the sea).
-edge_count = {}
-outlines = {gid: outline(shapes['governorates'][gid]['path']) for gid in IDS}
-for pts in outlines.values():
-    for i in range(len(pts)):
-        k = frozenset((key(pts[i]), key(pts[(i + 1) % len(pts)])))
-        edge_count[k] = edge_count.get(k, 0) + 1
-
 xs, ys = np.meshgrid(np.arange(GRID / 2, VW, GRID), np.arange(GRID / 2, VH, GRID))
 grid = np.column_stack([xs.ravel(), ys.ravel()])
-# Twice the points on the mountains, so the ridges stay sharp; and points along the river's banks.
-fine = grid + GRID / 2
-fine = fine[(fine[:, 0] < VW) & (fine[:, 1] < VH)]
-fine = fine[ndimage.map_coordinates(g.peaks, [fine[:, 1] * R, fine[:, 0] * R], order=1, mode='nearest') > 0.04]
-grid = np.vstack([grid, fine])
+# Four times the points on the steep ground, so ridges stay sharp; and points along the river's banks.
+fx, fy = np.meshgrid(np.arange(GRID / 4, VW, GRID / 2), np.arange(GRID / 4, VH, GRID / 2))
+fine = np.column_stack([fx.ravel(), fy.ravel()])
+steep = ndimage.maximum_filter(g.slope0, int(R * 2))
+pick = lambda q: ndimage.map_coordinates(steep, [q[:, 1] * R, q[:, 0] * R], order=1, mode='nearest') > 0.45
+grid = np.vstack([grid[~pick(grid)], fine[pick(fine)]])
 river_pts, in_river = g.river_mesh_points()
 grid = np.vstack([grid[~in_river(grid)], river_pts])
 
+def seen_from_north_up(gid):
+    """A land's outline, counter-clockwise as seen with north up, and which pieces are on the sea."""
+    ring, sea = OUTLINES[gid]
+    if np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1]) > 0: ring, sea = ring[::-1], sea[-2::-1] + sea[-1:]
+    return ring, sea
+
+
+def coast_rock():
+    """The cliffs' rock: great blocks side by side along the whole coast, with deep cracks between them.
+    Returns per coast point: the way out to sea, how far its block sticks out, the block's number and its shoulder."""
+    key = lambda q: (round(float(q[0]), 5), round(float(q[1]), 5))
+    nxt, at = {}, {}
+    for gid in IDS:
+        ring, sea = seen_from_north_up(gid)
+        for i, on in enumerate(sea):
+            if on: a, b = ring[i], ring[(i + 1) % len(ring)]; nxt[key(a)] = key(b); at[key(a)] = a; at[key(b)] = b
+    rng = np.random.default_rng(99); rock = {}; left = set(nxt)
+    while left:
+        loop = [min(left)]
+        while nxt.get(loop[-1]) in left and nxt[loop[-1]] != loop[0]: loop.append(nxt[loop[-1]]); left.discard(loop[-1])
+        left.discard(loop[0])
+        q = np.array([at[k] for k in loop]); n = len(q)
+        t = np.roll(q, -3, 0) - np.roll(q, 3, 0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9
+        out = np.column_stack([-t[:, 1], t[:, 0]])
+        run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+        cuts = [0.0]
+        while cuts[-1] < run[-1]: cuts.append(cuts[-1] + float(np.clip(rng.gamma(5, 1.15), 2.6, 12)))
+        cuts = np.array(cuts); which = np.clip(np.searchsorted(cuts, run, side='right') - 1, 0, len(cuts) - 2)
+        u = (run - cuts[which]) / (cuts[which + 1] - cuts[which]) * 2 - 1
+        size, skew, low, tint = rng.uniform(0.5, 1.5, len(cuts)), rng.uniform(-0.45, 0.45, len(cuts)), rng.beta(1.2, 3.0, len(cuts)), rng.random(len(cuts))
+        bulge = np.clip(1 - np.abs(u) ** 3.5, 0, 1) * (1 + skew[which] * u)
+        for i, k in enumerate(loop): rock[k] = (out[i], float(0.35 + 2.3 * size[which[i]] * bulge[i]), float(bulge[i]), float(tint[which[i]]), float(low[which[i]]))
+    return rock, key
+
+
+COAST, coast_key = coast_rock()
+# The face from top to bottom: (share of the height, share of the block's bulge).
+FACE = [(0.0, 1.22), (0.22, 1.12), (0.45, 0.98), (0.66, 1.02), (0.84, 0.90), (0.95, 0.62), (1.0, 0.0)]
+
+
+def cliff_column(q, top):
+    """One coast point's column of the rock face, bottom to top, and its (bulge, block tint)."""
+    out, push, bulge, tint, low = COAST[coast_key(q)]
+    push *= min(1, max(0, (top - 0.10) / 0.2))                        # no cliffs at the river's mouth
+    col = []
+    for k, (hh, pp) in enumerate(FACE):
+        y = top * hh if k == len(FACE) - 1 else top * hh * (1 - 0.34 * low * (hh > 0.5))
+        ledge = 1 + 0.28 * math.sin(tint * 40 + k * 2.4)                # each block has its own ledges
+        col.append(to3d(q[0] + out[0] * push * pp * ledge, q[1] + out[1] * push * pp * ledge, y))
+    return col, (bulge, tint), (float(out[0]), 0.0, float(out[1]))
+
+
 lands = []
 for gid in IDS:
-    pts = outlines[gid]
-    area2 = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts))) / 2
-    if area2 > 0: pts = pts[::-1]          # map y points down: make the outline counter-clockwise as seen with north up
-    ring, sea_edge = [], []
-    for i in range(len(pts)):
-        seg = densify(pts[i], pts[(i + 1) % len(pts)])
-        on_sea = edge_count[frozenset((key(pts[i]), key(pts[(i + 1) % len(pts)])))] == 1
-        ring += seg; sea_edge += [on_sea] * len(seg)
-    ring = np.array(ring)
+    ring, sea_edge = OUTLINES[gid]
+    area2 = float(np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1])) / 2
+    if area2 > 0:                          # map y points down: make the outline counter-clockwise as seen with north up
+        ring, sea_edge = ring[::-1], sea_edge[-2::-1] + sea_edge[-1:]
     poly = Poly(np.vstack([ring, ring[:1]]))
     inside = grid[poly.contains_points(grid)]
     if len(inside):
@@ -160,23 +190,28 @@ for gid in IDS:
         cy = (p1[2] - p0[2]) * (p2[0] - p0[0]) - (p1[0] - p0[0]) * (p2[2] - p0[2])
         idx += [int(t_[0]), int(t_[1]), int(t_[2])] if cy > 0 else [int(t_[0]), int(t_[2]), int(t_[1])]
     # Cliffs along the sea: from the top down to y = 0.
-    w_pos, w_nrm, w_idx = [], [], []
+    w_pos, w_nrm, w_uv, w_idx, w_out = [], [], [], [], []
+    first = {}
+    def column(i):
+        if i not in first:
+            col, look, out = cliff_column(ring[i], float(h[i])); first[i] = len(w_pos)
+            w_pos.extend(col); w_uv.extend([look] * len(col)); w_out.extend([out] * len(col))
+        return first[i]
     for i in range(n_ring):
         if not sea_edge[i]: continue
-        j = (i + 1) % n_ring
-        A, B = to3d(*ring[i], 0.0), to3d(*ring[j], 0.0)
-        C, D = to3d(*ring[j], float(h[j])), to3d(*ring[i], float(h[i]))
-        ex, ez = B[0] - A[0], B[2] - A[2]
-        ln = math.hypot(ex, ez) or 1.0
-        n = (-ez / ln, 0.0, ex / ln)                   # outward, for a counter-clockwise outline with north up
-        k = len(w_pos); w_pos += [A, B, C, D]; w_nrm += [n] * 4
-        w_idx += [k, k + 1, k + 2, k, k + 2, k + 3]
+        a0, b0 = column(i), column((i + 1) % n_ring)
+        for k in range(len(FACE) - 1): w_idx += [a0 + k, b0 + k, b0 + k + 1, a0 + k, b0 + k + 1, a0 + k + 1]
+    if w_pos:
+        P_, T_ = np.array(w_pos), np.array(w_idx).reshape(-1, 3); N_ = np.zeros_like(P_)
+        f_ = np.cross(P_[T_[:, 1]] - P_[T_[:, 0]], P_[T_[:, 2]] - P_[T_[:, 0]])
+        for c_ in range(3): np.add.at(N_, T_[:, c_], f_)
+        ln_ = np.linalg.norm(N_, axis=1)[:, None]; N_ = np.where(ln_ > 1e-12, N_ / np.maximum(ln_, 1e-12), np.array(w_out)); w_nrm = [tuple(v) for v in N_]
     lx, ly = shapes['governorates'][gid]['label']
-    lands.append(dict(id=gid, g=GOVS[gid], top=(pos, nrm, uv, idx), wall=(w_pos, w_nrm, w_idx),
+    lands.append(dict(id=gid, g=GOVS[gid], top=(pos, nrm, uv, idx), wall=(w_pos, w_nrm, w_uv, w_idx, w_out),
                       label=to3d(lx, ly, float(g.height_at([lx], [ly])[0])), ring=ring, poly=poly))
 
 # ---------------------------------------------------------------- self-checks
-bad = up = 0
+bad = up = walls = 0
 for l in lands:
     pos, nrm, _, idx = l['top']
     for t in range(0, len(idx), 3):
@@ -184,16 +219,12 @@ for l in lands:
         u = [p1[i] - p0[i] for i in range(3)]; w = [p2[i] - p0[i] for i in range(3)]
         cr = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
         if cr[1] <= 0: up += 1
-    wp, wn, wi = l['wall']
-    for t in range(0, len(wi), 3):
-        p0, p1, p2 = (wp[wi[t + k]] for k in range(3))
-        u = [p1[i] - p0[i] for i in range(3)]; w = [p2[i] - p0[i] for i in range(3)]
-        cr = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
-        if sum(cr[i] * wn[wi[t]][i] for i in range(3)) <= 0: bad += 1
-    for k in range(0, len(wp), 4):                    # a step outward from each cliff lands outside the land
-        mx = (wp[k][0] + wp[k + 1][0]) / 2 + wn[k][0] * 0.01; mz = (wp[k][2] + wp[k + 1][2]) / 2 + wn[k][2] * 0.01
-        if l['poly'].contains_point((mx / SCALE + VW / 2, mz / SCALE + VH / 2)): bad += 1
-assert up == 0 and bad == 0, f'{up} tops not facing up, {bad} cliffs facing the wrong way'
+    wp, _, _, wi, wo = l['wall']
+    for t in range(0, len(wi), 3):                    # the rock faces the sea (a few folds in the cracks may not)
+        p0, p1, p2 = (np.array(wp[wi[t + k]]) for k in range(3))
+        walls += 1; bad += np.dot(np.cross(p1 - p0, p2 - p0), wo[wi[t]]) < -1e-9
+assert up == 0 and bad < 0.03 * walls, f'{up} tops not facing up, {bad} of {walls} cliff triangles facing the wrong way'
+print(f'cliffs: {walls} triangles, {bad} folded')
 
 # ---------------------------------------------------------------- the .glb (no library needed)
 blob = bytearray(); views = []; accessors = []
@@ -218,8 +249,8 @@ meshes, nodes, roots = [], [], []
 for l in lands:
     pos, nrm, uv, idx = l['top']
     prims = [{'attributes': {'POSITION': vec(pos, 3), 'NORMAL': vec(nrm, 3), 'TEXCOORD_0': vec(uv, 2)}, 'indices': index(idx), 'material': 0}]
-    wp, wn, wi = l['wall']
-    if wi: prims.append({'attributes': {'POSITION': vec(wp, 3), 'NORMAL': vec(wn, 3)}, 'indices': index(wi), 'material': 1})
+    wp, wn, wu, wi, _ = l['wall']
+    if wi: prims.append({'attributes': {'POSITION': vec(wp, 3), 'NORMAL': vec(wn, 3), 'TEXCOORD_0': vec(wu, 2)}, 'indices': index(wi), 'material': 1})
     meshes.append({'name': l['id'], 'primitives': prims})
     nodes.append({'name': f"{l['id']}-label", 'translation': list(l['label'])})
     nodes.append({'name': l['id'], 'mesh': len(meshes) - 1, 'children': [len(nodes) - 1],
@@ -236,7 +267,7 @@ js = json.dumps(gltf, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 
 glb = struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + 8 + len(blob)) + struct.pack('<I4s', len(js), b'JSON') + js \
     + struct.pack('<I4s', len(blob), b'BIN\0') + bytes(blob)
 (HERE / 'lands.glb').write_bytes(glb)
-tris = sum(len(l['top'][3]) // 3 + len(l['wall'][2]) // 3 for l in lands)
+tris = sum(len(l['top'][3]) // 3 + len(l['wall'][3]) // 3 for l in lands)
 print(f'lands.glb: {len(lands)} lands, {tris} triangles, {len(glb) // 1024} KB; ground.jpg: {ground_img.width} x {ground_img.height}; checks passed')
 
 if '--preview' in sys.argv:

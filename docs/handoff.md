@@ -13,12 +13,12 @@ Format:
 
 ---
 
-## 2026-12-19 — Yusf (@Yusf-afk), a better-looking 3D map (#106)
-- Done: the open look points from last night: clean white snow mountains with sharp peaks, rocky middle ranges on bare ground, ragged desert edges, dirt paths, large rock groups, blocky tan cliffs, and a smooth river (its breaks came from a bug in `ground.py`). New pictures in `art/map/fantasy/3d/unity-test/`.
-- For Sadok (#138): please take the new `lands.glb`, `ground.jpg`, `props.json`, `river.json`, and the changed `MapProps.cs`, `MapRiver.cs` and `MapUrp.cs`. Draw the river with `river.json`'s half-width as it is (the old × 1.25 is gone).
-- Note: the ground is now about 157,000 triangles and the texture 3840 × 2160; not yet tried on a phone.
-- Also reviewed #137 (screens): one fix asked for, the tap lost when the connection drops.
-- Next for Yusf: land outlines, tapping lands, armies and planning on the map, after #138.
+## 2026-12-20 — Yusf (@Yusf-afk), a natural-looking 3D map (#106)
+- Done: the map was rebuilt to look like real land: mountains carved by simulated rain (`erosion.py`), a broken coast with rock cliffs, a winding river, new ground, cliff, sea and props shaders, and natural trees and stones. New pictures in `art/map/fantasy/3d/unity-test/`.
+- For Sadok (#138): please take everything in `art/map/fantasy/3d/` again, with the new `ground-normal.jpg`, `ground-kinds.jpg`, `Ground.shader` and `MapNoise.hlsl` (the READMEs say how).
+- The coast now differs from `map-shapes.json` by a few map units: for taps, use the land meshes, not the outlines.
+- **Not tested on a phone, and heavy:** about 1.3 million triangles with the trees and rocks. What to do about it is in `unity-test/README.md`.
+- Also reviewed #137 (screens): one fix asked for, the tap lost when the connection drops. Next for Yusf: land outlines, tapping, armies on the map, after #138.
 
 ## 2026-12-19 — Yusf (@Yusf-afk), the 3D map, handed to Sadok for tonight (#106)
 - Done: the 3D map was reworked toward Yusf's map reference: one natural landscape with no land patches or border lines, jagged ranges with green valleys, rocky hills, small dense trees, a golden east, tan cliffs and a river. Renders and the Unity test scripts are in `art/map/fantasy/3d/unity-test/` (its README says how to run them).
