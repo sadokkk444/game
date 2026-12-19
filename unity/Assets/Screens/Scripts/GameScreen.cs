@@ -32,6 +32,17 @@ namespace Game.Screens
         /// <summary>About five times a second while shown: timers.</summary>
         public virtual void Tick() { }
 
+        /// <summary>The connection changed. Every screen hears it, shown or not: a screen that sent something just
+        /// before a drop sends it again when the server is back (the message may not have arrived).</summary>
+        public virtual void OnConnectionChanged(ConnectionState state) { }
+
+        /// <summary>A server error while this screen is shown. True if the screen handled it: no error toast.</summary>
+        public virtual bool OnServerError(string code) => false;
+
+        /// <summary>Messages reach the server only now: GameClient drops what is sent while offline, so a screen
+        /// turns its buttons off.</summary>
+        protected static bool Online => Client != null && Client.Connection == ConnectionState.Online;
+
         protected T Q<T>(string name) where T : VisualElement =>
             Root.Q<T>(name) ?? throw new InvalidOperationException($"{GetType().Name}: no element named '{name}' in its UXML");
 
@@ -43,14 +54,14 @@ namespace Game.Screens
     {
         public static Label Label(string text, params string[] classes)
         {
-            var label = new Label(text);
+            var label = new Label(text) { enableRichText = false };   // a player's name is shown as typed (#137)
             foreach (var c in classes) label.AddToClassList(c);
             return label;
         }
 
         public static Button Button(string text, Action onClick, params string[] classes)
         {
-            var button = new Button(onClick) { text = text };
+            var button = new Button(onClick) { text = text, enableRichText = false };
             foreach (var c in classes) button.AddToClassList(c);
             return button;
         }

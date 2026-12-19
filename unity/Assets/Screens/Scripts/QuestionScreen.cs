@@ -2,6 +2,7 @@
 // a number typed on the screen's own keypad (the phone's keyboard would cover half the screen in landscape).
 using System;
 using System.Globalization;
+using System.Linq;
 using Game.Client;
 using UnityEngine.UIElements;
 
@@ -22,7 +23,8 @@ namespace Game.Screens
         private readonly Button submit;
 
         private string questionId;
-        private string answered;
+        private string answered;      // the question whose answer was sent
+        private bool resend;          // the connection dropped after it was sent: it may not have arrived
         private double? chosen;
         private string typed = "";
         private long openedAt;
@@ -61,7 +63,23 @@ namespace Game.Screens
         public override bool Shows(Step step) => step == Step.SplitQuestion || step == Step.RoundQuestion;
 
         private bool TimeUp => Client.Question != null && Client.ServerNow >= Client.QuestionEndsAt;
-        private bool CanAnswer => Client.Question != null && answered != Client.Question.Id && !TimeUp;
+        private bool CanAnswer => Online && Client.Question != null && answered != Client.Question.Id && !TimeUp && MayAnswer;
+        private bool IsTie => Client.Step == Step.RoundQuestion && Client.View?.State?.Phase == "finished";
+
+        /// <summary>The tie-break is for the players tied for first place; the others watch. The tied players are
+        /// worked out as the engine's standings() does (most governorates, then most control points), from the
+        /// ranking in the view, which the server sorts that way.</summary>
+        private bool MayAnswer
+        {
+            get
+            {
+                if (!IsTie) return true;
+                var ranking = Client.View?.Ranking;
+                if (ranking == null || ranking.Count == 0) return true;   // nothing to go by: the server decides
+                var first = ranking[0];
+                return ranking.Any(s => s.Player == Client.MyId && s.Governorates == first.Governorates && s.ControlPoints == first.ControlPoints);
+            }
+        }
 
         public override void Refresh()
         {
@@ -71,13 +89,21 @@ namespace Game.Screens
             {
                 questionId = q.Id;
                 answered = null;
+                resend = false;
                 chosen = null;
                 typed = "";
                 openedAt = Client.ServerNow;
             }
+            // Back after a dropped connection, the server sends the open question again: the answer goes again in
+            // case it never arrived. The server keeps the first answer ('already-answered', see OnServerError).
+            if (resend && Online && answered == q.Id && chosen.HasValue)
+            {
+                resend = false;
+                Client.Answer(chosen.Value);
+            }
 
             var state = Client.View?.State;
-            var tie = Client.Step == Step.RoundQuestion && state?.Phase == "finished";
+            var tie = IsTie;
             if (tie) title.text = Texts.Get("tieQuestion");
             else if (Client.Step == Step.SplitQuestion)
                 title.text = Texts.Get("splitTitle", ("n", Math.Min((state?.Split?.QuestionIndex ?? 0) + 1, SplitTotal)), ("total", SplitTotal));
@@ -112,9 +138,24 @@ namespace Game.Screens
             var total = Math.Max(1, Client.QuestionEndsAt - openedAt);
             var share = Math.Clamp((Client.QuestionEndsAt - Client.ServerNow) / (float)total, 0f, 1f);
             timerFill.style.width = Length.Percent(share * 100f);
-            status.text = answered == Client.Question.Id ? Texts.Get("answerSent") : TimeUp ? Texts.Get("tooLate") : "";
+            status.text = answered == Client.Question.Id ? Texts.Get("answerSent") : TimeUp ? Texts.Get("tooLate")
+                : !MayAnswer ? Texts.Get("tieWatching") : "";
             choices.SetEnabled(CanAnswer);
             number.SetEnabled(CanAnswer);
+        }
+
+        public override void OnConnectionChanged(ConnectionState state)
+        {
+            if (state != ConnectionState.Online && answered != null && answered == questionId) resend = true;
+        }
+
+        public override bool OnServerError(string code)
+        {
+            // The answer sent again after a dropped connection had arrived the first time: it is the one that counts.
+            if (code != "already-answered" || Client?.Question == null) return false;
+            answered = Client.Question.Id;
+            Refresh();
+            return true;
         }
 
         private int SplitTotal => Math.Max(1, Client.Rules?.Start?.SplitQuestions ?? 1);
@@ -145,6 +186,7 @@ namespace Game.Screens
             if (!CanAnswer) return;
             Client.Answer(value);
             answered = Client.Question.Id;
+            resend = false;
             chosen = value;
             Refresh();
         }

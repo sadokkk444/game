@@ -138,10 +138,12 @@ namespace Game.Screens
                         Client.AddOrder(new MoveOrder { Path = t.Path, Units = army });
                     }, "btn-small", t.Attack ? "btn-attack" : "btn-secondary");
                     button.SetEnabled(!stale && t.Error == null && army.Total > 0);
-                    if (t.Error != null) button.tooltip = Texts.OrderError(t.Error);
                     targets.Add(button);
                 }
                 card.Add(targets);
+                // A land that can't be picked says why, in words (a phone has no tooltips): docs/game-client.md.
+                foreach (var blocked in options.Targets.Where(t => t.Error != null).GroupBy(t => t.Error))
+                    card.Add(UI.Label(Texts.Get("targetsBlocked", ("lands", Texts.List(blocked.Select(t => Words.Land(t.At)))), ("reason", Texts.OrderError(blocked.Key))), "error-text"));
             }
             return card;
         }

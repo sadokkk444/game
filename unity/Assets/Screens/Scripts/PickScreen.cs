@@ -2,6 +2,7 @@
 // (Assets/Map). The lands that may be picked come from the server (View.Pickable).
 using System.Linq;
 using Game.Client;
+using Game.Net;
 using UnityEngine.UIElements;
 
 namespace Game.Screens
@@ -16,6 +17,8 @@ namespace Game.Screens
         private readonly Label myLands;
         private readonly VisualElement lands;
         private string capitalSent;
+        private bool resendCapital;    // the connection dropped after it was sent: it may not have arrived
+        private PlayerView viewAtDrop;
 
         public PickScreen(ScreensController screens, VisualElement root) : base(screens, root)
         {
@@ -30,13 +33,31 @@ namespace Game.Screens
 
         public override bool Shows(Step step) => step == Step.SplitPick || step == Step.Capital;
 
-        public override void OnShow() => capitalSent = null;
+        public override void OnShow()
+        {
+            capitalSent = null;
+            resendCapital = false;
+        }
+
+        public override void OnConnectionChanged(ConnectionState state)
+        {
+            if (state == ConnectionState.Online || capitalSent == null || resendCapital) return;
+            resendCapital = true;
+            viewAtDrop = Client.View;
+        }
 
         public override void Refresh()
         {
             var view = Client?.View;
             if (view?.State == null) return;
             var capital = Client.Step == Step.Capital;
+            // Back after a dropped connection, once the server's new view is here and the capital is still being
+            // chosen: the choice goes again in case it never arrived (choosing again only replaces it).
+            if (resendCapital && capital && Online && !ReferenceEquals(view, viewAtDrop))
+            {
+                resendCapital = false;
+                Client.ChooseCapital(capitalSent);
+            }
             var pickable = view.Pickable ?? new string[0];
             var mine = view.State.Governorates?.Where(g => g.Value.Owner == Client.MyId).Select(g => g.Key).OrderBy(Words.Land).ToList()
                        ?? new System.Collections.Generic.List<string>();
@@ -75,7 +96,7 @@ namespace Game.Screens
                 card.Add(UI.Label(Words.Land(land), "land-name"));
                 card.Add(UI.Label(Words.LandInfo(land), "land-info"));
                 card.EnableInClassList("selected", land == capitalSent);
-                card.SetEnabled(!(capital && capitalSent != null));
+                card.SetEnabled(Online && !(capital && capitalSent != null));
                 lands.Add(card);
             }
 
@@ -92,10 +113,12 @@ namespace Game.Screens
 
         private void Choose(string land, bool capital)
         {
+            if (!Online) return;
             if (capital)
             {
                 Client.ChooseCapital(land);
                 capitalSent = land;
+                resendCapital = false;
                 Refresh();
             }
             else Client.Pick(land);

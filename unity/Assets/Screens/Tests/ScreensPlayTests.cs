@@ -12,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Threading;
 using Game.Client;
 using NUnit.Framework;
@@ -28,6 +29,20 @@ namespace Game.Screens.Tests
     {
         public static readonly string Project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
         public static readonly string ShotsFolder = Path.Combine(Project, "Logs", "Screens");
+        public const string RecordingPath = "Assets/Scripts/Game/Recordings/vs-bots-draxen.txt";
+
+        /// <summary>A new GameClient in place of the one kept across scenes: a recording plays from the top again.</summary>
+        public static GameClient FreshClient()
+        {
+            if (GameClient.Instance != null) Object.DestroyImmediate(GameClient.Instance.gameObject);
+            var holder = new GameObject("GameClient");
+            Object.DontDestroyOnLoad(holder);
+            return holder.AddComponent<GameClient>();
+        }
+
+        /// <summary>The client's session, to drop and restore the connection as GameClient's socket would.</summary>
+        public static GameSession Session(GameClient client) =>
+            (GameSession)typeof(GameClient).GetField("session", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(client);
 
         public static IEnumerator LoadBoot()
         {
@@ -68,7 +83,7 @@ namespace Game.Screens.Tests
         public void Setup()
         {
 #if UNITY_EDITOR
-            UnityEditor.SessionState.SetString(GameClientSettings.TestRecordingKey, "Assets/Scripts/Game/Recordings/vs-bots-draxen.txt");
+            UnityEditor.SessionState.SetString(GameClientSettings.TestRecordingKey, Kit.RecordingPath);
 #endif
         }
 
@@ -94,8 +109,8 @@ namespace Game.Screens.Tests
             Application.logMessageReceived += OnLog;
             try
             {
+                var client = Kit.FreshClient();
                 yield return Kit.LoadBoot();
-                var client = GameClient.Instance;
                 Assert.IsTrue(client.PlayingRecording, "the test recording is not playing");
                 if (Directory.Exists(Kit.ShotsFolder)) foreach (var old in Directory.GetFiles(Kit.ShotsFolder, "*.png")) File.Delete(old);
                 texture = new RenderTexture(1600, 720, 24, RenderTextureFormat.ARGB32);

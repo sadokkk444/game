@@ -36,13 +36,13 @@ namespace Game.Screens
             var join = Q<Button>("join");
             actions = new[] { vsBots, findMatch, create, join };
             vsBots.clicked += () => { if (TryName(out var n)) { Screens.AgainstBots = true; Client.PlayAgainstBots(n, seats); } };
-            findMatch.clicked += () => { if (TryName(out var n)) Client.FindMatch(n); };
-            create.clicked += () => { if (TryName(out var n)) Client.CreateRoom(n, mode, seats); };
+            findMatch.clicked += () => { if (TryName(out var n)) { Screens.AgainstBots = false; Client.FindMatch(n); } };
+            create.clicked += () => { if (TryName(out var n)) { Screens.AgainstBots = false; Client.CreateRoom(n, mode, seats); } };
             join.clicked += () =>
             {
                 var c = code.value.Trim().ToUpperInvariant();
                 if (c.Length == 0) { Screens.Toast(Texts.ServerError("room-not-found"), true); return; }
-                if (TryName(out var n)) Client.JoinRoom(c, n);
+                if (TryName(out var n)) { Screens.AgainstBots = false; Client.JoinRoom(c, n); }
             };
         }
 
@@ -50,16 +50,19 @@ namespace Game.Screens
 
         public override void Refresh()
         {
-            UI.Chips(seatsChips, Enumerable.Range(2, 5).Select(n => (n.ToString(), n.ToString(), mode != "teams" || n % 2 == 0)), seats.ToString(), v => { seats = int.Parse(v); Refresh(); });
+            UI.Chips(seatsChips, Enumerable.Range(2, 5).Select(n => (n.ToString(), n.ToString(), mode != "teams" || TeamSeats(n))), seats.ToString(), v => { seats = int.Parse(v); Refresh(); });
             UI.Chips(modeChips, new[] { ("solo", Texts.Get("modeSolo"), true), ("teams", Texts.Get("modeTeams"), true) }, mode, v =>
             {
                 mode = v;
-                if (mode == "teams" && seats % 2 == 1) seats = 4;   // teams need 4 or 6 seats
+                if (mode == "teams" && !TeamSeats(seats)) seats = 4;
                 Refresh();
             });
             var online = Client != null && Client.Connection == ConnectionState.Online;
             foreach (var button in actions) button.SetEnabled(online);
         }
+
+        /// <summary>Teams are 2 vs 2, 3 vs 3 or 2 vs 2 vs 2 (design-v0.5.md, "Open points"): 4 or 6 seats.</summary>
+        private static bool TeamSeats(int n) => n == 4 || n == 6;
 
         private bool TryName(out string value)
         {

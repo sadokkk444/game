@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-20 — Sadok (@sadokkk444), Yusf's 7 review points on #137
+- Lost tap fixed: the answer, capital, pick and redirect buttons are off while offline. If the connection drops after one was sent, the screen sends it again when the server is back. The server keeps the first answer, and its `already-answered` reply is now shown as "Answer sent", not as an error.
+- Also fixed: the screens keep inside `Screen.safeArea` (the notch); a blocked target says why in words under the buttons; "Play against bots" no longer leaves its flag on after an error; only the tied players can answer the tie-break (worked out from `View.Ranking`, as `standings()` does); teams need 4 or 6 seats; no rich text in any label, so a name like `<size=99>A` is shown as typed.
+- New play mode tests (`DroppedConnectionTests.cs`, no graphics or server needed): a drop right after answering, and the tie-break for a tied and an untied player.
+- For Yusf: please look again at #137. The server still accepts teams with 2, 3 or 5 seats; the screens no longer offer them. Next for me: the 3D map's look (#138), before its PR.
+
 ## 2026-12-19 — Sadok (@sadokkk444), the 2D screens (#136); #135, #132 and #134 merged
 - Merged Yusf's #135 (the 3D map), with his written permission. Merged my #132 (the Unity project) and #134 (the game client) myself while Yusf is away, as we agreed before he left: Yusf, please look at them when you're back and say if anything should change.
 - New in `unity/Assets/Screens/`: the screens in UI Toolkit, in Arabic and English (home, waiting room, questions with a number keypad, results, end of the match), plus plain screens for the split, the capital and planning until the 3D map takes those over. Arabic is joined and right to left with Unity 6's Advanced Text Generator; the font is a temporary Noto pair.

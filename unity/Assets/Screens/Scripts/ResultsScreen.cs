@@ -15,6 +15,10 @@ namespace Game.Screens
         private readonly VisualElement ranking;
         private readonly Label status;
         private int redirectSentRound = -1;
+        private int sentMove;
+        private string[] sentPath;
+        private bool resendRedirect;   // the connection dropped after it was sent: it may not have arrived
+        private RevealView revealAtDrop;
 
         public ResultsScreen(ScreensController screens, VisualElement root) : base(screens, root)
         {
@@ -51,6 +55,13 @@ namespace Game.Screens
             Tick();
         }
 
+        public override void OnConnectionChanged(ConnectionState state)
+        {
+            if (state == ConnectionState.Online || redirectSentRound < 0 || resendRedirect) return;
+            resendRedirect = true;
+            revealAtDrop = Client.Reveal;
+        }
+
         public override void Tick()
         {
             var endsAt = Client?.Step == Step.Reveal ? Client.Reveal?.EndsAt ?? 0 : Client?.View?.State?.PhaseEndsAt ?? 0;
@@ -84,6 +95,13 @@ namespace Game.Screens
 
             var redirects = reveal?.Redirects;
             if (redirects == null || redirects.Count == 0) return;
+            // Back after a dropped connection, the server sends the reveal again: the change of order goes again in
+            // case it never arrived (sending it again only replaces it).
+            if (resendRedirect && Online && reveal.Round == redirectSentRound && !ReferenceEquals(reveal, revealAtDrop))
+            {
+                resendRedirect = false;
+                Client.Redirect(sentMove, sentPath);
+            }
             if (redirectSentRound == reveal.Round) { items.Add(UI.Label(Texts.Get("redirectSent"), "status")); return; }
             items.Add(UI.Label(Texts.Get("redirectHint"), "status"));
             foreach (var option in redirects)
@@ -98,11 +116,15 @@ namespace Game.Screens
                     var path = target.Path;
                     var button = UI.Button(Texts.Get("redirectTo", ("at", Words.Land(target.At))), () =>
                     {
+                        if (!Online) return;
                         Client.Redirect(move, path);
                         redirectSentRound = reveal.Round;
+                        sentMove = move;
+                        sentPath = path;
+                        resendRedirect = false;
                         Refresh();
                     }, "btn-small", target.Attack ? "btn-attack" : "btn-secondary");
-                    button.SetEnabled(target.Error == null);
+                    button.SetEnabled(Online && target.Error == null);
                     targets.Add(button);
                 }
                 items.Add(targets);

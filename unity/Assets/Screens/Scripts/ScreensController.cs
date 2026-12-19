@@ -51,6 +51,8 @@ namespace Game.Screens
         private VisualElement modal;
         private float nextTick;
         private GameClient subscribed;
+        private Rect safeArea;
+        private Vector2Int screenSize;
 
         private void Awake()
         {
@@ -73,6 +75,9 @@ namespace Game.Screens
             document.rootVisualElement.AddToClassList("unity-ui-document__root");   // fills the screen (Screens.uss)
             Root = document.rootVisualElement.Q("screens");
             foreach (var element in Root.Query<TextElement>(className: "t").ToList()) keys[element] = element.text;
+            // No rich text anywhere: a player's name is shown as typed, so "<size=99>" in it changes nothing (#137).
+            // UI.Label and UI.Button do the same for what the screens add.
+            foreach (var element in Root.Query<TextElement>().ToList()) element.enableRichText = false;
             banner = Root.Q("banner");
             bannerText = Root.Q<Label>("bannerText");
             toasts = Root.Q("toasts");
@@ -102,6 +107,7 @@ namespace Game.Screens
         private void Update()
         {
             if (subscribed != GameClient.Instance) { Subscribe(GameClient.Instance); ShowStep(GameClient.Instance?.Step ?? Step.Home); }
+            FitSafeArea();
             if (Time.unscaledTime < nextTick) return;
             nextTick = Time.unscaledTime + TickSeconds;
             Current?.Tick();
@@ -129,9 +135,49 @@ namespace Game.Screens
         }
 
         /// <summary>Draws the screens into a texture instead of the screen (the screenshot test).</summary>
-        public void RenderTo(RenderTexture texture) => Panel.targetTexture = texture;
+        public void RenderTo(RenderTexture texture)
+        {
+            Panel.targetTexture = texture;
+            screenSize = default;   // fits the safe area again
+        }
 
         public void RefreshCurrent() => Current?.Refresh();
+
+        // ------------------------------------------------------------ the notch
+
+        /// <summary>The app draws under the notch and the rounded corners (Android "render outside safe area"):
+        /// the screens, the toasts and the banner's text keep inside Screen.safeArea, and the paper colour fills the rest.</summary>
+        private void FitSafeArea()
+        {
+            var area = Screen.safeArea;
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (area == safeArea && size == screenSize) return;
+            // Pixels to the panel's units, once the panel has its size. A panel drawn into a texture (the
+            // screenshot test) has no notch.
+            var width = Root.resolvedStyle.width;
+            var drawn = Panel.targetTexture != null;
+            if (!drawn && (size.x <= 0 || float.IsNaN(width) || width <= 0)) return;
+            safeArea = area;
+            screenSize = size;
+            var scale = drawn ? 0f : width / size.x;
+            var left = area.xMin * scale;
+            var right = (size.x - area.xMax) * scale;
+            var top = (size.y - area.yMax) * scale;   // Screen.safeArea starts at the bottom left
+            var bottom = area.yMin * scale;
+            foreach (var screen in screens)
+            {
+                screen.Root.style.left = left;
+                screen.Root.style.right = right;
+                screen.Root.style.top = top;
+                screen.Root.style.bottom = bottom;
+            }
+            toasts.style.left = left;
+            toasts.style.right = right;
+            toasts.style.bottom = bottom + 24f;   // Screens.uss: .toasts bottom
+            banner.style.paddingLeft = left + 8f;   // Screens.uss: .banner padding
+            banner.style.paddingRight = right + 8f;
+            banner.style.paddingTop = top + 8f;
+        }
 
         // ------------------------------------------------------------ language
 
@@ -205,7 +251,12 @@ namespace Game.Screens
             Current.Refresh();
         }
 
-        private void OnConnection(ConnectionState state) { UpdateBanner(); RefreshCurrent(); }
+        private void OnConnection(ConnectionState state)
+        {
+            foreach (var screen in screens) screen.OnConnectionChanged(state);
+            UpdateBanner();
+            RefreshCurrent();
+        }
 
         private void UpdateBanner()
         {
@@ -218,6 +269,9 @@ namespace Game.Screens
         private void OnError(string code)
         {
             if (code == "old-app") return;   // UpdateRequired opens its own box
+            // Still home: playing against bots, finding a match or joining failed, so no room is open.
+            if (GameClient.Instance != null && GameClient.Instance.Step == Step.Home) AgainstBots = false;
+            if (Current != null && Current.OnServerError(code)) return;
             Toast(Texts.ServerError(code), true);
         }
 
