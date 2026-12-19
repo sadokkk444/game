@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-19 — Sadok (@sadokkk444), the 3D map in Unity (#138), with Yusf's permission
+- Done: Yusf's map is in `unity/Assets/Map/`, scene `Map.unity`. The trees, rocks, river and sea foam are built when the scene loads (about 1 s), not saved, so the scene is 32 KB. The pictures match Yusf's renders patch by patch. Three EditMode tests: every land is in the model, the meshes can be read, the right land under each label.
+- Fixed while moving it: thin bright lines in a grid across the sea (the noise hash rounded differently on two sides of each lattice line; now whole-number arithmetic, also in Cliff and River). His test project was in gamma colour space: here the sun is 2.6 for his 1.4 and the trees' vertex colours are converted.
+- For Yusf: your colour grade never ran in your project (your renders have no vignette), so I left it in the scene but off (`Post`); turn it on if you want it. The shaders moved from `unity-test/Map/` to `unity/Assets/Map/Shaders/`.
+- Next: show the map behind the screens and test its speed on a phone (about 1.2 million vertices of trees); then the open points in `unity-test/README.md` and the land outline.
+
 ## 2026-12-19 — Yusf (@Yusf-afk), the 3D map, handed to Sadok for tonight (#106)
 - Done: the 3D map was reworked toward Yusf's map reference: one natural landscape with no land patches or border lines, jagged ranges with green valleys, rocky hills, small dense trees, a golden east, tan cliffs and a river. Renders and the Unity test scripts are in `art/map/fantasy/3d/unity-test/` (its README says how to run them).
 - **Permission:** Yusf is asleep and gives Sadok full permission to change Yusf's map files (`art/map/fantasy/3d/`, and `unity/Assets/Map/` once the Unity project is in), to merge this PR, and to carry on the map work.

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Water
+  m_Shader: {fileID: 4800000, guid: 394cb2985a5410644868cc2b491b7ca8, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _CoastDistance:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _MaxDistance: 3
+    - _WaveScale: 2.2
+    - _WaveStrength: 0.35
+    m_Colors:
+    - _Deep: {r: 0.06599998, g: 0.30599996, b: 0.47799987, a: 1}
+    - _Foam: {r: 0.95, g: 0.96999997, b: 0.95, a: 1}
+    - _MapRect: {r: -16, g: -10, b: 32, a: 20}
+    - _Mid: {r: 0.079999976, g: 0.45, b: 0.62, a: 1}
+    - _Shallow: {r: 0.12199997, g: 0.651, b: 0.671, a: 1}
+    - _Sky: {r: 0.62, g: 0.78, b: 0.92, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

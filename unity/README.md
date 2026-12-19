@@ -49,3 +49,14 @@ From the repo root:
 ```
 
 The APK goes to `unity/Builds/game.apk` (git ignores it). It is signed with Unity's debug key; the release key for Google Play comes later and is never committed. Close the editor first: Unity opens a project only once at a time.
+
+## The map
+
+Yusf's 3D map (#106) is in `Assets/Map/`, in its own scene, `Map.unity`: the 30 lands with north at the top, the sea, the river, about 16,000 small trees and rocks, the sun and the elevated camera.
+
+- **Where it comes from:** the files in `Assets/Map/Data/` are copies of `art/map/fantasy/3d/` (`lands.glb`, `ground.jpg`, `props.json`, `river.json`). After Yusf rebuilds the map, **Game → Map → Copy Map Files From art** copies them again. **Game → Map → Set Up Map Scene** remakes the scene, materials included.
+- **Built when it loads:** the trees, rocks, boulders, river and the sea's shallows and foam are not saved in the scene. `MapDressing` builds them from `props.json` and `river.json` when the scene opens, in the editor too, in about a second, always the same way. A saved copy would put tens of megabytes of generated meshes into git.
+- **Which land is where:** `MapDressing.Grid` (a `LandGrid`) knows the ground's height and the land at any point of the map, with no physics. A tap on the map can use it later.
+- **Pictures:** **Game → Map → Take Pictures** saves the views of Yusf's renders (`art/map/fantasy/3d/unity-test/`) in `unity/Logs/Map/`. From the command line, with graphics (no `-nographics`): `-executeMethod Game.Map.EditorTools.MapShots.Run`.
+- **Colour:** this project is in linear colour space and Yusf's test project was in gamma, so the sun is 2.6 here for his 1.4 and the trees' colours are converted. His colour grade (the `Post` object) is in the scene but off: it never ran in his project, so the map we approved has none.
+- **Tests:** `Game.Map.Tests` (EditMode) checks that every land of `data/fantasy/governorates.json` is in the model with its label, that the land meshes can be read when the map loads, and that the scene dresses itself and finds the right land under each label.

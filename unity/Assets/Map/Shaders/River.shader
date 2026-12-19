@@ -41,10 +41,21 @@ Shader "Map/River"
                 return o;
             }
 
-            float hash21(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
+            // A random number for a lattice point, in whole-number arithmetic so that hash21(i + 1) from one cell and
+            // hash21(i) from the next are the same number to the last bit: no seams on the lattice lines (#138, see Water).
+            float hash21(float2 p)
+            {
+                uint2 q = (uint2)(int2)round(p);
+                uint h = q.x * 1597334677u ^ q.y * 3812015801u;
+                h = (h ^ (h >> 16)) * 2246822519u;
+                h ^= h >> 13;
+                return h * (1.0 / 4294967295.0);
+            }
             float noise(float2 p)
             {
-                float2 i = floor(p), f = frac(p);
+                // f from i itself, kept in 0..1: the compiler may work p out twice with different rounding, and
+                // floor(p) and frac(p) of two such values put a seam on every lattice line (#138).
+                float2 i = floor(p), f = saturate(p - i);
                 float2 u = f * f * (3 - 2 * f);
                 return lerp(lerp(hash21(i), hash21(i + float2(1, 0)), u.x), lerp(hash21(i + float2(0, 1)), hash21(i + float2(1, 1)), u.x), u.y);
             }
