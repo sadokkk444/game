@@ -1,0 +1,37 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement class="screen">
+        <ui:VisualElement class="row top-bar">
+            <ui:Label name="title" class="title grow" />
+            <ui:Button name="leave" text="leaveRoom" class="t btn-secondary btn-small" />
+        </ui:VisualElement>
+        <ui:VisualElement class="columns">
+            <ui:VisualElement class="column card">
+                <ui:VisualElement name="codeBox">
+                    <ui:Label text="shareCode" class="t muted" />
+                    <ui:Label name="code" class="code" />
+                </ui:VisualElement>
+                <ui:Label name="playersTitle" class="subtitle" />
+                <ui:ScrollView class="list" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="players" />
+                </ui:ScrollView>
+                <ui:Label name="status" class="muted" />
+                <ui:Button name="start" text="startMatch" class="t" />
+            </ui:VisualElement>
+            <ui:ScrollView class="column card" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+                <ui:Label text="pickHero" class="t subtitle" />
+                <ui:VisualElement name="heroes" class="heroes" />
+                <ui:VisualElement name="teamsBox">
+                    <ui:Label text="pickTeam" class="t label" />
+                    <ui:VisualElement name="teams" class="row wrap" />
+                </ui:VisualElement>
+                <ui:Label text="botLevel" class="t label" />
+                <ui:VisualElement name="botLevel" class="row wrap" />
+                <ui:Label name="botLevelText" class="muted" />
+                <ui:Label text="quickChat" class="t label" />
+                <ui:VisualElement name="chatButtons" class="row wrap" />
+                <ui:Label name="chatLines" class="muted" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
