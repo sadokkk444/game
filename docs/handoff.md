@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-19 — Yusf (@Yusf-afk), the 3D map, handed to Sadok for tonight (#106)
+- Done: the 3D map was reworked toward Yusf's map reference: one natural landscape with no land patches or border lines, jagged ranges with green valleys, rocky hills, small dense trees, a golden east, tan cliffs and a river. Renders and the Unity test scripts are in `art/map/fantasy/3d/unity-test/` (its README says how to run them).
+- **Permission:** Yusf is asleep and gives Sadok full permission to change Yusf's map files (`art/map/fantasy/3d/`, and `unity/Assets/Map/` once the Unity project is in), to merge this PR, and to carry on the map work.
+- Next: move the scripts into `unity/Assets/Map/` after #132 merges. Then the open points in `unity-test/README.md`: crisp white snow mountains, rockier middle ranges, frayed desert edges, dirt paths, and a land outline drawn by Unity.
+- Note: with no borders painted, the game must show a land's outline itself (selection, owner).
+
 ## 2026-12-18 — Sadok (@sadokkk444), the game client (#133)
 - New in `unity/Assets/Scripts/`: `Net/` (the C# message classes, Newtonsoft JSON, the WebSocket) and `Game/` (`GameClient` and its logic `GameSession`): the state, steps, events and methods of `docs/game-client.md`, with hello, ping, reconnect, the server clock, "I'm Done", previews, quick chat and Tivor's index fix.
 - `server/scripts/record-match.ts` records a whole match against bots on the real server code (fake clock, one second); `GameClient` plays it back in the editor, so screens can be built with no server (Game → Game Client Settings).
@@ -26,6 +32,12 @@ Format:
 - `.gitignore`: the Unity patterns now apply only to `unity/`'s own folders, so a folder named `Build` or `Temp` inside `Assets/` is kept.
 - For Yusf: please review the PR. `CLAUDE.md` now gives you `Assets/Settings/` (the URP settings) and the input actions file: say if you'd rather not. The app's name and package id are placeholders until the game's name is chosen.
 - Next for Sadok: the connection to the server and the game client, as `docs/game-client.md` says.
+
+## 2026-12-18 — Yusf (@Yusf-afk), the 3D map's look (#106)
+- Done: Unity 6000.3.30f1 installed (matches Sadok). The 3D map now follows Yusf's asset sheet: its palette, smooth biome blends, rolling hills, taller rocky coast cliffs (flat land is 0.40 high, was 0.25), smooth snowfields, and a river in a valley from the northern mountains to the south coast.
+- New file `art/map/fantasy/3d/river.json`: the river's path, water level and width, so Unity can build the river's water.
+- Tested in a throwaway Unity 6.3 project (URP, glTFast): sharp 3D peaks, pine and autumn forests, villages, boulders, rocky cliff walls, sea and river water, and an elevated orthographic camera. Those scripts move into `unity/Assets/Map/` once the Unity project exists.
+- Blocked / question for Sadok: waiting for the Unity project on `main` to bring the map in.
 
 ## 2026-12-18 — Sadok (@sadokkk444), the game client doc (#127)
 - Merged #117, #122–#126, #129 and #130 after reviews; both wrote "Stage 5 done" on #96. Stage 6 is split by layer, Android first.

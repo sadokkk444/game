@@ -25,13 +25,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ground import GOVS, IDS, SCALE, VH, VW, Ground, outline, shapes   # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-GRID = 3.0                  # spacing of the points inside a land, in map units (0.075 Unity units)
+GRID = 2.0                  # spacing of the points inside a land, in map units (0.05 Unity units)
 R = 3                       # raster pixels per map unit for the relief and the texture (2880 x 1620)
-CLIFF = (118, 98, 78)
+CLIFF = (110, 107, 102)      # the asset sheet's cliff, #6E6B66
 
 g = Ground(R=R)
 ground_img = g.texture()
 ground_img.save(HERE / 'ground.jpg', quality=88)
+(HERE / 'props.json').write_text(json.dumps({'note': 'Where Unity puts trees and rocks: per kind, [x, y, size] in map units.', **g.props()}, separators=(',', ':')), encoding='utf-8')
+(HERE / 'river.json').write_text(json.dumps({'note': 'The river for Unity: map units (x, y), water level, half-width.', 'points': [[round(v, 4) for v in pt] for pt in g.river_path]}, separators=(',', ':')), encoding='utf-8')
 gy_, gx_ = np.gradient(g.height)                 # height change per raster pixel
 from scipy import ndimage                        # noqa: E402
 
