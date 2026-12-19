@@ -2,7 +2,7 @@
 
 Reads data/fantasy/map-shapes.json (the outlines) and data/fantasy/governorates.json (terrain, region), builds
 the relief and the painted ground (ground.py), then one tile per land whose top follows the relief.
-Run: python art/map/fantasy/3d/build-lands.py            (about a minute)
+Run: python art/map/fantasy/3d/build-lands.py            (one to four minutes)
      add --preview to also draw lands-preview.jpg (a tilted view with sea and light)
 
 In the .glb (glTF 2.0, Y up, 1 unit = 40 map units, so the map is 24 x 13.5 units, centred on 0; east is +X and
@@ -26,7 +26,7 @@ from ground import GOVS, IDS, SCALE, VH, VW, Ground, outline, shapes   # noqa: E
 
 HERE = Path(__file__).resolve().parent
 GRID = 2.0                  # spacing of the points inside a land, in map units (0.05 Unity units)
-R = 3                       # raster pixels per map unit for the relief and the texture (2880 x 1620)
+R = 4                       # raster pixels per map unit for the relief and the texture (3840 x 2160)
 CLIFF = (110, 107, 102)      # the asset sheet's cliff, #6E6B66
 
 g = Ground(R=R)
@@ -106,6 +106,13 @@ for pts in outlines.values():
 
 xs, ys = np.meshgrid(np.arange(GRID / 2, VW, GRID), np.arange(GRID / 2, VH, GRID))
 grid = np.column_stack([xs.ravel(), ys.ravel()])
+# Twice the points on the mountains, so the ridges stay sharp; and points along the river's banks.
+fine = grid + GRID / 2
+fine = fine[(fine[:, 0] < VW) & (fine[:, 1] < VH)]
+fine = fine[ndimage.map_coordinates(g.peaks, [fine[:, 1] * R, fine[:, 0] * R], order=1, mode='nearest') > 0.04]
+grid = np.vstack([grid, fine])
+river_pts, in_river = g.river_mesh_points()
+grid = np.vstack([grid[~in_river(grid)], river_pts])
 
 lands = []
 for gid in IDS:

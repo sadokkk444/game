@@ -1,6 +1,6 @@
 # The 3D map in a test Unity project
 
-These scripts and shaders built the map renders in this folder (`render-map.jpg`, `render-close.jpg`).
+These scripts and shaders built the map renders in this folder (`render-map.jpg`, `render-close.jpg`, `render-snow.jpg`, `render-cliffs.jpg`).
 They come from a throwaway Unity project on Yusf's PC. They are here so the map can move into the real
 project (`unity/Assets/Map/`) once the Unity project is on `main`.
 
@@ -32,8 +32,8 @@ project (`unity/Assets/Map/`) once the Unity project is on `main`.
   - takes the renders.
 - **`MapRiver.cs`:** builds the river's water ribbon from `river.json`, with a collider so no trees land in it.
 - **`MapProps.cs`:**
-  - `BuildFromJson` places about 17,000 small trees and rocks at the spots in `props.json`;
-  - `Boulders` adds rocks at the foot of the cliffs;
+  - `BuildFromJson` places about 12,300 small trees and rocks at the spots in `props.json`;
+  - `CliffRocks` stands blocks of tan rock along the cliffs, and `Boulders` adds rocks at their foot;
   - the older `Build`, with per-land recipes and villages, is not used now.
 - **Shaders, all URP:**
   - `Water` is the sea: colour by distance to the coast, foam and glints;
@@ -41,10 +41,7 @@ project (`unity/Assets/Map/`) once the Unity project is on `main`.
   - `River` is turquoise moving water;
   - `Props` is vertex colours with shadows.
 
-## Still to do, compared with the reference picture
+## Still to do
 
-- The snow mountains look grey and mushy. They should be crisp white with sharp dark ridges.
-- The middle ranges are thinner and less rocky than in the reference.
-- The desert edges are still a bit round.
-- The reference has faint dirt paths, and the map has none.
+- Check the speed on a phone: the ground is now about 157,000 triangles, and the texture 3840 × 2160.
 - The ground has no land borders, as in the reference. The game needs Unity to draw a land's outline when it shows that land (selection, owner).

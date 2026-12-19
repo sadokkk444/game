@@ -12,6 +12,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra, minimum_spanning_tree
+from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parents[4]
 SCALE = 1 / 40          # map units to Unity units
@@ -47,6 +50,7 @@ class Ground:
         self.rng = np.random.default_rng(SEED)
         self._lands()
         self._height()
+        self._paths()
         self._colour()
 
     # ------------------------------------------------------------------ helpers
@@ -91,41 +95,45 @@ class Ground:
         high = smoothstep(0.0, 1.0, np.clip((m_mtn + m_snow) * 1.5 + 0.45 * warp - 0.35, 0, 1))
         snowy = m_snow / (m_mtn + m_snow + 1e-6)
         self.high, self.snowy = high, snowy
-        # Jagged ridges: ridged noise at three sizes, each sharpening the one above.
-        r1 = (1 - np.abs(self.fbm(24, 2))) ** 2
-        r2 = (1 - np.abs(self.fbm(9, 2))) ** 2
         r3 = (1 - np.abs(self.fbm(3.5, 2))) ** 2
-        ridges = 0.6 * r1 + 0.32 * r1 * r2 + 0.08 * r2 * r3
-        self.ridges = ridges
-        mtn = high ** 1.3 * (0.08 + (0.30 + 0.16 * snowy) * ridges)
-        mtn += (self.blur(self.mask['snow'], 14) ** 2.5 * 0.75 + self.blur(self.mask['mountains'], 14) ** 2 * 0.16) * (0.55 + 0.45 * ridges)
+        # The mountains: many sharp peaks with spurs running down from each, not smooth noise.
+        peaks = self._peaks(xs, ys, high)
+        self.peaks = peaks
+        mtn = peaks * (0.88 + 0.12 * r3) + high * (0.05 + 0.07 * snowy) + 0.02 * high * r3
         # Rolling ground everywhere, a little higher under forests.
         rolling = 0.05 * (n_big * 0.5 + 0.5) + 0.04 * np.clip(self.fbm(16, 3), 0, 1) + 0.02 * self.blur(self.mask['forest'], 12)
         # Dunes in the deserts.
         dunes = 0.03 * (np.sin(xs * 0.35 + ys * 0.12 + n_big * 4) * 0.5 + 0.5) ** 2 * self.blur(self.mask['desert'], 8)
-        # Rocky hills scattered over the low land (the sheet's 'Hills'); Unity puts rock models on them.
+        # Rocky outcrops over the low land: some large groups, as in the reference, and small ones between.
+        # They keep away from the lands' labels, where the names and armies go. Unity puts rock models on them.
+        labels = np.array([shapes['governorates'][g]['label'] for g in IDS], float)
         bumps = np.zeros((self.H, self.W)); self.hills = []
         rng = np.random.default_rng(SEED + 5)
-        tries = 0
-        while len(self.hills) < 130 and tries < 30000:
-            tries += 1
-            x, y = rng.uniform(0, VW), rng.uniform(0, VH)
-            xi, yi = int(x * self.R), int(y * self.R)
-            if not self.land[yi, xi] or self.shore[yi, xi] < 16 or high[yi, xi] > 0.25:
-                continue
-            if any((x - hx) ** 2 + (y - hy) ** 2 < (hr + 8) ** 2 for hx, hy, hr, _ in self.hills):
-                continue
-            r, hh = rng.uniform(7, 14), rng.uniform(0.10, 0.24)
-            self.hills.append((x, y, r, hh))
-            x0, x1 = max(0, int((x - r) * self.R)), min(self.W, int((x + r) * self.R) + 1)
-            y0, y1 = max(0, int((y - r) * self.R)), min(self.H, int((y + r) * self.R) + 1)
-            d = np.hypot(xs[y0:y1, x0:x1] - x, ys[y0:y1, x0:x1] - y) / r
-            bump = hh * np.clip(1 - d, 0, 1) ** 1.6 * (0.6 + 0.4 * r3[y0:y1, x0:x1])
-            bumps[y0:y1, x0:x1] = np.maximum(bumps[y0:y1, x0:x1], bump)
+        for want, rlo, rhi, hlo, hhi, gap in ((24, 14, 21, 0.10, 0.17, 22), (70, 6, 10, 0.06, 0.12, 8)):
+            tries = made = 0
+            while made < want and tries < 30000:
+                tries += 1
+                x, y = rng.uniform(0, VW), rng.uniform(0, VH)
+                r, hh = rng.uniform(rlo, rhi), rng.uniform(hlo, hhi)
+                xi, yi = int(x * self.R), int(y * self.R)
+                if not self.land[yi, xi] or self.shore[yi, xi] < r * 0.8 + 5 or high[yi, xi] > 0.2:
+                    continue
+                if any((x - hx) ** 2 + (y - hy) ** 2 < (hr + r * 0.5 + gap) ** 2 for hx, hy, hr, _ in self.hills):
+                    continue
+                if (np.hypot(labels[:, 0] - x, labels[:, 1] - y) < r * 0.7 + 8).any() or self._river_dist(x, y) < r + 5:
+                    continue
+                made += 1
+                self.hills.append((x, y, r, hh))
+                x0, x1 = max(0, int((x - r) * self.R)), min(self.W, int((x + r) * self.R) + 1)
+                y0, y1 = max(0, int((y - r) * self.R)), min(self.H, int((y + r) * self.R) + 1)
+                d = np.hypot(xs[y0:y1, x0:x1] - x, ys[y0:y1, x0:x1] - y) / r * (1 + 0.25 * n_small[y0:y1, x0:x1])
+                bump = hh * np.clip(1 - d, 0, 1) ** 1.3 * (0.6 + 0.4 * r3[y0:y1, x0:x1])
+                bumps[y0:y1, x0:x1] = np.maximum(bumps[y0:y1, x0:x1], bump)
         self.bumps = bumps
         h = BASE + rolling + dunes + bumps + mtn + 0.006 * n_small
         # Rocky cliffs all along the shore, with a slightly rounded top.
         h = h - 0.03 * (1 - smoothstep(0, 1.5, self.shore))
+        h = np.maximum(h, BASE - 0.03)
         h = self._river(h)
         self.height = np.where(self.land, h, SEA - 0.06)
         # For sampling the tiles' edge points: the land's height carried out over the sea, so a point on the
@@ -133,57 +141,141 @@ class Ground:
         iy, ix = ndimage.distance_transform_edt(~self.land, return_distances=False, return_indices=True)
         self.height_land = h[iy, ix]
 
+    # Peaks: each one a cone whose foot is drawn in and out by its spurs, so ridges run down from the top.
+    def _peaks(self, xs, ys, high):
+        rng = np.random.default_rng(SEED + 3)
+        wx, wy = self.fbm(7, 3) * 2.6, self.fbm(7, 3) * 2.6            # bends the ridges
+        out = np.zeros((self.H, self.W))
+        core = self.blur(self.mask['snow'], 14)
+        # (terrain, how many, foot radius, height): the big ones first, then the foothills around them.
+        sizes = (('snow', 13, (24, 34), (0.62, 0.95), 17), ('snow', 34, (11, 19), (0.22, 0.42), 12),
+                 ('mountains', 30, (17, 26), (0.30, 0.50), 17), ('mountains', 75, (8, 14), (0.12, 0.26), 10))
+        self.peak_list = []
+        for kind, want, rr, hr, gap in sizes:
+            made = []; tries = 0
+            while len(made) < want and tries < 20000:
+                tries += 1
+                x, y = rng.uniform(0, VW), rng.uniform(0, VH)
+                xi, yi = int(x * self.R), int(y * self.R)
+                if self.mask[kind][yi, xi] < 0.5 or high[yi, xi] < 0.3 or self.shore[yi, xi] < 5 or self._river_dist(x, y) < 14:
+                    continue
+                if any((x - a) ** 2 + (y - b) ** 2 < gap ** 2 for a, b in made):
+                    continue
+                made.append((x, y))
+                r = rng.uniform(*rr); hh = rng.uniform(*hr)
+                if kind == 'snow':
+                    hh *= 0.65 + 0.5 * min(1, core[yi, xi] / 0.8)                # highest in the middle of the range
+                fit = min(r, self.shore[yi, xi] + 11) / r; r *= fit; hh *= fit              # smaller by the sea, not steeper
+                self.peak_list.append((x, y, r, hh, kind))
+                x0, x1 = max(0, int((x - r * 1.5) * self.R)), min(self.W, int((x + r * 1.5) * self.R) + 1)
+                y0, y1 = max(0, int((y - r * 1.5) * self.R)), min(self.H, int((y + r * 1.5) * self.R) + 1)
+                dx, dy = xs[y0:y1, x0:x1] - x + wx[y0:y1, x0:x1], ys[y0:y1, x0:x1] - y + wy[y0:y1, x0:x1]
+                th = np.arctan2(dy, dx); d = np.hypot(dx, dy) / r
+                n, ph = rng.integers(4, 7), rng.uniform(0, 2 * np.pi)
+                tri = lambda a: np.abs(((a / (2 * np.pi)) % 1) * 2 - 1)           # 1 on a spur, 0 in a gully, sharp at both
+                spur = 0.7 * tri(n * th + ph + 0.8 * np.sin(th + ph)) + 0.3 * tri((2 * n + 1) * th + 2.3 * ph)
+                cone = np.clip(1 - d / (0.72 + 0.62 * spur), 0, 1)
+                out[y0:y1, x0:x1] = np.maximum(out[y0:y1, x0:x1], hh * cone ** 1.12)
+        return out
+
     # A river from the northern mountains to the south coast, through the middle of the map.
     RIVER = [(506, 196), (532, 236), (566, 262), (584, 300), (606, 334), (628, 362), (640, 398), (652, 440), (660, 480)]
 
-    def _river(self, h):
-        pts = np.array(self.RIVER, float)
-        # A smooth, wiggling line through the points.
-        t = np.linspace(0, len(pts) - 1, 600)
-        i = np.clip(t.astype(int), 0, len(pts) - 2); f = (t - i)[:, None]
-        line = pts[i] * (1 - f) + pts[i + 1] * f
-        d = np.gradient(line, axis=0); nrm = np.stack([-d[:, 1], d[:, 0]], 1); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-9
-        line = line + nrm * (np.sin(t * 2.3) * 4 + np.sin(t * 5.1) * 1.5)[:, None]
-        im = Image.new('L', (self.W, self.H), 0)
-        ImageDraw.Draw(im).line([(x * self.R, y * self.R) for x, y in line], fill=255, width=1)
-        dist = ndimage.distance_transform_edt(np.array(im) == 0) / self.R                 # map units from the river's middle
-        # It widens downstream: about 2 map units at the source, 5 at the mouth.
-        along = ndimage.distance_transform_edt(np.array(im) == 0, return_distances=False, return_indices=True)
-        idx_img = np.zeros((self.H, self.W)); 
-        for k, (x, y) in enumerate(line):
-            xi, yi = int(x * self.R), int(y * self.R)
-            if 0 <= xi < self.W and 0 <= yi < self.H: idx_img[yi, xi] = k / len(line)
-        nearest = idx_img[along[0], along[1]]                                            # 0..1 along the river
-        prog = nearest
-        half = 1.6 + 2.2 * prog                                                           # half-width of the water
+    def _river_dist(self, x, y):
+        if not hasattr(self, '_river_tree'):
+            pts = np.array(self.RIVER, float)
+            t = np.linspace(0, len(pts) - 1, 4000)
+            line = np.column_stack([ndimage.map_coordinates(pts[:, k], [t], order=2, mode='nearest') for k in (0, 1)])
+            d = np.gradient(line, axis=0); nrm = np.stack([-d[:, 1], d[:, 0]], 1); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-9
+            self.river_line = line + nrm * (np.sin(t * 2.3) * 4 + np.sin(t * 5.1) * 1.5)[:, None]
+            self._river_tree = cKDTree(self.river_line)
+        return self._river_tree.query((x, y))[0]
 
+    def _river(self, h):
+        self._river_dist(0, 0)
+        line, n = self.river_line, len(self.river_line)
+        ys, xs = np.mgrid[0:self.H, 0:self.W]
+        far = 45.0
+        dist, near = self._river_tree.query(np.column_stack([xs.ravel() + 0.5, ys.ravel() + 0.5]) / self.R, distance_upper_bound=far, workers=-1)
+        dist = np.minimum(dist, far).reshape(self.H, self.W); near = np.minimum(near, n - 1).reshape(self.H, self.W)
+        # It widens downstream: a thin stream at the source, about 4 map units at the mouth.
+        width = lambda k: 0.7 + 1.5 * smoothstep(0, 0.35, k / n) + 1.3 * k / n
+        half = width(near)
         # The water level: the land's height along the river, smoothed, never rising downstream,
         # and ramping down to the sea over the last stretch so the river meets the sea through a gap in the cliffs.
         xi = np.clip((line[:, 0] * self.R).astype(int), 0, self.W - 1); yi = np.clip((line[:, 1] * self.R).astype(int), 0, self.H - 1)
-        on = self.land[yi, xi]
-        mouth = int(np.argmin(on[len(on) // 2:])) + len(on) // 2 if not on[len(on) // 2:].all() else len(on) - 1
-        lvl = ndimage.gaussian_filter1d(h[yi, xi], 12) - 0.03
-        lvl = np.minimum.accumulate(lvl)
-        k = np.arange(len(lvl))
-        lvl = np.minimum(lvl, SEA + 0.004 + np.maximum(mouth - k, 0) * (0.30 / 110))
-        lvl[mouth:] = SEA
-        level = lvl[np.clip((nearest * len(line)).astype(int), 0, len(line) - 1)]
-
-        # The valley: a flat bed under the water, then banks that rise gently back to the land.
-        bed = level - 0.025 * (1 - smoothstep(half * 0.3, half, dist))
-        # Banks rise slowly (about 0.025 per map unit), so the 3-unit mesh grid follows them without streaks,
-        # and the valley is softened so its edge meets the land smoothly.
-        rise = dist - half
-        valley = np.where(dist < half, bed, level + 0.004 + 0.025 * rise + 0.0015 * rise ** 2)
-        carved = np.minimum(h, valley)
-        h = np.where(dist < half + 24, self.blur(carved, 2.5) * (dist >= half) + carved * (dist < half), h)
-        self.river_level = level
+        sea = np.nonzero(~self.land[yi, xi] & (np.arange(n) > n // 2))[0]
+        mouth = int(sea[0]) if len(sea) else n - 1
+        lvl = np.minimum.accumulate(ndimage.gaussian_filter1d(h[yi, xi], n / 50)) - 0.03
+        k = np.arange(n)
+        lvl = np.minimum(lvl, SEA + 0.004 + np.maximum(mouth - k, 0) * (0.30 / (0.18 * n)))
+        lvl = ndimage.gaussian_filter1d(lvl, n / 200); lvl[mouth:] = SEA
+        level = lvl[near]
+        # The valley: a bed under the water, a short clear bank, then slopes that rise gently back to the land.
+        rise = np.maximum(dist - half, 0)
+        valley = np.where(dist < half, level - 0.03 * (1 - smoothstep(half * 0.3, half, dist)) - 0.004,
+                          level - 0.004 + 0.016 * np.minimum(rise, 1.2) + 0.022 * np.maximum(rise - 1.2, 0) + 0.0015 * rise ** 2)
+        e = 0.03 * smoothstep(0.5, 4, rise)                                              # a soft join with the land
+        t = np.clip(0.5 + (h - valley) / (2 * e + 1e-9), 0, 1)
+        carved = np.where(e < 1e-4, np.minimum(h, valley), h * (1 - t) + valley * t - e * t * (1 - t))
+        h = np.where(dist < far - 1, carved, h)
         self.river_near = 1 - smoothstep(half + 6, half + 16, dist)
         self.river_bank = (1 - smoothstep(half, half + 2.0, dist)) * self.land
-        # The path for Unity's river water: every 4th point, in map units, with its water level and half-width.
-        self.river_path = [(float(line[j, 0]), float(line[j, 1]), float(lvl[j]), float(1.6 + 2.2 * j / len(line)))
-                           for j in range(0, min(mouth + 12, len(line)), 4)]
+        # The path for Unity's river water, in map units, with its water level and half-width (a little into the banks).
+        step = n // 160
+        self.river_path = [(float(line[j, 0]), float(line[j, 1]), float(lvl[j]), float(width(j) + 0.5)) for j in range(0, min(mouth + n // 50, n), step)]
         return h
+
+    def river_mesh_points(self):
+        """Points along the river's banks for the land mesh, so the waterline is a clean line, and the strip they fill."""
+        pts = []
+        p = np.array(self.river_path); d = np.gradient(p[:, :2], axis=0); nrm = np.stack([-d[:, 1], d[:, 0]], 1)
+        nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+        pts.append(p[:, :2])                                             # the middle of the stream
+        for off in (-0.5, 0.7, 2.6):                                     # from the ribbon's edge: the waterline, the bank, the slope
+            for side in (-1, 1):
+                pts.append(p[:, :2] + nrm * side * (p[:, 3] + off)[:, None])
+        tree = cKDTree(p[:, :2])
+
+        def in_strip(q):
+            d, i = tree.query(q)
+            return d < p[i, 3] + 3.8
+        return np.vstack(pts), in_strip
+
+    # Dirt paths between neighbouring lands' centres: the cheapest way over the ground, round the ranges.
+    def _paths(self):
+        c = 4.0                                                          # a coarse grid, in map units
+        W, H = int(VW / c), int(VH / c)
+        cy, cx = np.mgrid[0:H, 0:W]
+        s = lambda a: ndimage.map_coordinates(a, [(cy + 0.5) * c * self.R, (cx + 0.5) * c * self.R], order=1, mode='nearest')
+        wild = np.random.default_rng(SEED + 21).random((H, W))
+        wild = ndimage.gaussian_filter(wild, 1.2); wild = (wild - wild.min()) / (wild.max() - wild.min())
+        cost = 1 + 2.5 * wild + 10 * s(self.high) ** 2 + 40 * np.clip(s(self.bumps), 0, 0.1) * 4 + 8 * s(self.river_bank)
+        cost = np.where((s(self.land.astype(float)) > 0.9) & (s(self.shore) > 5), cost, 1e5)
+        idx = cy * W + cx; a, b, v = [], [], []
+        for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+            p = (slice(0, H - dy), slice(max(0, -dx), W - max(0, dx))); q = (slice(dy, H), slice(max(0, dx), W + min(0, dx)))
+            a.append(idx[p].ravel()); b.append(idx[q].ravel()); v.append(((cost[p] + cost[q]) / 2 * math.hypot(dx, dy)).ravel())
+        graph = coo_matrix((np.concatenate(v), (np.concatenate(a), np.concatenate(b))), shape=(H * W, H * W)).tocsr()
+        ends = np.array([shapes['governorates'][g]['label'] for g in IDS], float)
+        node = np.clip((ends[:, 1] / c).astype(int), 0, H - 1) * W + np.clip((ends[:, 0] / c).astype(int), 0, W - 1)
+        dist, prev = dijkstra(graph, directed=False, indices=node, return_predecessors=True)
+        between = dist[:, node]
+        tree = minimum_spanning_tree(np.where(between > 5e4, 0, between)).tocoo()
+        pairs = {tuple(sorted(e)) for e in zip(tree.row, tree.col)}
+        pairs |= {(i, j) for i in range(len(IDS)) for j in range(i) if between[i, j] < np.median(tree.data) * 1.05}
+        im = Image.new('L', (self.W, self.H), 0); dr = ImageDraw.Draw(im)
+        for i, j in pairs:
+            way = [node[j]]
+            while way[-1] != node[i]: way.append(prev[i, way[-1]])
+            xy = np.array([((k % W + 0.5) * c, (k // W + 0.5) * c) for k in way])
+            if len(xy) < 3: continue
+            xy = np.column_stack([ndimage.gaussian_filter1d(np.interp(np.linspace(0, len(xy) - 1, len(xy) * 8), np.arange(len(xy)), xy[:, k]), 9, mode='nearest') for k in (0, 1)])
+            dr.line([(x * self.R, y * self.R) for x, y in xy], fill=255, width=1)
+        d = ndimage.distance_transform_edt(np.array(im) == 0) / self.R
+        edge = self.fbm(3, 2)
+        self.path = (1 - smoothstep(0.55, 1.35, d + 0.35 * edge)) * (1 - smoothstep(0.35, 0.8, self.high)) * (1 - self.river_bank)
+        self.path_wide = 1 - smoothstep(1.0, 3.2, d + 0.8 * edge)
 
     def height_at(self, x, y):
         """Heights at map points (map units), bilinear."""
@@ -198,22 +290,27 @@ class Ground:
         flat = lambda col: np.broadcast_to(col, (H, W, 3))
         ys, xs = np.mgrid[0:H, 0:W] / self.R
         hgt = self.height - BASE
-        gy, gx = np.gradient(self.height * self.R / SCALE / self.R)
+        gy, gx = np.gradient(self.height * self.R / SCALE)
         slope = np.hypot(gx, gy)
 
         # The fields that choose the ground, all with organic edges (the reference picture has no borders).
         warp = self.fbm(18, 3)
         forest = np.clip(self.blur(self.mask['forest'] + 0.5 * self.mask['swamp'], 10) * 1.6 + 0.35 * warp - 0.35, 0, 1)
         forest = np.maximum(forest, smoothstep(0.32, 0.72, self.fbm(10, 3)) * 0.85 * (1 - self.high))   # woods in the plains too
+        # The deserts' edges are broken up: the land is looked up at points pushed about by noise.
+        px, py = self.fbm(26, 4) * 17, self.fbm(26, 4) * 17
+        ragged = lambda m, sig: ndimage.map_coordinates(self.blur(m, sig), [np.arange(H)[:, None] + py * self.R, np.arange(W)[None] + px * self.R], order=1, mode='nearest')
         desert_wide = self.blur(self.mask['desert'], 14)
-        desert = np.clip(self.blur(self.mask['desert'], 12) * 1.5 + 0.45 * warp + 0.3 * self.fbm(6, 3) - 0.42, 0, 1)
+        desert = np.clip(ragged(self.mask['desert'], 5) * 1.25 + 0.30 * self.fbm(5, 4) - 0.12, 0, 1)
+        desert = np.maximum(desert, smoothstep(0.35, 0.75, self.fbm(9, 4)) * smoothstep(0.10, 0.4, desert_wide) * 0.8)   # sandy patches outside
         # Dry, golden grass: the east and the south coast, and patches elsewhere (as in the reference).
         dry = np.clip(smoothstep(640, 860, xs) * 0.75 + smoothstep(330, 470, ys) * 0.35 + 0.45 * n_huge - 0.15, 0, 1)
         dry = np.maximum(dry, smoothstep(0.05, 0.5, desert_wide) * 0.9) * (1 - forest * 0.8)
 
         # The palette of the asset sheet: forest #2D5A27, grass #7FA043, dry #CBA64A, rock #8B6F4E, cliff #6E6B66, snow #E8EEF7.
-        grass = mix(flat(c(68, 112, 34)), flat(c(98, 138, 46)), n_mid * 0.5 + 0.5)
-        grass = mix(grass, flat(c(82, 124, 38)), smoothstep(0.2, 0.8, -n_big) * 0.5)
+        grass = mix(flat(c(84, 112, 40)), flat(c(122, 146, 58)), n_mid * 0.5 + 0.5)
+        grass = mix(grass, flat(c(142, 150, 66)), smoothstep(0.1, 0.8, n_big) * 0.55)
+        grass = mix(grass, flat(c(74, 108, 40)), smoothstep(0.2, 0.8, -n_big) * 0.5)
         golden = mix(flat(c(203, 166, 74)), flat(c(184, 150, 70)), n_mid * 0.5 + 0.5)
         golden = mix(golden, flat(c(150, 150, 62)), smoothstep(0.3, 0.9, n_small) * 0.4)               # green showing through
         col = mix(grass, golden, smoothstep(0.25, 0.75, dry))
@@ -224,25 +321,39 @@ class Ground:
         sand = flat(c(208, 168, 92)).copy()
         for gid, col_ in hue.items():
             if gid in IDS:
-                m = self.blur((self.lab == IDS.index(gid)).astype(float), 10)[..., None]
+                m = np.clip(ragged((self.lab == IDS.index(gid)).astype(float), 5) * 1.3, 0, 1)[..., None]
                 sand = sand * (1 - m) + col_ * m
         sand = mix(sand, sand * 0.84, n_mid * 0.5 + 0.5)
         col = mix(col, sand, smoothstep(0.05, 0.85, desert))
-        # Rock: the ranges and the rocky hills; grey stone up high, brown lower down.
-        rock = mix(flat(c(139, 111, 78)), flat(c(160, 132, 98)), n_mid * 0.5 + 0.5)
-        rock = mix(rock, flat(c(112, 108, 102)), smoothstep(0.15, 0.45, hgt) * 0.6)
-        rocky = np.maximum(smoothstep(0.42, 0.7, self.ridges + 0.25 * smoothstep(0.15, 0.45, hgt)) * self.high, smoothstep(0.04, 0.12, self.bumps))
-        rocky = np.maximum(rocky, smoothstep(0.9, 1.6, slope))
-        col = mix(col, rock * (0.85 + 0.3 * (n_small[..., None] * 0.5 + 0.5)), rocky * 0.9)
-        # Snow on the high ground of the snow ranges, thinner on steep faces.
-        snowline = smoothstep(0.20, 0.32, hgt + 0.08 * n_small) * smoothstep(0.3, 0.6, self.snowy)
-        snow = mix(flat(c(236, 241, 249)), flat(c(198, 212, 232)), smoothstep(0.0, 0.03, self.blur(self.height, 4) - self.height))
-        col = mix(col, snow, snowline * (1 - smoothstep(1.4, 2.4, slope) * 0.6))
+        # Bare, ochre ground around the ranges, then rock: brown low down, grey up high and on steep faces.
+        arid = smoothstep(0.35, 0.8, 0.75 * self.high + 0.42 * self.fbm(20, 4)) * smoothstep(0.02, 0.2, self.high)
+        earth = mix(flat(c(176, 132, 76)), flat(c(150, 112, 68)), n_mid * 0.5 + 0.5)
+        col = mix(col, earth, arid * 0.85)
+        rock = mix(flat(c(136, 110, 82)), flat(c(168, 142, 110)), n_small * 0.5 + 0.5)
+        rock = mix(rock, flat(c(122, 118, 114)), smoothstep(0.12, 0.35, hgt) * 0.65)
+        rocky = np.maximum(smoothstep(0.05, 0.14, self.peaks) * smoothstep(0.35, 0.8, slope + 0.25 * n_small), smoothstep(0.02, 0.07, self.bumps + 0.02 * n_small))
+        rocky = np.maximum(rocky, smoothstep(0.9, 1.5, slope) * (1 - self.river_near))
+        col = mix(col, rock, rocky * 0.92)
+        # Snow: one clean white cover on the snow ranges, with dark rock showing only on the steepest faces.
+        cover = np.clip(ragged(self.mask['snow'], 4) * 1.3 + 0.35 * self.fbm(7, 4) - 0.15, 0, 1)
+        snowline = np.maximum(smoothstep(0.35, 0.6, cover), smoothstep(0.30, 0.40, self.peaks + 0.06 * n_small) * smoothstep(0.02, 0.2, self.blur(self.mask['snow'], 14)))
+        snow = mix(flat(c(246, 249, 254)), flat(c(222, 232, 246)), smoothstep(0.0, 0.05, self.blur(self.height, 3) - self.height))
+        stone = mix(flat(c(92, 84, 80)), flat(c(128, 112, 98)), n_small * 0.5 + 0.5)
+        # Snow lies on the sunny north-west faces and the gentle ground; the faces turned away are the bare ones.
+        big_y, big_x = np.gradient(self.blur(self.height, 0.8) * self.R / SCALE)
+        away = np.clip(-(big_x + big_y) / (np.hypot(big_x, big_y) + 0.15) / 1.41, -1, 1)
+        bare = smoothstep(1.75, 2.05, np.hypot(big_x, big_y) + 0.75 * away + 0.3 * self.fbm(3, 3)) * smoothstep(0.08, 0.2, self.peaks)
+        col = mix(col, mix(snow, stone, bare * 0.92), snowline)
+        # Dirt paths, worn pale.
+        dirt = mix(flat(c(196, 164, 104)), flat(c(176, 142, 88)), n_small * 0.5 + 0.5)
+        dirt = mix(dirt, flat(c(150, 112, 66)), np.maximum(smoothstep(0.3, 0.8, dry), desert) * 0.8)    # darker on pale ground
+        trail = self.path * (1 - snowline) * (0.62 + 0.25 * n_mid)
+        col = mix(col, dirt, np.clip(trail, 0, 1) * 0.85)
         col = mix(col, flat(c(92, 118, 52)), self.river_bank * 0.5)                         # the river's wet banks
 
         # Fine detail: mottling, and small dark specks of shrubs on the grass.
-        col = col * (0.9 + 0.2 * (n_fine[..., None] * 0.5 + 0.5))
-        specks = smoothstep(0.55, 0.85, self.fbm(0.7, 1)) * (1 - rocky) * (1 - snowline) * (1 - smoothstep(0.3, 0.8, desert))
+        col = col * (1 - (0.10 - 0.07 * snowline) * (0.5 - 0.5 * n_fine))[..., None]
+        specks = smoothstep(0.55, 0.85, self.fbm(0.7, 1)) * (1 - rocky) * (1 - snowline) * (1 - smoothstep(0.3, 0.8, desert)) * (1 - self.path)
         col = mix(col, col * 0.55, specks * 0.6)
 
         # Light from the north-west, baked on the relief plus a fine bumpiness the mesh doesn't carry.
@@ -255,10 +366,14 @@ class Ground:
         ln = np.sqrt(nx * nx + ny * ny + nz * nz)
         L = np.array([-0.55, 0.62, -0.55]); L /= np.linalg.norm(L)
         lam = np.clip((nx * L[0] + ny * L[1] + nz * L[2]) / ln, 0, 1)
-        ao = np.clip(1 - (self.blur(hs, 5) - hs) * 7, 0.55, 1.1)
-        col = col * ((0.40 + 0.80 * lam) * ao)[..., None]
+        ao = np.clip(1 - (self.blur(hs, 4) - hs) * 5, 0.6, 1.08)
+        # Unity's sun lights the relief again, so this is only a light touch; on snow, blue shadows and no grey.
+        shade = (0.66 + 0.46 * lam) * ao
+        keep = snowline * (1 - bare)
+        white = (0.90 + 0.12 * lam)[..., None] * np.array([1, 1, 1]) * (1 - 0.35 * np.clip(1 - ao, 0, 1)[..., None] * np.array([1.3, 1.0, 0.5]))
+        col = col * (shade[..., None] * (1 - keep[..., None]) + white * keep[..., None])
         col = np.clip(col, 0, 1) ** 0.92 * np.array([1.05, 1.02, 0.94])          # a warm, sunny grade
-        self.forest_field, self.desert_field, self.rocky_field, self.snow_field = forest, desert, rocky, snowline
+        self.forest_field, self.desert_field, self.rocky_field, self.snow_field, self.arid_field = forest, desert, rocky, snowline, arid
         self.colour = np.clip(np.where(self.land[..., None], col, c(40, 90, 140)), 0, 1)
 
     # ------------------------------------------------------------------ where Unity puts trees and rocks
@@ -276,40 +391,46 @@ class Ground:
         sp = 2.3
         gx, gy = np.meshgrid(np.arange(sp / 2, VW, sp), np.arange(sp / 2, VH, sp))
         x = (gx + rng.uniform(-sp / 2, sp / 2, gx.shape)).ravel(); y = (gy + rng.uniform(-sp / 2, sp / 2, gy.shape)).ravel()
-        ok = at(self.land, x, y) & (at(self.shore, x, y) > 2.5) & (at(self.river_bank, x, y) < 0.15)
+        ok = at(self.land, x, y) & (at(self.shore, x, y) > 2.5) & (at(self.river_bank, x, y) < 0.15) & (at(self.path_wide, x, y) < 0.4)
         forest, desert, rocky, snow = (at(f, x, y) for f in (self.forest_field, self.desert_field, self.rocky_field, self.snow_field))
         high, snowy = at(self.high, x, y), at(self.snowy, x, y)
         dens = smoothstep(0.15, 0.7, forest) * 0.92 + 0.035
         dens = dens * (1 - smoothstep(0.2, 0.6, desert)) * (1 - rocky * 0.85) * (1 - snow * 0.9)
-        dens = np.maximum(dens, 0.45 * smoothstep(0.15, 0.4, high) * (1 - rocky) * (1 - snow))
+        patch = at(smoothstep(0.1, 0.5, self.fbm(8, 3)), x, y)                                # trees in groups on the ranges and the snow
+        dens = dens * (1 - 0.8 * at(self.arid_field, x, y)) + 0.42 * patch * smoothstep(0.15, 0.4, high) * (1 - rocky)
+        dens = np.where(at(self.peaks, x, y) > 0.3, 0, dens)
+        autumn = at(smoothstep(0.35, 0.75, self.fbm(14, 2)), x, y)                             # autumn trees grow in groups too
         keep = ok & (rng.random(x.shape) < dens)
-        x, y, snowy = x[keep], y[keep], snowy[keep]
+        x, y, snowy, autumn = x[keep], y[keep], snowy[keep], autumn[keep]
         s = rng.uniform(0.75, 1.3, x.shape)
         roll = rng.random(x.shape)
         snowtree = (snowy > 0.5) & (at(self.snow_field, x, y) > 0.15)
         put('snowpine', x[snowtree], y[snowtree], s[snowtree])
         o = ~snowtree
-        put('pine', x[o & (roll < 0.78)], y[o & (roll < 0.78)], s[o & (roll < 0.78)])
-        m = o & (roll >= 0.78) & (roll < 0.92); put('leafy', x[m], y[m], s[m])
-        m = o & (roll >= 0.92); put('autumn', x[m], y[m], s[m])
+        red = o & (rng.random(x.shape) < 0.012 + 0.30 * autumn)
+        o &= ~red
+        put('pine', x[o & (roll < 0.82)], y[o & (roll < 0.82)], s[o & (roll < 0.82)])
+        put('leafy', x[o & (roll >= 0.82)], y[o & (roll >= 0.82)], s[o & (roll >= 0.82)])
+        put('autumn', x[red], y[red], s[red])
 
-        # Crags along the ranges' ridges.
-        sp = 5.0
-        gx, gy = np.meshgrid(np.arange(sp / 2, VW, sp), np.arange(sp / 2, VH, sp))
-        x = (gx + rng.uniform(-sp / 2, sp / 2, gx.shape)).ravel(); y = (gy + rng.uniform(-sp / 2, sp / 2, gy.shape)).ravel()
-        ok = at(self.land, x, y) & (at(self.shore, x, y) > 6) & (at(self.river_bank, x, y) < 0.1)
-        keep = ok & (at(self.high, x, y) > 0.4) & (at(self.ridges, x, y) > 0.5) & (rng.random(x.shape) < 0.75)
-        x, y = x[keep], y[keep]
-        sn = at(self.snow_field, x, y) > 0.35
-        s = rng.uniform(0.7, 1.4, x.shape)
-        put('snowcrag', x[sn], y[sn], s[sn]); put('crag', x[~sn], y[~sn], s[~sn])
+        # Crags around the peaks, smaller away from the top.
+        for px, py, pr, ph, kind in self.peak_list:
+            n = int(rng.integers(1, 4) if kind == 'snow' else rng.integers(2, 6))
+            a = rng.uniform(0, 2 * np.pi, n); d = rng.uniform(0.25, 0.75, n) * pr
+            x, y = px + np.cos(a) * d, py + np.sin(a) * d
+            keep = at(self.land, x, y) & (at(self.shore, x, y) > 4) & (at(self.river_bank, x, y) < 0.1)
+            x, y = x[keep], y[keep]; sn = at(self.snow_field, x, y) > 0.4
+            s = rng.uniform(0.6, 1.2, x.shape)
+            put('snowcrag', x[sn], y[sn], s[sn]); put('crag', x[~sn], y[~sn], s[~sn])
 
-        # Rock clusters on the rocky hills.
+        # The rocky outcrops: crags packed together, tallest in the middle.
         for hx, hy, hr, hh in self.hills:
-            n = rng.integers(5, 11)
-            a = rng.uniform(0, 2 * np.pi, n); d = rng.uniform(0, hr * 0.45, n)
+            n = int(rng.integers(16, 26) if hr > 12 else rng.integers(4, 9))
+            a = rng.uniform(0, 2 * np.pi, n); d = np.sqrt(rng.uniform(0, 1, n)) * hr * 0.62
+            x, y = hx + np.cos(a) * d, hy + np.sin(a) * d * 0.8
+            s = (1.75 if hr > 12 else 1.0) * rng.uniform(0.6, 1.15, n) * (1.15 - 0.75 * d / hr)
             kind = 'sandcrag' if at(self.desert_field, np.array([hx]), np.array([hy]))[0] > 0.4 else 'crag'
-            put(kind, hx + np.cos(a) * d, hy + np.sin(a) * d, rng.uniform(0.7, 1.2, n) * (hh / 0.12) * (1 - d / hr * 0.6))
+            put(kind, x, y, s)
         # Loose rocks and bushes on the dry and desert ground.
         sp = 7.0
         gx, gy = np.meshgrid(np.arange(sp / 2, VW, sp), np.arange(sp / 2, VH, sp))

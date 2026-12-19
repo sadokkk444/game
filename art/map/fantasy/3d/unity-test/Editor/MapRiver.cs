@@ -23,7 +23,7 @@ public static class MapRiver
         }
         // Map units to Unity: x = (mx - 480) / 40, z = -(my - 270) / 40 (the map root is turned 180 degrees).
         var centre = new List<Vector3>(); var half = new List<float>();
-        foreach (var p in pts) { centre.Add(new Vector3((p.x - 480f) / 40f, p.z + 0.004f, -(p.y - 270f) / 40f)); half.Add(p.w * 1.25f / 40f); }
+        foreach (var p in pts) { centre.Add(new Vector3((p.x - 480f) / 40f, p.z + 0.004f, -(p.y - 270f) / 40f)); half.Add(p.w / 40f); }
 
         var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
         float along = 0;

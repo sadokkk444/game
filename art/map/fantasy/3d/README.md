@@ -17,34 +17,35 @@ python art/map/fantasy/3d/build-lands.py --preview
 
 It needs Python 3.10 or newer with numpy, scipy, matplotlib and Pillow (`requirements.txt`).
 
-It takes about a minute. Run it again whenever `data/fantasy/map-shapes.json` or `data/fantasy/governorates.json` changes.
+It takes one to four minutes. Run it again whenever `data/fantasy/map-shapes.json` or `data/fantasy/governorates.json` changes.
 The random parts use a fixed seed, so every run gives the same map.
 
 ## The files
 
 - **`ground.py`:** builds the relief (a height map), the painted ground and the spots for trees and rocks. It follows the map reference picture: **one natural landscape**, with no lines between lands. Each land's terrain only guides where ranges, forests and dry land are, and their edges are organic.
   - **The relief:**
-    - mountain and snow lands rise into jagged ranges (ridged noise at three sizes), with green valleys between the ridges; the snow ranges rise to a summit;
-    - about 130 rocky hills are scattered over the low land; forests are a little higher, deserts have dunes;
+    - mountain and snow lands rise into ranges of separate sharp peaks, each with spurs running down from its top; the snow ranges rise to a summit;
+    - rocky outcrops stand over the low land, some large and more small ones, away from the lands' label points; forests are a little higher, deserts have dunes;
     - rocky cliffs run all along the shore (flat land is 0.40 high, the sea 0.08).
   - **The painted ground:**
     - the colours follow the map asset sheet's palette (forest #2D5A27, grass #7FA043, dry #CBA64A, rock #8B6F4E, cliff #6E6B66, snow #E8EEF7);
     - green grass, golden dry grass in the east, near the south coast and around the deserts, and a dark floor under the woods (in forest lands, and woods scattered in the plains);
     - deserts fray into the dry grass: red in the west, golden and beige further east;
-    - rock on the ridges, steep faces and rocky hills; snow high on the snow ranges;
-    - fine mottling and shrub specks; light from the north-west, baked on the relief with a fine bumpiness;
+    - bare ochre ground and rock on the middle ranges; clean white snow on the snow ranges, with dark rock on the steep faces turned away from the sun;
+    - faint dirt paths between neighbouring lands' label points, going round the ranges;
+    - fine mottling and shrub specks; a light touch of baked north-west light (Unity's sun does the rest);
     - a river runs from the northern mountains to the south coast (`RIVER` in `ground.py`), in a valley with sloped banks; its water level never rises downstream and it meets the sea through a gap in the cliffs.
-- **`props.json`:** where Unity puts trees and rocks, from the same fields as the ground colours: per kind (`pine`, `leafy`, `autumn`, `snowpine`, `bush`, `crag`, `snowcrag`, `sandcrag`, `rock`), a list of `[x, y, size]` in map units. About 17,000 spots.
+- **`props.json`:** where Unity puts trees and rocks, from the same fields as the ground colours: per kind (`pine`, `leafy`, `autumn`, `snowpine`, `bush`, `crag`, `snowcrag`, `sandcrag`, `rock`), a list of `[x, y, size]` in map units. About 12,300 spots.
 - **`river.json`:** the river's path in map units, with its water level and half-width, for Unity to build the water surface.
 - **`build-lands.py`:** builds `lands.glb`, `ground.jpg`, `props.json` and `river.json`.
-- **`lands.glb`:** the 30 lands as 3D tiles whose tops follow the relief. Points inside a land are 2 map units apart: about 127,000 triangles and 3.8 MB.
-- **`ground.jpg`:** the texture over the whole map, 2880 × 1620.
+- **`lands.glb`:** the 30 lands as 3D tiles whose tops follow the relief. Points inside a land are 2 map units apart, with twice as many on the peaks and rows of points along the river's banks: about 157,000 triangles and 4.5 MB.
+- **`ground.jpg`:** the texture over the whole map, 3840 × 2160.
 
 ## What's in `lands.glb`
 
 - **Size and axes:** glTF 2.0, Y up, 1 unit = 40 map units. The map is 24 × 13.5 units, centred on 0. East is +X and north is −Z.
 - **Orientation in Unity:** depending on the importer, the map may come in turned 180° about Y. It is never mirrored.
-- **Sea level:** y = 0.08. A water plane at that height hides the tiles' feet, and the highest summits are at about y = 1.2.
+- **Sea level:** y = 0.08. A water plane at that height hides the tiles' feet, and the highest summits are at about y = 1.56.
 - **One object per land,** named by its id (`goldfield`, `icewall`…). In code, `transform.Find(id)` finds it.
 - **The top** has the `ground` material, textured with `ground.jpg`. Its UVs cover the whole map: u = x / 960 and v = y / 540 in map units.
 - **The cliffs** run only along the sea, with the `cliff` material.
@@ -62,7 +63,7 @@ It was opened in a test Unity 6.3 project (URP, glTFast 6.22): it imports withou
 
 ## Importing into Unity
 
-- **`ground.jpg`:** in its import settings, set **Max Size to 4096** and **Non-Power of 2 to None**. With Unity's defaults, the 2880 × 1620 texture is squeezed to 2048 × 2048.
+- **`ground.jpg`:** in its import settings, set **Max Size to 4096** and **Non-Power of 2 to None**. With Unity's defaults, the 3840 × 2160 texture is squeezed to 2048 × 2048.
 - **`lands.glb`:** it is stored in Git LFS, so run `git lfs install` once before cloning or pulling.
 - **Which way is north:** tested in Unity 6.3 with glTFast 6.22. The map comes in turned 180° (north to −Z), not mirrored. Turn the map's root object 180° about Y: then north is +Z and east is +X.
 

@@ -204,12 +204,48 @@ public static class MapProps
             go.AddComponent<MeshFilter>().sharedMesh = kv.Value.ToMesh("props-" + kv.Key);
             var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.On;
         }
+        total += CliffRocks(map, root, mat);
         total += Boulders(map, root, mat);
         foreach (var mc in added) Object.DestroyImmediate(mc);
         Debug.Log("MAPPROPS: " + total + " props");
         EditorSceneManager.MarkSceneDirty(root.scene);
         EditorSceneManager.SaveOpenScenes();
         MapUrp.Shots();
+    }
+
+    // Blocks of tan rock standing along the cliffs, from the sea to the edge of the land, as in the reference.
+    static int CliffRocks(GameObject map, GameObject root, Material mat)
+    {
+        var rng = new System.Random(41);
+        var mb = new MeshBuilder();
+        int n = 0;
+        foreach (var r in map.GetComponentsInChildren<MeshRenderer>())
+        {
+            var mesh = r.GetComponent<MeshFilter>().sharedMesh;
+            var mats = r.sharedMaterials; var tf = r.transform.localToWorldMatrix; var v = mesh.vertices;
+            for (int sub = 0; sub < mats.Length && sub < mesh.subMeshCount; sub++)
+            {
+                if (mats[sub] == null || !mats[sub].name.StartsWith("Cliff")) continue;
+                var tri = mesh.GetTriangles(sub);
+                for (int k = 0; k + 5 < tri.Length; k += 6)            // one wall piece: two triangles
+                {
+                    if (rng.NextDouble() > 0.5) continue;
+                    Vector3 mid = Vector3.zero; float top = 0;
+                    for (int q = 0; q < 6; q++) { var w = tf.MultiplyPoint3x4(v[tri[k + q]]); mid += w / 6f; top = Mathf.Max(top, w.y); }
+                    if (top < 0.2f) continue;                          // the river's mouth
+                    var at = new Vector3(mid.x, 0f, mid.z);
+                    float h = top * Rand(rng, 0.82f, 0.98f);
+                    var col = Color.Lerp(new Color(0.98f, 0.80f, 0.58f), new Color(0.80f, 0.65f, 0.48f), (float)rng.NextDouble()) * Rand(rng, 0.85f, 1.08f);
+                    mb.Column(at, Rand(rng, 0, 360), Rand(rng, 0.05f, 0.095f), h, rng, col);
+                    n++;
+                }
+            }
+        }
+        var go = new GameObject("CliffRocks");
+        go.transform.SetParent(root.transform, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mb.ToMesh("CliffRocks");
+        go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        return n;
     }
 
     // Small props, to the scale of the reference picture: trees about 2 map units across.
@@ -244,7 +280,7 @@ public static class MapProps
             case "crag":
             case "snowcrag":
             case "sandcrag":
-                mb.Peak(at - Vector3.up * 0.015f * s, Rand(r, 0, 360), Rand(r, 0.035f, 0.06f) * s, Rand(r, 0.07f, 0.14f) * s, r,
+                mb.Peak(at - Vector3.up * 0.015f * s, Rand(r, 0, 360), Rand(r, 0.05f, 0.085f) * s, Rand(r, 0.065f, 0.125f) * s, r,
                         kind == "snowcrag" ? 0.5f : 2f, kind == "sandcrag");
                 break;
             case "rock":
@@ -532,6 +568,30 @@ public static class MapProps
                 Tri(b0[i], b1[i], b0[j], Face(b0[i], b1[i], b0[j]));
                 Tri(b0[j], b1[i], b1[j], Face(b0[j], b1[i], b1[j]));
                 Tri(b1[i], tip, b1[j], Face(b1[i], tip, b1[j]));
+            }
+        }
+
+        // A rough block of rock: wide at the foot, stepped in above, with a flat, tilted top. Darker and wet at the bottom.
+        public void Column(Vector3 at, float yaw, float radius, float height, System.Random r, Color col)
+        {
+            int n = 5 + r.Next(3);
+            float[] ys = { 0f, height * Rand(r, 0.35f, 0.6f), height };
+            float[] rs = { 1.1f, 1.0f, 0.82f };
+            var ring = new Vector3[3, n];
+            for (int i = 0; i < n; i++)
+            {
+                float a = yaw * Mathf.Deg2Rad + (i + Rand(r, -0.25f, 0.25f)) * Mathf.PI * 2 / n, k = Rand(r, 0.8f, 1.15f);
+                for (int l = 0; l < 3; l++)
+                    ring[l, i] = at + new Vector3(Mathf.Cos(a) * radius * k * rs[l], ys[l] - (l == 2 ? Rand(r, 0f, 0.025f) : 0f), Mathf.Sin(a) * radius * k * rs[l]);
+            }
+            var tip = at + Vector3.up * (height + 0.004f);
+            centre = at + Vector3.up * height * 0.5f;
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n; float f = Rand(r, 0.86f, 1.1f);
+                Tri(ring[0, i], ring[1, i], ring[0, j], col * 0.62f * f); Tri(ring[0, j], ring[1, i], ring[1, j], col * 0.70f * f);
+                Tri(ring[1, i], ring[2, i], ring[1, j], col * 0.95f * f); Tri(ring[1, j], ring[2, i], ring[2, j], col * f);
+                Tri(ring[2, i], tip, ring[2, j], col * 0.66f);          // the sun hits the tops straight on
             }
         }
 

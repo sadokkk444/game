@@ -104,7 +104,7 @@ public static class MapUrp
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
         var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.Neutral);
         var bloom = profile.Add<Bloom>(true); bloom.intensity.Override(0.35f); bloom.threshold.Override(1.1f);
-        var ca = profile.Add<ColorAdjustments>(true); ca.saturation.Override(22f); ca.contrast.Override(20f); ca.postExposure.Override(-0.1f);
+        var ca = profile.Add<ColorAdjustments>(true); ca.saturation.Override(14f); ca.contrast.Override(16f); ca.postExposure.Override(-0.1f);
         var vig = profile.Add<Vignette>(true); vig.intensity.Override(0.22f);
         AssetDatabase.DeleteAsset("Assets/Map/Post.asset");
         AssetDatabase.CreateAsset(profile, "Assets/Map/Post.asset");
