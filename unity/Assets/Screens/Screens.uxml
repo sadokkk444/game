@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Screens.uss" />
+    <ui:Template name="Home" src="Home.uxml" />
+    <ui:Template name="Room" src="Room.uxml" />
+    <ui:Template name="Question" src="Question.uxml" />
+    <ui:Template name="Pick" src="Pick.uxml" />
+    <ui:Template name="Planning" src="Planning.uxml" />
+    <ui:Template name="Results" src="Results.uxml" />
+    <ui:Template name="MatchOver" src="MatchOver.uxml" />
+    <ui:VisualElement name="screens" class="screens">
+        <ui:Instance template="Home" name="home" class="screen-holder" />
+        <ui:Instance template="Room" name="room" class="screen-holder" />
+        <ui:Instance template="Question" name="question" class="screen-holder" />
+        <ui:Instance template="Pick" name="pick" class="screen-holder" />
+        <ui:Instance template="Planning" name="planning" class="screen-holder" />
+        <ui:Instance template="Results" name="results" class="screen-holder" />
+        <ui:Instance template="MatchOver" name="matchOver" class="screen-holder" />
+        <ui:VisualElement name="banner" class="banner hidden">
+            <ui:Label name="bannerText" class="banner-text centered" />
+        </ui:VisualElement>
+        <ui:VisualElement name="toasts" class="toasts" picking-mode="Ignore" />
+        <ui:VisualElement name="updateModal" class="modal hidden">
+            <ui:VisualElement class="modal-card">
+                <ui:Label text="updateTitle" class="t title" />
+                <ui:Label text="updateText" class="t item" />
+                <ui:Button name="updateOk" text="ok" class="t" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

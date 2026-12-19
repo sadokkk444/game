@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement class="screen">
+        <ui:Label text="resultsTitle" class="t title centered" />
+        <ui:Label name="winner" class="winner centered" />
+        <ui:Label name="youWon" class="status centered" />
+        <ui:VisualElement class="row grow center-row">
+            <ui:ScrollView class="card ranking-card" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement name="ranking" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+        <ui:Button name="home" text="backHome" class="t home-button" />
+    </ui:VisualElement>
+</ui:UXML>

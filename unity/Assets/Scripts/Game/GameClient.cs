@@ -262,6 +262,11 @@ namespace Game.Client
         /// <summary>Set by the editor code (Editor/GameClientSettingsWindow.cs); in a build, the defaults.</summary>
         public static Func<GameClientSettings> Loader;
 
+        /// <summary>Tests: SessionState keys (this editor session only) that win over the saved settings: a
+        /// recording's asset path, played step by step, or a server address.</summary>
+        public const string TestRecordingKey = "Game.Test.Recording";
+        public const string TestServerUrlKey = "Game.Test.ServerUrl";
+
         public static GameClientSettings Load() => Loader?.Invoke() ?? new GameClientSettings();
     }
 }

@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement class="screen">
+        <ui:VisualElement class="row top-bar">
+            <ui:Label name="title" class="subtitle grow" />
+            <ui:Label name="resources" class="item" />
+            <ui:Label name="timer" class="timer" />
+        </ui:VisualElement>
+        <ui:Label name="rebelNote" class="card item" />
+        <ui:VisualElement class="columns">
+            <ui:ScrollView class="column wide card" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement name="lands" />
+                <ui:Label text="mapLater" class="t muted" />
+            </ui:ScrollView>
+            <ui:VisualElement class="column card">
+                <ui:Label text="orders" class="t subtitle" />
+                <ui:ScrollView class="list" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="orders" />
+                </ui:ScrollView>
+                <ui:Label name="status" class="muted" />
+                <ui:Label name="donePlayers" class="muted" />
+                <ui:Button name="done" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

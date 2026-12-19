@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-19 — Sadok (@sadokkk444), the 2D screens (#136); #135, #132 and #134 merged
+- Merged Yusf's #135 (the 3D map), with his written permission. Merged my #132 (the Unity project) and #134 (the game client) myself while Yusf is away, as we agreed before he left: Yusf, please look at them when you're back and say if anything should change.
+- New in `unity/Assets/Screens/`: the screens in UI Toolkit, in Arabic and English (home, waiting room, questions with a number keypad, results, end of the match), plus plain screens for the split, the capital and planning until the 3D map takes those over. Arabic is joined and right to left with Unity 6's Advanced Text Generator; the font is a temporary Noto pair.
+- Tests: the texts (both languages, a text for every error code); a picture of every screen of the recorded match in both languages; a whole start of a match against bots on the local server through the screens' buttons, to round 2. All pass, and the 17 edit-mode tests still pass.
+- For Yusf: please review the PR. The colours are variables at the top of `Screens.uss` and the font is in `Assets/Screens/Fonts/`: your UI style in `Assets/UI/` can replace both. Project Settings → UI Toolkit → Enable Advanced Text is now on (`ProjectSettings/UIToolkitProjectSettings.asset`). The map steps' screens are temporary: your map and HUD take them over.
+- Next for Sadok: bring Yusf's map into `unity/Assets/Map/` (his `unity-test/` scripts), and a small PR to `docs/game-client.md` (Answer takes a double, the settings window, MatchEvent, WinChance can be missing).
+
 ## 2026-12-19 — Yusf (@Yusf-afk), the 3D map, handed to Sadok for tonight (#106)
 - Done: the 3D map was reworked toward Yusf's map reference: one natural landscape with no land patches or border lines, jagged ranges with green valleys, rocky hills, small dense trees, a golden east, tan cliffs and a river. Renders and the Unity test scripts are in `art/map/fantasy/3d/unity-test/` (its README says how to run them).
 - **Permission:** Yusf is asleep and gives Sadok full permission to change Yusf's map files (`art/map/fantasy/3d/`, and `unity/Assets/Map/` once the Unity project is in), to merge this PR, and to carry on the map work.
