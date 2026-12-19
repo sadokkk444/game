@@ -19,6 +19,13 @@ Format:
 - Next: move the scripts into `unity/Assets/Map/` after #132 merges. Then the open points in `unity-test/README.md`: crisp white snow mountains, rockier middle ranges, frayed desert edges, dirt paths, and a land outline drawn by Unity.
 - Note: with no borders painted, the game must show a land's outline itself (selection, owner).
 
+## 2026-12-18 — Sadok (@sadokkk444), the Unity project (#131)
+- Merged #128 (`docs/game-client.md`, approved by Yusf). New `unity/`: Unity 6000.3.30f1, the "Universal 3D" template (URP, `Mobile` quality on Android), Android only: landscape, IL2CPP, ARM64 and ARMv7, API 25 or newer. Packages: Newtonsoft JSON and glTFast. How to open and build it: `unity/README.md`.
+- Checked: an Android APK builds from the command line (53 MB with both architectures; about 20 minutes the first time).
+- `.gitignore`: the Unity patterns now apply only to `unity/`'s own folders, so a folder named `Build` or `Temp` inside `Assets/` is kept.
+- For Yusf: please review the PR. `CLAUDE.md` now gives you `Assets/Settings/` (the URP settings) and the input actions file: say if you'd rather not. The app's name and package id are placeholders until the game's name is chosen.
+- Next for Sadok: the connection to the server and the game client, as `docs/game-client.md` says.
+
 ## 2026-12-18 — Yusf (@Yusf-afk), the 3D map's look (#106)
 - Done: Unity 6000.3.30f1 installed (matches Sadok). The 3D map now follows Yusf's asset sheet: its palette, smooth biome blends, rolling hills, taller rocky coast cliffs (flat land is 0.40 high, was 0.25), smooth snowfields, and a river in a valley from the northern mountains to the south coast.
 - New file `art/map/fantasy/3d/river.json`: the river's path, water level and width, so Unity can build the river's water.

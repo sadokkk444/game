@@ -11,22 +11,22 @@ coverage/
 .env
 .env.*
 
-# Unity (Stage 6: the project is in unity/)
-[Ll]ibrary/
-[Tt]emp/
-[Oo]bj/
-[Bb]uild/
-[Bb]uilds/
-[Ll]ogs/
-[Uu]ser[Ss]ettings/
+# Unity (Stage 6: the project is in unity/). Its own folders only, so a folder named Build or Temp inside Assets/ is kept.
+/unity/[Ll]ibrary/
+/unity/[Tt]emp/
+/unity/[Oo]bj/
+/unity/[Bb]uild/
+/unity/[Bb]uilds/
+/unity/[Ll]ogs/
+/unity/[Uu]ser[Ss]ettings/
 *.csproj
 *.sln
 *.apk
 *.aab
 *.unitypackage
-[Mm]emoryCaptures/
-[Rr]ecordings/
-.utmp/
+/unity/[Mm]emoryCaptures/
+/unity/[Rr]ecordings/
+/unity/.utmp/
 *.pidb.meta
 *.pdb.meta
 *.mdb.meta

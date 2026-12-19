@@ -18,8 +18,8 @@ A mobile strategy and quiz game for 2 to 6 friends on a 3D map of Tunisia's 24 g
 | --- | --- |
 | Rules engine (`prototype/engine/`), tests, balancing simulator, server and online play (`server/`) | Sadok (@sadokkk444) |
 | Map data and question bank (`data/`), prototype UI (`prototype/ui/`), art and 3D (`art/`), screens | Yusf (@Yusf-afk) |
-| Unity app (`unity/`, Stage 6): the project setup (`ProjectSettings/`, `Packages/`), the connection and game client (`Assets/Scripts/Net/`, `Assets/Scripts/Game/`), the 2D screens (`Assets/Screens/` and their scenes) | Sadok (@sadokkk444) |
-| Unity app (`unity/`, Stage 6): the 3D map, planning on the map and the HUD (`Assets/Map/`), the battle close-up (`Assets/Battle/`), models and textures (`Assets/Art/`), the UI style: fonts, colours, buttons, Arabic text (`Assets/UI/`), and their scenes | Yusf (@Yusf-afk) |
+| Unity app (`unity/`, Stage 6): the project setup (`ProjectSettings/`, `Packages/`, the build script in `Assets/Scripts/Build/`), the connection and game client (`Assets/Scripts/Net/`, `Assets/Scripts/Game/`), the 2D screens (`Assets/Screens/` and their scenes) | Sadok (@sadokkk444) |
+| Unity app (`unity/`, Stage 6): the 3D map, planning on the map and the HUD (`Assets/Map/`), the battle close-up (`Assets/Battle/`), models and textures (`Assets/Art/`), the UI style: fonts, colours, buttons, Arabic text (`Assets/UI/`), the render settings (`Assets/Settings/`), the touch input actions (`Assets/InputSystem_Actions.inputactions`), and their scenes | Yusf (@Yusf-afk) |
 | `docs/`, `CLAUDE.md`, the data format, the game client doc (`docs/game-client.md`) | Both |
 
 Do not change files in the other person's area. If you need something there, open an issue labelled with their `owner:` label and explain what you need and why.
