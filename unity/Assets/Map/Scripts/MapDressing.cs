@@ -1,6 +1,6 @@
 // What the 3D map wears on top of its lands (#138): the trees and rocks of props.json, the boulders at the foot
 // of the cliffs, the river's water from river.json, and the distance to the coast that gives the sea its
-// shallows and foam. Yusf made them in his test project (art/map/fantasy/3d/unity-test); here they are built
+// shallows and foam. Yusf made them in his test project (art/map/fantasy/3d/unity-test, as of #139); here they are built
 // when the map loads, and in the editor too, but never saved in the scene: thousands of generated meshes
 // would put tens of megabytes of text into git. Same seeds, so the map looks the same every time.
 using System.Collections.Generic;
@@ -19,7 +19,7 @@ namespace Game.Map
         public static Vector3 FromMap(float mx, float my, float y = 0) => new((mx - 480f) / 40f, y, -(my - 270f) / 40f);
 
         private static readonly Vector4 CoastRect = new(-16f, -10f, 32f, 20f);   // x min, z min, width, depth
-        private const float CoastCell = 0.05f;
+        private const float CoastCell = 0.025f;
         private const float CoastMax = 3f;
 
         [SerializeField] private Transform lands;
@@ -84,7 +84,7 @@ namespace Game.Map
             foreach (Match m in Regex.Matches(river.text, @"\[(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\]"))
             {
                 float F(int i) => float.Parse(m.Groups[i].Value, CultureInfo.InvariantCulture);
-                path.Add(new RiverPoint(FromMap(F(1), F(2), F(3) + 0.004f), F(4) * 1.25f / 40f));
+                path.Add(new RiverPoint(FromMap(F(1), F(2), F(3) + 0.004f), F(4) / 40f));   // the banks of the land cut its edge
             }
             if (path.Count < 2) return path;
 
@@ -158,7 +158,8 @@ namespace Game.Map
             foreach (var chunk in chunks) Add("props-" + chunk.Key, Keep(chunk.Value.ToMesh("props-" + chunk.Key)), propsMaterial, ShadowCastingMode.On);
         }
 
-        /// <summary>Rocks at the foot of the cliffs, half in the water.</summary>
+        /// <summary>Stones at the foot of the cliffs, half in the water: along the lowest row of the cliff faces, one to
+        /// three each, pushed out to sea along the face.</summary>
         private void Boulders()
         {
             var rng = new System.Random(77);
@@ -170,26 +171,27 @@ namespace Game.Map
                 var materials = r.sharedMaterials;
                 var toWorld = r.transform.localToWorldMatrix;
                 var v = mesh.vertices;
+                var normals = mesh.normals;
                 for (var sub = 0; sub < materials.Length && sub < mesh.subMeshCount; sub++)
                 {
                     if (materials[sub] == null || !materials[sub].name.StartsWith("Cliff")) continue;
                     var tri = mesh.GetTriangles(sub);
                     for (var k = 0; k < tri.Length; k += 3)
                     {
-                        if (rng.NextDouble() > 0.2) continue;
                         Vector3 a = toWorld.MultiplyPoint3x4(v[tri[k]]), b = toWorld.MultiplyPoint3x4(v[tri[k + 1]]), c = toWorld.MultiplyPoint3x4(v[tri[k + 2]]);
-                        var normal = Vector3.Cross(b - a, c - a);
-                        normal.y = 0;
-                        if (normal.sqrMagnitude < 1e-10f) continue;
-                        normal.Normalize();
-                        var mid = (a + b + c) / 3f;
-                        var at = new Vector3(mid.x, 0.07f, mid.z);
-                        var outA = at + normal * 0.05f;
-                        var side = Grid.Sample(outA.x, outA.z, out _, out _) ? -normal : normal;   // the sea's side
-                        at += side * PropMesh.Rand(rng, 0.005f, 0.05f);
-                        var s = PropMesh.Rand(rng, 0.6f, 1.5f);
-                        var col = Color.Lerp(new Color(0.42f, 0.41f, 0.39f), new Color(0.55f, 0.48f, 0.40f), (float)rng.NextDouble()) * PropMesh.Rand(rng, 0.8f, 1.05f);
-                        shapes.Blob(at, Quaternion.Euler(0, PropMesh.Rand(rng, 0, 360), 0), new Vector3(0.045f, 0.04f, 0.035f) * s, col, rng, 0.35f);
+                        if (Mathf.Min(a.y, Mathf.Min(b.y, c.y)) > 0.01f || rng.NextDouble() > 0.17) continue;   // the lowest row of the face
+                        var side = toWorld.MultiplyVector(normals[tri[k]]);
+                        side.y = 0;
+                        side.Normalize();
+                        var many = 1 + rng.Next(3);
+                        for (var q = 0; q < many; q++)
+                        {
+                            var s = Mathf.Pow(PropMesh.Rand(rng, 0.45f, 1.15f), 2f) * 1.25f;
+                            var at = new Vector3(a.x, 0.07f, a.z) + side * (PropMesh.Rand(rng, 0f, 0.07f) + 0.05f * q)
+                                     + new Vector3(PropMesh.Rand(rng, -0.04f, 0.04f), 0, PropMesh.Rand(rng, -0.04f, 0.04f));
+                            shapes.Stone(at, Quaternion.Euler(PropMesh.Rand(rng, -20, 20), PropMesh.Rand(rng, 0, 360), PropMesh.Rand(rng, -20, 20)),
+                                         new Vector3(0.05f, 0.042f, 0.042f) * s, PropMesh.StoneColour(rng, false) * 0.62f, rng, 0);
+                        }
                         BoulderCount++;
                     }
                 }

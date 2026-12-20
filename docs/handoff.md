@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-20 — Sadok (@sadokkk444), Yusf's new map look (#139) moved into Unity (#138)
+- Done: the files of #139 (lands, the ground's three pictures, props, river) and its shaders are in `unity/Assets/Map/`, copied from `feature/106-map-look`; the firs, broadleaves and cut stones of his new `MapProps.cs` are in `PropMesh.cs`, his boulders, light, camera and grade in `MapDressing`/`MapSetup`. The pictures match his renders. EditMode tests: 20 passed.
+- Fixed again: his new float hashes (`MapNoise.hlsl` `hash31`, `hash21` in Water and River) are whole-number ones here, or the grid of thin lines comes back.
+- For Yusf: tree shadows are fainter than in your renders (your test uses a 4096 shadow map; `Mobile_RPAsset` has 1024, left as is). Building the dressing takes about 4 s on a PC now: too slow for a phone. "Set Up Map Scene" no longer copies from `art/`, so it can't bring back the old map before #139 merges.
+- Next: Yusf reviews #139; then #138's PR. Sadok uses Codex to improve the look on top of this.
+
 ## 2026-12-19 — Sadok (@sadokkk444), the 3D map in Unity (#138), with Yusf's permission
 - Done: Yusf's map is in `unity/Assets/Map/`, scene `Map.unity`. The trees, rocks, river and sea foam are built when the scene loads (about 1 s), not saved, so the scene is 32 KB. The pictures match Yusf's renders patch by patch. Three EditMode tests: every land is in the model, the meshes can be read, the right land under each label.
 - Fixed while moving it: thin bright lines in a grid across the sea (the noise hash rounded differently on two sides of each lattice line; now whole-number arithmetic, also in Cliff and River). His test project was in gamma colour space: here the sun is 2.6 for his 1.4 and the trees' vertex colours are converted.

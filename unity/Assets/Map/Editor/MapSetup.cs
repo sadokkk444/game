@@ -1,5 +1,5 @@
 // Game > Map (#138): brings Yusf's 3D map (art/map/fantasy/3d) into the project and makes the Map scene, as
-// his test script did (art/map/fantasy/3d/unity-test). In batch mode:
+// his test script did (art/map/fantasy/3d/unity-test/Editor/MapUrp.cs, as of #139). In batch mode:
 //   Unity.exe -batchmode -quit -projectPath unity -executeMethod Game.Map.EditorTools.MapSetup.Run
 using System.IO;
 using UnityEditor;
@@ -16,14 +16,16 @@ namespace Game.Map.EditorTools
         public const string ScenePath = Folder + "/Map.unity";
         public const string Glb = Folder + "/Data/lands.glb";
         private const string Ground = Folder + "/Data/ground.jpg";
+        private const string GroundNormal = Folder + "/Data/ground-normal.jpg";
+        private const string GroundKinds = Folder + "/Data/ground-kinds.jpg";
         private const string Materials = Folder + "/Materials";
-        private static readonly string[] DataFiles = { "lands.glb", "ground.jpg", "props.json", "river.json" };
+        private static readonly string[] DataFiles = { "lands.glb", "ground.jpg", "ground-normal.jpg", "ground-kinds.jpg", "props.json", "river.json" };
 
-        /// <summary>Everything: the map's files, their import settings, the materials and the scene.</summary>
+        /// <summary>The scene again, from the map's files in Assets/Map/Data and their import settings.</summary>
         [MenuItem("Game/Map/Set Up Map Scene")]
         public static void Run()
         {
-            CopyFromArt();
+            ImportSettings();
             BuildScene();
             Debug.Log("Map: Assets/Map/Map.unity is ready.");
         }
@@ -37,19 +39,33 @@ namespace Game.Map.EditorTools
             foreach (var name in DataFiles)
                 File.Copy(Path.Combine(art, name), Path.Combine(Application.dataPath, "Map", "Data", name), true);
             AssetDatabase.Refresh();
+            ImportSettings();
+        }
 
-            // ground.jpg at its real size (2880 x 1620): Unity's defaults would squeeze it to 2048 x 2048.
-            var texture = (TextureImporter)AssetImporter.GetAtPath(Ground);
-            texture.maxTextureSize = 4096;
-            texture.npotScale = TextureImporterNPOTScale.None;
-            texture.wrapMode = TextureWrapMode.Clamp;
-            texture.anisoLevel = 8;
-            texture.SaveAndReimport();
+        /// <summary>The ground's three pictures at their real size (3840 x 2160): Unity's defaults would squeeze them
+        /// to 2048. The normal map and the kinds hold numbers, not colours, so no sRGB.</summary>
+        private static void ImportSettings()
+        {
+            foreach (var (path, colour) in new[] { (Ground, true), (GroundNormal, false), (GroundKinds, false) })
+            {
+                var texture = (TextureImporter)AssetImporter.GetAtPath(path);
+                texture.sRGBTexture = colour;
+                texture.maxTextureSize = 4096;
+                texture.npotScale = TextureImporterNPOTScale.None;
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.anisoLevel = 8;
+                if (!colour) texture.textureCompression = TextureImporterCompression.CompressedHQ;
+                texture.SaveAndReimport();
+            }
             AssetDatabase.ImportAsset(Glb, ImportAssetOptions.ForceUpdate);
         }
 
+        /// <summary>See the sun in BuildScene.</summary>
+        public const float SunIntensity = 2.6f;
+
         public static void BuildScene()
         {
+            made.Clear();
             Directory.CreateDirectory(Path.Combine(Application.dataPath, "Map", "Materials"));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -59,22 +75,21 @@ namespace Game.Map.EditorTools
             map.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             UseMapMaterials(map);
 
-            // The sun from the north-west, fairly low, warm.
+            // A warm sun, fairly low, from the west-south-west, so the faces the camera sees are lit.
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1f, 0.93f, 0.80f);
-            // 2.6 here looks like Yusf's 1.4: his test project was in gamma colour space, this one is linear. His 1.4
-            // was 1.4 ^ 2.2 = 2.1 in linear terms, and the rest makes up for sun and sky adding up brighter in gamma.
-            // Checked against his renders (art/map/fantasy/3d/unity-test), patch by patch.
-            sun.intensity = 2.6f;
+            // SunIntensity here looks like Yusf's 1.42: his test project is in gamma colour space, this one is linear,
+            // where the same light adds up darker. Checked against his renders (art/map/fantasy/3d/unity-test), patch by patch.
+            sun.intensity = SunIntensity;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.75f;
-            sun.transform.rotation = Quaternion.Euler(42f, 135f, 0f);
+            sun.shadowStrength = 0.88f;
+            sun.transform.rotation = Quaternion.Euler(40f, 68f, 0f);
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.60f, 0.70f, 0.85f);
-            RenderSettings.ambientEquatorColor = new Color(0.50f, 0.52f, 0.50f);
-            RenderSettings.ambientGroundColor = new Color(0.25f, 0.22f, 0.20f);
+            RenderSettings.ambientSkyColor = new Color(0.42f, 0.50f, 0.64f);
+            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.36f, 0.38f);
+            RenderSettings.ambientGroundColor = new Color(0.20f, 0.17f, 0.14f);
             RenderSettings.skybox = null;
 
             // The sea: its shallows and foam come from MapDressing at load.
@@ -87,8 +102,9 @@ namespace Game.Map.EditorTools
             waterRenderer.sharedMaterial = MapMaterial("Water");
             waterRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            // Yusf's colour grade, off: it never ran in his test project (his renders have no vignette), so the map
-            // we approved has none. Turn the Post object on to try it.
+            // Yusf's colour grade, off: it never runs in his test project (its renderer, made in code, has no
+            // post-processing data, and his renders have no vignette), so the map he shows has none. Turn the Post
+            // object on to try it.
             var volume = new GameObject("Post").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = Grade();
@@ -100,14 +116,14 @@ namespace Game.Map.EditorTools
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.05f, 0.20f, 0.36f);
             cam.orthographic = true;
-            cam.orthographicSize = 6.3f;
+            cam.orthographicSize = 6.0f;
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 300f;
             var camData = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             camData.renderPostProcessing = true;
             camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             var look = new Vector3(1.3f, 0.3f, 0.35f);
-            cam.transform.rotation = Quaternion.Euler(46f, 0f, 0f);
+            cam.transform.rotation = Quaternion.Euler(54f, 0f, 0f);
             cam.transform.position = look - cam.transform.forward * 40f;
 
             // The trees, rocks, river and foam, built at load.
@@ -126,60 +142,76 @@ namespace Game.Map.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>The lands' tops get ground.jpg at full size, and their cliffs Yusf's Map/Cliff shader.</summary>
+        /// <summary>The lands' tops get Yusf's Map/Ground shader with the ground's three pictures, and their cliffs
+        /// his Map/Cliff shader.</summary>
         private static void UseMapMaterials(GameObject map)
         {
-            var full = AssetDatabase.LoadAssetAtPath<Texture2D>(Ground);
-            var ground = AssetDatabase.LoadAssetAtPath<Material>(Materials + "/Ground.mat");
+            var ground = MapMaterial("Ground");
+            ground.SetTexture("_Ground", AssetDatabase.LoadAssetAtPath<Texture2D>(Ground));
+            ground.SetTexture("_Relief", AssetDatabase.LoadAssetAtPath<Texture2D>(GroundNormal));
+            ground.SetTexture("_Kinds", AssetDatabase.LoadAssetAtPath<Texture2D>(GroundKinds));
+            EditorUtility.SetDirty(ground);
+            var cliff = MapMaterial("Cliff");
             foreach (var r in map.GetComponentsInChildren<Renderer>())
             {
                 var materials = r.sharedMaterials;
                 for (var i = 0; i < materials.Length; i++)
                 {
                     if (materials[i] == null) continue;
-                    if (materials[i].name.StartsWith("cliff")) { materials[i] = MapMaterial("Cliff"); continue; }
-                    if (!materials[i].name.StartsWith("ground")) continue;
-                    if (ground == null)
-                    {
-                        ground = new Material(materials[i]) { name = "Ground" };
-                        if (ground.HasProperty("baseColorTexture")) ground.SetTexture("baseColorTexture", full);
-                        if (ground.HasProperty("_BaseMap")) ground.SetTexture("_BaseMap", full);
-                        ground.mainTexture = full;
-                        if (ground.HasProperty("baseColorFactor")) ground.SetColor("baseColorFactor", new Color(0.97f, 0.97f, 0.95f));
-                        AssetDatabase.CreateAsset(ground, Materials + "/Ground.mat");
-                    }
-                    materials[i] = ground;
+                    if (materials[i].name.StartsWith("cliff")) materials[i] = cliff;
+                    else if (materials[i].name.StartsWith("ground")) materials[i] = ground;
                 }
                 r.sharedMaterials = materials;
             }
         }
 
-        /// <summary>One of Yusf's materials (Assets/Map/Materials), made from its Map/... shader if missing.</summary>
+        /// <summary>One of the map's materials (Assets/Map/Materials), set back to its Map/... shader's own values
+        /// each time, as Yusf's script makes them new: a value kept from an older shader would win over the new one.</summary>
         private static Material MapMaterial(string name)
         {
             var path = $"{Materials}/{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null) return material;
             var shader = AssetDatabase.LoadAssetAtPath<Shader>($"{Folder}/Shaders/{name}.shader") ?? throw new System.InvalidOperationException($"Map/{name} shader missing");
-            material = new Material(shader) { name = name };
-            AssetDatabase.CreateAsset(material, path);
+            var fresh = new Material(shader) { name = name };
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                AssetDatabase.CreateAsset(fresh, path);
+                return fresh;
+            }
+            if (!made.Add(name)) return material;   // already set back during this build
+            EditorUtility.CopySerialized(fresh, material);
+            Object.DestroyImmediate(fresh);
+            EditorUtility.SetDirty(material);
             return material;
         }
+
+        private static readonly System.Collections.Generic.HashSet<string> made = new();
 
         private static VolumeProfile Grade()
         {
             const string path = Folder + "/Grade.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
-            if (profile != null) return profile;
+            if (profile != null)
+            {
+                // Yusf's values as of #139.
+                if (profile.TryGet<ColorAdjustments>(out var adjust))
+                {
+                    adjust.saturation.Override(7f);
+                    adjust.contrast.Override(8f);
+                    adjust.postExposure.Override(0f);
+                    EditorUtility.SetDirty(adjust);
+                }
+                return profile;
+            }
             profile = ScriptableObject.CreateInstance<VolumeProfile>();
             profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.Neutral);
             var bloom = profile.Add<Bloom>(true);
             bloom.intensity.Override(0.35f);
             bloom.threshold.Override(1.1f);
             var colour = profile.Add<ColorAdjustments>(true);
-            colour.saturation.Override(22f);
-            colour.contrast.Override(20f);
-            colour.postExposure.Override(-0.1f);
+            colour.saturation.Override(7f);
+            colour.contrast.Override(8f);
+            colour.postExposure.Override(0f);
             profile.Add<Vignette>(true).intensity.Override(0.22f);
             AssetDatabase.CreateAsset(profile, path);
             foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);

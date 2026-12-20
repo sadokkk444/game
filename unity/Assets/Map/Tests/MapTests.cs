@@ -61,7 +61,7 @@ namespace Game.Map.Tests
             {
                 var dressing = scene.GetRootGameObjects().Select(g => g.GetComponentInChildren<MapDressing>()).First(d => d != null);
                 if (!dressing.Built) dressing.Build();
-                Assert.That(dressing.PropCount, Is.GreaterThan(15000), "trees and rocks");
+                Assert.That(dressing.PropCount, Is.GreaterThan(12000), "trees and rocks");   // about 13,300 spots in props.json (#139)
                 Assert.That(dressing.BoulderCount, Is.GreaterThan(100), "boulders at the cliffs");
                 Assert.IsNotNull(Find(dressing.transform, "River"), "the river");
                 CollectionAssert.AreEquivalent(LandIds(), dressing.Grid.Lands.Skip(1), "the grid's lands");
