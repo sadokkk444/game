@@ -9,11 +9,13 @@ using UnityEngine.Rendering;
 namespace Game.Map
 {
     /// <summary>A mesh of separate triangles, each with its own vertices.</summary>
-    public sealed class PropMesh
+    public sealed partial class PropMesh
     {
         private readonly List<Vector3> v = new();
         private readonly List<Vector3> n = new();
-        private readonly List<Color> c = new();
+        // The shader needs RGB and a three-state alpha flag. Pack them into four bytes per vertex.
+        private readonly List<Color32> c = new();
+        private readonly bool linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
 
         public int VertexCount => v.Count;
 
@@ -26,7 +28,8 @@ namespace Game.Map
             var index = new int[v.Count];
             for (var i = 0; i < index.Length; i++) index[i] = i;
             mesh.SetTriangles(index, 0);
-            mesh.RecalculateBounds();
+            // Render-only generated chunks never need a CPU mesh copy on the phone.
+            if (Application.isPlaying) mesh.UploadMeshData(true);
             return mesh;
         }
 
@@ -43,16 +46,16 @@ namespace Game.Map
             {
                 case "pine":
                 case "snowpine":
-                    Fir(at, lean, 0.024f * s * Rand(r, 0.85f, 1.15f), 0.078f * s * Rand(r, 0.85f, 1.2f), Vary(Random3(r, new Color(0.13f, 0.27f, 0.065f), new Color(0.20f, 0.34f, 0.075f), new Color(0.09f, 0.215f, 0.070f)), r, 0.15f), trunk, kind == "snowpine" ? 0.55f : 0f, r);
+                    Fir(at, lean, 0.035f * s * Rand(r, 0.85f, 1.15f), 0.113f * s * Rand(r, 0.85f, 1.2f), Vary(Random3(r, new Color(0.10f, 0.285f, 0.135f), new Color(0.195f, 0.355f, 0.102f), new Color(0.075f, 0.22f, 0.128f)), r, 0.15f), trunk, kind == "snowpine" ? 0.55f : 0f, r);
                     break;
                 case "leafy":
-                    Broadleaf(at, lean, 0.030f * s, Vary(Random3(r, new Color(0.23f, 0.37f, 0.065f), new Color(0.32f, 0.42f, 0.085f), new Color(0.17f, 0.30f, 0.06f)), r, 0.15f), trunk, r);
+                    Broadleaf(at, lean, 0.044f * s, Vary(Random3(r, new Color(0.23f, 0.37f, 0.065f), new Color(0.32f, 0.42f, 0.085f), new Color(0.17f, 0.30f, 0.06f)), r, 0.15f), trunk, r);
                     break;
                 case "autumn":
-                    Broadleaf(at, lean, 0.028f * s, Vary(Random3(r, new Color(0.42f, 0.19f, 0.06f), new Color(0.44f, 0.30f, 0.09f), new Color(0.31f, 0.13f, 0.055f)), r, 0.15f), trunk, r);
+                    Broadleaf(at, lean, 0.040f * s, Vary(Random3(r, new Color(0.66f, 0.285f, 0.046f), new Color(0.62f, 0.414f, 0.045f), new Color(0.47f, 0.137f, 0.039f)), r, 0.15f), trunk, r);
                     break;
                 case "bush":
-                    Clump(at + Vector3.up * 0.004f * s, lean, new Vector3(0.013f, 0.009f, 0.012f) * s, Vary(Random3(r, new Color(0.20f, 0.27f, 0.08f), new Color(0.29f, 0.30f, 0.11f), new Color(0.14f, 0.20f, 0.06f)), r, 0.2f), r);
+                    Clump(at + Vector3.up * 0.004f * s, lean, new Vector3(0.018f, 0.014f, 0.017f) * s, Vary(Random3(r, new Color(0.20f, 0.27f, 0.08f), new Color(0.29f, 0.30f, 0.11f), new Color(0.14f, 0.20f, 0.06f)), r, 0.2f), r);
                     break;
                 case "crag":
                 case "snowcrag":
@@ -66,7 +69,7 @@ namespace Game.Map
                         var z = s * (k == 0 ? 1f : Rand(r, 0.45f, 0.8f));
                         var off = k == 0 ? Vector3.zero : Quaternion.Euler(0, Rand(r, 0, 360), 0) * new Vector3(0.036f * s, 0, 0);
                         Stone(at + off + Vector3.up * 0.012f * z, Quaternion.Euler(Rand(r, -14, 14), yaw + Rand(r, -30, 30), Rand(r, -14, 14)),
-                              new Vector3(Rand(r, 0.034f, 0.050f), Rand(r, 0.050f, 0.085f), Rand(r, 0.026f, 0.040f)) * z, col * Rand(r, 0.85f, 1.12f), r, kind == "snowcrag" ? 1f : 0f);
+                              new Vector3(Rand(r, 0.034f, 0.050f), Rand(r, 0.062f, 0.107f), Rand(r, 0.026f, 0.040f)) * z, col * Rand(r, 0.85f, 1.12f), r, kind == "snowcrag" ? 1f : 0f);
                     }
                     break;
                 }
@@ -108,7 +111,7 @@ namespace Game.Map
         // without it the trees and rocks come out lighter and greyer than Yusf chose.
         private void Point(Vector3 p, Vector3 normal, Color col)
         {
-            if (QualitySettings.activeColorSpace == ColorSpace.Linear) col = col.linear;
+            if (linear) col = col.linear;
             v.Add(p);
             n.Add(normal);
             c.Add(col);
@@ -134,6 +137,22 @@ namespace Game.Map
 
         // ------------------------------------------------------------ shapes
 
+        // Each branch used to construct a seeded Random three times for the same
+        // two values. Cache the finite seed range once, preserving the exact silhouettes.
+        private static readonly Vector2[] BranchSamples = MakeBranchSamples();
+
+        private static Vector2[] MakeBranchSamples()
+        {
+            // Seeds combine a yaw in hundredths of a degree, a tier and a point.
+            var samples = new Vector2[36001 + 3 * 977 + 6 * 31];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                var rng = new System.Random(i);
+                samples[i] = new Vector2((float)rng.NextDouble(), (float)rng.NextDouble());
+            }
+            return samples;
+        }
+
         /// <summary>A fir: ragged skirts of drooping branches, one above the other, dark inside and lighter at the tips.</summary>
         public void Fir(Vector3 at, Quaternion rot, float radius, float height, Color col, Color trunk, float snow, System.Random r)
         {
@@ -149,17 +168,17 @@ namespace Game.Map
                 float low = height * (0.13f + k * 0.72f), turn = Rand(r, 0, 360);
                 Vector3 Tip(int i, bool outer)
                 {
-                    var rng = new System.Random(i * 31 + t * 977 + (int)(turn * 100));
-                    var reach = outer ? Rand(rng, 0.78f, 1.22f) : Rand(rng, 0.42f, 0.62f);
-                    return at + rot * (Quaternion.Euler(0, turn + (i + (outer ? 0 : 0.5f)) * 360f / points, 0) * new Vector3(wide * reach, low + (outer ? -0.035f : 0.02f) * height * Rand(rng, 0.4f, 1.4f), 0));
+                    var sample = BranchSamples[i * 31 + t * 977 + (int)(turn * 100)];
+                    var reach = outer ? Mathf.Lerp(0.78f, 1.22f, sample.x) : Mathf.Lerp(0.42f, 0.62f, sample.x);
+                    return at + rot * (Quaternion.Euler(0, turn + (i + (outer ? 0 : 0.5f)) * 360f / points, 0) * new Vector3(wide * reach, low + (outer ? -0.035f : 0.02f) * height * Mathf.Lerp(0.4f, 1.4f, sample.y), 0));
                 }
                 var white = snow * (0.6f + 0.4f * k);
-                Color tip = Color.Lerp(Tone(col, 1.35f), snowColour, white), inside = Tone(col, 0.42f), crown = Color.Lerp(Tone(col, 0.95f), snowColour, white);
+                Color tip = Color.Lerp(Tone(col, 1.02f + 0.68f * k), snowColour, white), inside = Tone(col, 0.56f + 0.36f * k), crown = Color.Lerp(Tone(col, 0.81f + 0.9f * k), snowColour, white);
                 for (var i = 0; i < points; i++)
                 {
                     Vector3 a = Tip(i, true), m = Tip(i, false), b = Tip((i + 1) % points, true);
                     var o = (a + b) * 0.5f - (at + rot * Vector3.up * low);
-                    var nn = (o.normalized + Vector3.up * 0.55f).normalized;
+                    var nn = (o.normalized + Vector3.up * 0.86f).normalized;
                     Vector3 na = ((a - top).normalized * 0.4f + nn).normalized, nb = ((b - top).normalized * 0.4f + nn).normalized;
                     Tri(a, top, m, na, nn, nn, tip, crown, inside, nn);
                     Tri(m, top, b, nn, nn, nb, inside, crown, tip, nn);
@@ -178,6 +197,23 @@ namespace Game.Map
                 var off = k == 0 ? new Vector3(0, size * 1.10f, 0)
                     : Quaternion.Euler(0, k * 360f / (clumps - 1) + Rand(r, -40, 40), 0) * new Vector3(size * Rand(r, 0.35f, 0.62f), size * Rand(r, 0.70f, 1.35f), 0);
                 Clump(at + rot * off, rot, new Vector3(s, s * Rand(r, 0.72f, 0.95f), s * Rand(r, 0.8f, 1.1f)), Tone(col, Rand(r, 0.82f, 1.15f)), r);
+            }
+        }
+
+        // Fan-shaped blades with dark roots. The wind is pinned at the base by the alpha flag.
+        public void Tuft(Vector3 at, float size, System.Random rng)
+        {
+            var tip = Color.Lerp(new Color(0.33f, 0.49f, 0.074f), new Color(0.74f, 0.67f, 0.18f), (float)rng.NextDouble());
+            var root = new Color(0.13f, 0.19f, 0.045f, 0.5f);
+            for (int i = 0; i < 7; i++)
+            {
+                float angle = i * 2.4f + Rand(rng, -0.26f, 0.26f);
+                var direction = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                var basePoint = at + (direction * 0.21f - Vector3.up * 0.19f) * size;
+                var edge = Vector3.Cross(Vector3.up, direction) * (size * 0.155f);
+                var end = at + (Vector3.up * Rand(rng, 0.45f, 1.25f) + direction * Rand(rng, 0.28f, 0.86f)) * size;
+                var normal = (Vector3.up - direction * 0.74f).normalized;
+                Tri(basePoint - edge, end, basePoint + edge, normal, Vector3.up, normal, root, tip, root, normal);
             }
         }
 
@@ -262,7 +298,7 @@ namespace Game.Map
                 if (Vector3.Dot(nn, mid - at) < 0) nn = -nn;
                 if (nn.y < -0.55f) continue;   // never seen from above
                 var up = Mathf.InverseLerp(-size.y, size.y, mid.y - at.y);
-                var k2 = Tone(col, Mathf.Lerp(0.62f, 1.10f, up));
+                var k2 = Tone(col, Mathf.Lerp(0.51f, 1.18f, up));
                 if (snow > 0 && nn.y > 0.45f) k2 = new Color(0.88f, 0.91f, 0.96f, 0.5f);
                 Tri(a, b, d, nn, nn, nn, k2, k2, k2, nn);
             }

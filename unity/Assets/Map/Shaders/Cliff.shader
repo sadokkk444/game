@@ -53,11 +53,15 @@ Shader "Map/Cliff"
                 col *= lerp(0.38, 1, smoothstep(0.0, 0.55, i.uv.x));                            // dark between the blocks
                 col = lerp(col, half3(0.36, 0.38, 0.16) * lerp(0.7, 1.2, grain), smoothstep(0.62, 0.9, n.y + 0.35 * (grain - 0.5)) * 0.45);  // grass on the ledges
                 float foot = p.y - _Sea - 0.035 * noise3(p * 12);
-                col *= lerp(0.55, 1, smoothstep(0.0, 0.16, foot));
+                col *= lerp(0.33, 1, smoothstep(0.0, 0.20, foot));
                 col = lerp(_Wet.rgb, col, smoothstep(-0.01, 0.02, foot));
                 float3 f = normalize(cross(ddy(p), ddx(p))); n = normalize(n + 1.1 * (dot(f, n) < 0 ? -f : f));   // the block's own flat faces
                 n = bump(n, p, cracks * 0.012 + layer * 0.004 + grain * 0.003);
-                return half4(col * mapLight(n, p, 0.1), 1);
+                half3 lit = col * mapLight(n, p, 0.08);
+                float wet = 1 - smoothstep(0, 0.15, foot);
+                lit += half3(0.014, 0.092, 0.116) * wet * (0.6 + layer);
+                lit *= lerp(half3(0.72, 0.76, 0.89), half3(1.08, 1.0, 0.91), smoothstep(0.01, 0.31, foot));
+                return half4(mapAir(lit, p), 1);
             }
             ENDHLSL
         }

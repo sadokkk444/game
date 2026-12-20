@@ -1,4 +1,4 @@
-// Test shader for the river (URP): turquoise water (the asset sheet's #1FA6AB), deeper in the middle,
+// Water shader for the river (URP): turquoise water (the asset sheet's #1FA6AB), deeper in the middle,
 // flowing ripples along the river, light edges where it meets the banks, and the sun's glint.
 Shader "Map/River"
 {
@@ -18,6 +18,7 @@ Shader "Map/River"
             Tags { "LightMode"="UniversalForward" }
             Offset -1, -1
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -25,6 +26,7 @@ Shader "Map/River"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
+            TEXTURE2D(_StrategyMapTerrain); SAMPLER(sampler_StrategyMapTerrain);
             CBUFFER_START(UnityPerMaterial)
                 half4 _Shallow, _Deep, _Edge, _Sky;
             CBUFFER_END
@@ -69,8 +71,17 @@ Shader "Map/River"
                 float2 q = float2(i.uv.x * 5 + noise(w * 14) * 1.5, i.uv.y * 11 - t);
                 float ripple = noise(q) * 0.5 + noise(q * float2(2.1, 2.7) + 7) * 0.3 + noise(w * 60) * 0.2;
 
-                half3 col = lerp(_Deep.rgb * 0.75, _Shallow.rgb * 0.72, smoothstep(0.15, 0.75, across + (noise(w * 7) - 0.5) * 0.7));
-                col *= 0.85 + 0.3 * ripple;
+                float2 terrainUV = i.positionWS.xz / float2(25, 14.5) + 0.5;
+                float depth = i.positionWS.y - SAMPLE_TEXTURE2D(_StrategyMapTerrain, sampler_StrategyMapTerrain, terrainUV).r;
+                float sandbar = 1 - smoothstep(0, 0.046, depth + 0.014 * (ripple - 0.5));
+                float shallows = saturate(0.61 * sandbar + 0.52 * across + 0.36 * (noise(w * 9) - 0.5));
+                half3 col = lerp(_Deep.rgb * half3(0.56, 0.64, 0.93), _Shallow.rgb * 1.39, shallows);
+                float streak = abs(noise(float2(q.x * 4 + noise(w * 28), q.y * 0.58 - t)) - 0.5);
+                col += half3(0.21, 0.49, 0.48) * (1 - smoothstep(0.01, 0.088, streak)) * smoothstep(0.46, 0.71, ripple);
+                col = lerp(col, _Edge.rgb, (1 - smoothstep(0.001, 0.010, depth)) * (0.04 + 0.25 * ripple));
+                // Narrow glints on the fast current break up the solid blue ribbon.
+                col *= 0.70 + 0.60 * ripple;
+                col += half3(0.07, 0.18, 0.20) * smoothstep(0.59, 0.78, ripple);
                 float rapids = smoothstep(0.66, 0.82, ripple + 0.10 * noise(w * 3)) * smoothstep(0.45, 0.75, noise(float2(i.uv.y * 1.7, 3)));   // white water, only in some stretches
                 col = lerp(col, _Edge.rgb, rapids * 0.65);
 
@@ -80,7 +91,7 @@ Shader "Map/River"
                 float3 h = normalize(sun.direction + view);
                 float spec = pow(saturate(dot(n, h)), 120) * 0.6;
                 float fres = pow(1 - saturate(dot(n, view)), 4) * 0.3;
-                float shadow = lerp(0.6, 1.0, sun.shadowAttenuation);
+                float shadow = lerp(0.39, 1.0, sun.shadowAttenuation);
                 col = lerp(col, _Sky.rgb, fres);
                 col = col * (0.75 + 0.35 * saturate(dot(n, sun.direction))) * shadow + spec * sun.color * shadow;
                 return half4(col, 1);

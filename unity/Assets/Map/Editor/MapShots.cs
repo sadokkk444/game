@@ -25,6 +25,16 @@ namespace Game.Map.EditorTools
             var map = GameObject.Find("Map").transform;
             var (pos, rot) = (cam.transform.position, cam.transform.rotation);
 
+            long triangles = 0;
+            // Ordinary scene searches skip the DontSave dressing meshes.
+            foreach (var root in cam.gameObject.scene.GetRootGameObjects())
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+            {
+                var mesh = filter.sharedMesh;
+                if (mesh == null) continue;
+                for (int i = 0; i < mesh.subMeshCount; i++) triangles += mesh.GetIndexCount(i) / 3;
+            }
+            Debug.Log($"Map: {triangles} scene triangles before culling, quality {QualitySettings.names[QualitySettings.GetQualityLevel()]}");
             Shoot(cam, Path.Combine(folder, "map.png"));
             cam.orthographic = false;
             cam.fieldOfView = 35f;
@@ -32,6 +42,12 @@ namespace Game.Map.EditorTools
             Close(cam, map, "pearlport", new Vector3(-1.5f, 2.2f, -3.2f), new Vector3(0.8f, 0f, 0f), Path.Combine(folder, "coast-pearlport.png"));
             Close(cam, map, "midvale", new Vector3(-0.4f, 1.9f, -2.4f), new Vector3(0f, 0f, 0.2f), Path.Combine(folder, "vale-midvale.png"));
             Close(cam, map, "mirage", new Vector3(0.9f, 0.9f, -3.0f), new Vector3(0.3f, -0.05f, -0.9f), Path.Combine(folder, "cliffs-mirage.png"));
+            cam.transform.position = new Vector3(-6.25f, 2.65f, -1.95f);
+            cam.transform.LookAt(new Vector3(-6.95f, 0.36f, 1.6f));
+            Shoot(cam, Path.Combine(folder, "forest.png"));
+            cam.transform.position = new Vector3(2.79f, 1.85f, -8.59f);
+            cam.transform.LookAt(new Vector3(1.35f, 0.31f, -5.24f));
+            Shoot(cam, Path.Combine(folder, "sails.png"));
             cam.orthographic = true;
             cam.transform.SetPositionAndRotation(pos, rot);
             Debug.Log("Map: pictures saved in " + folder);

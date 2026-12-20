@@ -50,6 +50,20 @@ half3 mapLight(float3 n, float3 p, float wrap)
 {
     Light sun = GetMainLight(TransformWorldToShadowCoord(p));
     float d = saturate((dot(n, sun.direction) + wrap) / (1 + wrap));
-    return sun.color * d * sun.shadowAttenuation + SampleSH(n);
+    // Broad banks of moving cloud shadow. Project the same pattern on the crowns and the hills.
+    float3 sky = float3(p.xz + sun.direction.xz * p.y, 9.3);
+    sky.xy += float2(0.031, -0.016) * _Time.y;
+    float cloud = noise3(sky * 0.46) * 0.68 + noise3(sky * 1.14) * 0.32;
+    float light = 1 - smoothstep(0.46, 0.81, cloud) * 0.47;
+    half3 ambient = SampleSH(n) + half3(0.025, 0.047, 0.088) * (1 - d);
+    half3 beam = sun.color * d * sun.shadowAttenuation * light;
+    return ambient + beam;
+}
+
+// In the oblique views, distant slopes lose contrast against the sky.
+half3 mapAir(half3 color, float3 p)
+{
+    float mist = smoothstep(3.3, 10.5, distance(_WorldSpaceCameraPos, p)) * (1 - unity_OrthoParams.w);
+    return lerp(color, half3(0.44, 0.63, 0.90), mist * 0.44);
 }
 #endif

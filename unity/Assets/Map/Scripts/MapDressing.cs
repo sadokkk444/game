@@ -29,6 +29,9 @@ namespace Game.Map
         [SerializeField] private Material riverMaterial;
         [SerializeField] private Renderer water;
 
+        private static readonly int ContactId = Shader.PropertyToID("_StrategyMapContact");
+        private static readonly int TerrainId = Shader.PropertyToID("_StrategyMapTerrain");
+        private Texture2D contact, terrain;
         private GameObject built;
         private readonly List<Object> made = new();
 
@@ -50,14 +53,48 @@ namespace Game.Map
             built = new GameObject("Dressing (built at load)") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable };
             built.transform.SetParent(transform, false);
             var riverPath = River();
+            TerrainShading();
             Props(riverPath);
+            RiverBanks(riverPath);
             Boulders();
             Coast();
+            var ships = new PropMesh();
+            var routes = new (float x, float z, float heading, float scale)[]
+            {
+                (-7.55f, 5.55f, -28, 0.84f),
+                (1.38f, 5.9f, 156, 1.06f),
+                (3.28f, 4.60f, 143, 0.65f),
+                (10.7f, -3.55f, 31, 0.93f),
+                (1.5f, -5.82f, -21, 1.12f),
+                (-7.85f, -3.92f, 205, 0.79f),
+            };
+            // Pack each boat's inverse planar transform for the foam in Water.shader.
+            var wakes = new Vector4[routes.Length];
+            for (int i = 0; i < routes.Length; i++)
+            {
+                var (x, z, heading, scale) = routes[i];
+                ships.Boat(x, z, heading, scale);
+                float yaw = heading * Mathf.Deg2Rad;
+                wakes[i] = new Vector4(x, z, Mathf.Cos(yaw) / scale, -Mathf.Sin(yaw) / scale);
+            }
+            if (water != null)
+            {
+                var block = new MaterialPropertyBlock();
+                water.GetPropertyBlock(block);
+                block.SetVectorArray("_Wakes", wakes);
+                water.SetPropertyBlock(block);
+            }
+            Add("Trading sails", Keep(ships.ToMesh("Trading sails")), propsMaterial, ShadowCastingMode.On);
             BuildSeconds = (float)watch.Elapsed.TotalSeconds;
         }
 
         public void Clear()
         {
+            if (contact != null && Shader.GetGlobalTexture(ContactId) == contact)
+                Shader.SetGlobalTexture(ContactId, Texture2D.blackTexture);
+            if (terrain != null && Shader.GetGlobalTexture(TerrainId) == terrain)
+                Shader.SetGlobalTexture(TerrainId, Texture2D.blackTexture);
+            terrain = contact = null;
             foreach (var o in made) Kill(o);
             made.Clear();
             if (built != null) Kill(built);
@@ -65,6 +102,40 @@ namespace Game.Map
             Grid = null;
             PropCount = BoulderCount = 0;
             if (water != null) water.SetPropertyBlock(null);
+        }
+
+        // Red holds the riverbed height. Green measures how enclosed a point is by nearby slopes.
+        // Work on the same grid as picking so the shading continues across territory borders.
+        private void TerrainShading()
+        {
+            int w = Grid.Width, h = Grid.Depth;
+            var data = new Color[w * h];
+            for (int z = 0; z < h; z++)
+            for (int x = 0; x < w; x++)
+            {
+                Grid.Sample(LandGrid.Area.xMin + (x + 0.5f) * LandGrid.Cell,
+                    LandGrid.Area.yMin + (z + 0.5f) * LandGrid.Cell, out float y, out _);
+                data[z * w + x].r = y;
+            }
+            for (int z = 18; z < h - 18; z++)
+            for (int x = 18; x < w - 18; x++)
+            {
+                int i = z * w + x;
+                float y = data[i].r;
+                if (y <= SeaLevel) continue;
+                float Hollow(int dx, int dz)
+                {
+                    int offset = dx + dz * w;
+                    return Mathf.Max(0, data[i - offset].r + data[i + offset].r - 2 * y);
+                }
+                data[i].g = Mathf.Clamp01((Hollow(5, 0) + Hollow(0, 5)) * 2.5f
+                    + (Hollow(12, 12) + Hollow(12, -12) + Hollow(18, 0) + Hollow(0, 18)) * 0.85f);
+            }
+            terrain = Keep(new Texture2D(w, h, TextureFormat.RGHalf, false, true)
+                { name = "Riverbed and slope occlusion", wrapMode = TextureWrapMode.Clamp });
+            terrain.SetPixels(data);
+            terrain.Apply(false, true);
+            Shader.SetGlobalTexture(TerrainId, terrain);
         }
 
         // ------------------------------------------------------------ the river
@@ -129,6 +200,45 @@ namespace Game.Map
             return false;
         }
 
+        // Find the actual waterline in the height field. The river mesh overlaps the banks.
+        private void RiverBanks(List<RiverPoint> path)
+        {
+            var bank = new PropMesh();
+            var rng = new System.Random(317);
+            for (int i = 1; i + 1 < path.Count; i++)
+            {
+                var p = path[i];
+                var side = Vector3.Cross(Vector3.up, path[i + 1].At - path[i - 1].At).normalized;
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    if (rng.NextDouble() < 0.33) continue;
+                    for (float d = 0.01f; d < p.Half + 0.03f; d += 0.01f)
+                    {
+                        var v = p.At + side * (sign * d);
+                        if (!Grid.Sample(v.x, v.z, out float y, out _) || y < p.At.y) continue;
+                        if (y - p.At.y > 0.035f) break;
+                        v.y = y;
+                        float s = PropMesh.Rand(rng, 0.52f, 1.5f);
+                        if (rng.NextDouble() < 0.63)
+                        {
+                            bank.Stone(v - side * (sign * 0.005f), Quaternion.Euler(0, rng.Next(360), 0),
+                                new Vector3(0.024f, 0.014f, 0.02f) * s, PropMesh.StoneColour(rng, false), rng, 0);
+                        }
+                        if (rng.NextDouble() < 0.69)
+                        {
+                            bank.Tuft(v + side * (sign * 0.012f), 0.046f * s, rng);
+                            if (s > 1.18f)
+                                bank.Clump(v + side * (sign * 0.028f), Quaternion.identity, new Vector3(0.043f, 0.033f, 0.044f),
+                                    new Color(0.32f, 0.43f, 0.113f), rng);
+                        }
+                        break;
+                    }
+                }
+            }
+            if (bank.VertexCount != 0)
+                Add("Reeds and gravel", Keep(bank.ToMesh("Reeds and gravel")), propsMaterial, ShadowCastingMode.On);
+        }
+
         // ------------------------------------------------------------ trees and rocks
 
         /// <summary>The spots of props.json, per kind [map x, map y, size], in chunks on a 4 x 3 grid so the
@@ -137,7 +247,9 @@ namespace Game.Map
         {
             if (props == null) return;
             var chunks = new SortedDictionary<int, PropMesh>();
+            var shade = new byte[ShadeWidth * ShadeHeight];
             var rng = new System.Random(5);
+            var grass = new System.Random(188);
             foreach (Match km in Regex.Matches(props.text, "\"(\\w+)\":\\[(\\[[^\"]*?\\])\\]"))
             {
                 var kind = km.Groups[1].Value;
@@ -152,10 +264,61 @@ namespace Game.Map
                     var key = Mathf.Clamp((int)(mx / 240f), 0, 3) + 4 * Mathf.Clamp((int)(my / 180f), 0, 2);
                     if (!chunks.TryGetValue(key, out var chunk)) chunks[key] = chunk = new PropMesh();
                     chunk.Natural(kind, at, size, rng);
+                    // Small clearings and forest margins get clusters of grass. Reuse the original
+                    // vegetation mask and an independent random stream to keep the trees unchanged.
+                    if (kind == "bush" || kind == "leafy" || kind == "autumn" || kind == "pine" && grass.Next(4) == 0)
+                    {
+                        int count = grass.Next(2, 6);
+                        for (int j = 0; j < count; j++)
+                        {
+                            var tuft = at + new Vector3(PropMesh.Rand(grass, -0.11f, 0.11f), 0, PropMesh.Rand(grass, -0.11f, 0.11f));
+                            if (!Grid.Sample(tuft.x, tuft.z, out float h, out _) || Mathf.Abs(h - y) > 0.024f) continue;
+                            tuft.y = h;
+                            chunk.Tuft(tuft, PropMesh.Rand(grass, 0.014f, 0.032f), grass);
+                        }
+                    }
+                    float radius = kind switch
+                    {
+                        "bush" or "rock" => 1.1f,
+                        "crag" or "snowcrag" or "sandcrag" => 3.8f,
+                        _ => 2.65f
+                    };
+                    StampShade(shade, mx, my, size * radius);
                     PropCount++;
                 }
             }
+            // One shared map for every land, including across their borders. Drop the CPU copy.
+            contact = Keep(new Texture2D(ShadeWidth, ShadeHeight, TextureFormat.R8, true, true)
+            {
+                name = "Map contact shade", wrapMode = TextureWrapMode.Clamp
+            });
+            contact.SetPixelData(shade, 0);
+            contact.Apply(true, true);
+            Shader.SetGlobalTexture(ContactId, contact);
             foreach (var chunk in chunks) Add("props-" + chunk.Key, Keep(chunk.Value.ToMesh("props-" + chunk.Key)), propsMaterial, ShadowCastingMode.On);
+        }
+
+        // Map coordinates start in the north-west. Offset the soft footprint away from the sun.
+        private const int ShadeWidth = 1440, ShadeHeight = 810;
+        private static void StampShade(byte[] shade, float x, float y, float radius)
+        {
+            float cx = (x + radius * 0.32f) * 1.5f;
+            float cy = ShadeHeight - (y - radius * 0.17f) * 1.5f;
+            float rx = radius * 2.25f, ry = radius * 1.5f;
+            int right = Mathf.Min(ShadeWidth - 1, (int)(cx + rx));
+            int top = Mathf.Min(ShadeHeight - 1, (int)(cy + ry));
+            for (int row = Mathf.Max(0, (int)(cy - ry)); row <= top; row++)
+            {
+                float dy = (row + 0.5f - cy) / ry;
+                for (int col = Mathf.Max(0, (int)(cx - rx)); col <= right; col++)
+                {
+                    float dx = (col + 0.5f - cx) / rx;
+                    float falloff = 1 - dx * dx - dy * dy;
+                    if (falloff <= 0) continue;
+                    int pixel = row * ShadeWidth + col;
+                    shade[pixel] = (byte)Mathf.Max(shade[pixel], 255f * falloff * falloff);
+                }
+            }
         }
 
         /// <summary>Stones at the foot of the cliffs, half in the water: along the lowest row of the cliff faces, one to

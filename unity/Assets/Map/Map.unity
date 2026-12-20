@@ -20,8 +20,8 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.42, g: 0.5, b: 0.64, a: 1}
-  m_AmbientEquatorColor: {r: 0.34, g: 0.36, b: 0.38, a: 1}
+  m_AmbientSkyColor: {r: 0.45, g: 0.58, b: 0.79, a: 1}
+  m_AmbientEquatorColor: {r: 0.32, g: 0.38, b: 0.51, a: 1}
   m_AmbientGroundColor: {r: 0.2, g: 0.17, b: 0.14, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
@@ -236,8 +236,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 1
-  m_Color: {r: 1, g: 0.93, b: 0.8, a: 1}
-  m_Intensity: 2.6
+  m_Color: {r: 1, g: 0.914, b: 0.76, a: 1}
+  m_Intensity: 3.15
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -299,7 +299,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 896708458}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.28354755, y: 0.5254694, z: -0.19125523, w: 0.7790405}
+  m_LocalRotation: {x: 0.23265177, y: 0.54995644, z: -0.16290452, w: 0.78541917}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -662,7 +662,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.1
-  far clip plane: 300
+  far clip plane: 28
   field of view: 60
   orthographic: 1
   orthographic size: 6
@@ -689,8 +689,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1545400239}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.4539905, y: 0, z: 0, w: 0.8910065}
-  m_LocalPosition: {x: 1.3, y: 32.66068, z: -23.16141}
+  m_LocalRotation: {x: 0.4305111, y: 0, z: 0, w: 0.90258527}
+  m_LocalPosition: {x: 1.3, y: 11.180043, z: -8.460485}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -712,7 +712,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1673490849
 MonoBehaviour:
   m_ObjectHideFlags: 0

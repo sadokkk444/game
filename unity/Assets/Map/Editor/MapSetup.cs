@@ -54,14 +54,16 @@ namespace Game.Map.EditorTools
                 texture.npotScale = TextureImporterNPOTScale.None;
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.anisoLevel = 8;
-                if (!colour) texture.textureCompression = TextureImporterCompression.CompressedHQ;
+                // Preserve the world-space normal and snow masks on steep, magnified faces.
+                texture.textureCompression = colour ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
+                texture.filterMode = FilterMode.Trilinear;
                 texture.SaveAndReimport();
             }
             AssetDatabase.ImportAsset(Glb, ImportAssetOptions.ForceUpdate);
         }
 
         /// <summary>See the sun in BuildScene.</summary>
-        public const float SunIntensity = 2.6f;
+        public const float SunIntensity = 3.15f;
 
         public static void BuildScene()
         {
@@ -78,17 +80,16 @@ namespace Game.Map.EditorTools
             // A warm sun, fairly low, from the west-south-west, so the faces the camera sees are lit.
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.93f, 0.80f);
-            // SunIntensity here looks like Yusf's 1.42: his test project is in gamma colour space, this one is linear,
-            // where the same light adds up darker. Checked against his renders (art/map/fantasy/3d/unity-test), patch by patch.
+            sun.color = new Color(1f, 0.914f, 0.76f);
+            // Low, warm raking light separates the tree crowns and the ridges from the valleys.
             sun.intensity = SunIntensity;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.88f;
-            sun.transform.rotation = Quaternion.Euler(40f, 68f, 0f);
+            sun.transform.rotation = Quaternion.Euler(33f, 70f, 0f);
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.42f, 0.50f, 0.64f);
-            RenderSettings.ambientEquatorColor = new Color(0.34f, 0.36f, 0.38f);
+            RenderSettings.ambientSkyColor = new Color(0.45f, 0.58f, 0.79f);
+            RenderSettings.ambientEquatorColor = new Color(0.32f, 0.38f, 0.51f);
             RenderSettings.ambientGroundColor = new Color(0.20f, 0.17f, 0.14f);
             RenderSettings.skybox = null;
 
@@ -102,13 +103,10 @@ namespace Game.Map.EditorTools
             waterRenderer.sharedMaterial = MapMaterial("Water");
             waterRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            // Yusf's colour grade, off: it never runs in his test project (its renderer, made in code, has no
-            // post-processing data, and his renders have no vignette), so the map he shows has none. Turn the Post
-            // object on to try it.
+            // Keep the sunlit edges soft without washing out the snow.
             var volume = new GameObject("Post").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = Grade();
-            volume.gameObject.SetActive(false);
 
             // The game camera: elevated, from the south, north at the top.
             var cam = new GameObject("Camera").AddComponent<Camera>();
@@ -118,13 +116,13 @@ namespace Game.Map.EditorTools
             cam.orthographic = true;
             cam.orthographicSize = 6.0f;
             cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 300f;
+            cam.farClipPlane = 28f;
             var camData = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             camData.renderPostProcessing = true;
             camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             var look = new Vector3(1.3f, 0.3f, 0.35f);
-            cam.transform.rotation = Quaternion.Euler(54f, 0f, 0f);
-            cam.transform.position = look - cam.transform.forward * 40f;
+            cam.transform.rotation = Quaternion.Euler(51f, 0f, 0f);
+            cam.transform.position = look - cam.transform.forward * 14f;
 
             // The trees, rocks, river and foam, built at load.
             var dressing = new GameObject("Dressing").AddComponent<MapDressing>();
@@ -191,30 +189,34 @@ namespace Game.Map.EditorTools
         {
             const string path = Folder + "/Grade.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
-            if (profile != null)
+            if (profile == null)
             {
-                // Yusf's values as of #139.
-                if (profile.TryGet<ColorAdjustments>(out var adjust))
-                {
-                    adjust.saturation.Override(7f);
-                    adjust.contrast.Override(8f);
-                    adjust.postExposure.Override(0f);
-                    EditorUtility.SetDirty(adjust);
-                }
-                return profile;
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, path);
             }
-            profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.Neutral);
-            var bloom = profile.Add<Bloom>(true);
-            bloom.intensity.Override(0.35f);
-            bloom.threshold.Override(1.1f);
-            var colour = profile.Add<ColorAdjustments>(true);
-            colour.saturation.Override(7f);
+
+            T Effect<T>() where T : VolumeComponent
+            {
+                if (profile.TryGet<T>(out var existing)) return existing;
+                var component = profile.Add<T>(true);
+                AssetDatabase.AddObjectToAsset(component, profile);
+                EditorUtility.SetDirty(profile);
+                return component;
+            }
+
+            Effect<Tonemapping>().mode.Override(TonemappingMode.Neutral);
+            var bloom = Effect<Bloom>();
+            bloom.active = true;
+            bloom.threshold.Override(0.94f);
+            bloom.intensity.Override(0.21f);
+            bloom.scatter.Override(0.63f);
+            bloom.highQualityFiltering.Override(true);
+            var colour = Effect<ColorAdjustments>();
+            colour.saturation.Override(4f);
             colour.contrast.Override(8f);
-            colour.postExposure.Override(0f);
-            profile.Add<Vignette>(true).intensity.Override(0.22f);
-            AssetDatabase.CreateAsset(profile, path);
-            foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
+            colour.postExposure.Override(0.16f);
+            Effect<Vignette>().intensity.Override(0.20f);
+            foreach (var component in profile.components) EditorUtility.SetDirty(component);
             return profile;
         }
     }
