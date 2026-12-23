@@ -13,12 +13,25 @@ Format:
 
 ---
 
+## 2026-12-20 — Sadok (@sadokkk444), Yusf's 7 review points on #137
+- Lost tap fixed: the answer, capital, pick and redirect buttons are off while offline. If the connection drops after one was sent, the screen sends it again when the server is back. The server keeps the first answer, and its `already-answered` reply is now shown as "Answer sent", not as an error.
+- Also fixed: the screens keep inside `Screen.safeArea` (the notch); a blocked target says why in words under the buttons; "Play against bots" no longer leaves its flag on after an error; only the tied players can answer the tie-break (worked out from `View.Ranking`, as `standings()` does); teams need 4 or 6 seats; no rich text in any label, so a name like `<size=99>A` is shown as typed.
+- New play mode tests (`DroppedConnectionTests.cs`, no graphics or server needed): a drop right after answering, and the tie-break for a tied and an untied player.
+- For Yusf: please look again at #137. The server still accepts teams with 2, 3 or 5 seats; the screens no longer offer them. Next for me: the 3D map's look (#138), before its PR.
+
 ## 2026-12-20 — Yusf (@Yusf-afk), a natural-looking 3D map (#106)
 - Done: the map was rebuilt to look like real land: mountains carved by simulated rain (`erosion.py`), a broken coast with rock cliffs, a winding river, new ground, cliff, sea and props shaders, and natural trees and stones. New pictures in `art/map/fantasy/3d/unity-test/`.
 - For Sadok (#138): please take everything in `art/map/fantasy/3d/` again, with the new `ground-normal.jpg`, `ground-kinds.jpg`, `Ground.shader` and `MapNoise.hlsl` (the READMEs say how).
 - The coast now differs from `map-shapes.json` by a few map units: for taps, use the land meshes, not the outlines.
 - **Not tested on a phone, and heavy:** about 1.3 million triangles with the trees and rocks. What to do about it is in `unity-test/README.md`.
 - Also reviewed #137 (screens): one fix asked for, the tap lost when the connection drops. Next for Yusf: land outlines, tapping, armies on the map, after #138.
+
+## 2026-12-19 — Sadok (@sadokkk444), the 2D screens (#136); #135, #132 and #134 merged
+- Merged Yusf's #135 (the 3D map), with his written permission. Merged my #132 (the Unity project) and #134 (the game client) myself while Yusf is away, as we agreed before he left: Yusf, please look at them when you're back and say if anything should change.
+- New in `unity/Assets/Screens/`: the screens in UI Toolkit, in Arabic and English (home, waiting room, questions with a number keypad, results, end of the match), plus plain screens for the split, the capital and planning until the 3D map takes those over. Arabic is joined and right to left with Unity 6's Advanced Text Generator; the font is a temporary Noto pair.
+- Tests: the texts (both languages, a text for every error code); a picture of every screen of the recorded match in both languages; a whole start of a match against bots on the local server through the screens' buttons, to round 2. All pass, and the 17 edit-mode tests still pass.
+- For Yusf: please review the PR. The colours are variables at the top of `Screens.uss` and the font is in `Assets/Screens/Fonts/`: your UI style in `Assets/UI/` can replace both. Project Settings → UI Toolkit → Enable Advanced Text is now on (`ProjectSettings/UIToolkitProjectSettings.asset`). The map steps' screens are temporary: your map and HUD take them over.
+- Next for Sadok: bring Yusf's map into `unity/Assets/Map/` (his `unity-test/` scripts), and a small PR to `docs/game-client.md` (Answer takes a double, the settings window, MatchEvent, WinChance can be missing).
 
 ## 2026-12-19 — Yusf (@Yusf-afk), the 3D map, handed to Sadok for tonight (#106)
 - Done: the 3D map was reworked toward Yusf's map reference: one natural landscape with no land patches or border lines, jagged ranges with green valleys, rocky hills, small dense trees, a golden east, tan cliffs and a river. Renders and the Unity test scripts are in `art/map/fantasy/3d/unity-test/` (its README says how to run them).
