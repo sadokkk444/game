@@ -67,19 +67,19 @@ public static class MapUrp
         map.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
         UseFullTexture(map);
 
-        // Sun from the north-west, fairly low, warm.
+        // Warm sun, fairly low.
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.color = new Color(1f, 0.93f, 0.80f);
-        sun.intensity = 1.4f;
+        sun.intensity = 1.42f;
         sun.shadows = LightShadows.Soft;
-        sun.shadowStrength = 0.75f;
-        sun.transform.rotation = Quaternion.Euler(42f, 135f, 0f); // light travels south-east
+        sun.shadowStrength = 0.88f;
+        sun.transform.rotation = Quaternion.Euler(40f, 68f, 0f); // from the west-south-west, so the faces the camera sees are lit
         RenderSettings.sun = sun;
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.60f, 0.70f, 0.85f);
-        RenderSettings.ambientEquatorColor = new Color(0.50f, 0.52f, 0.50f);
-        RenderSettings.ambientGroundColor = new Color(0.25f, 0.22f, 0.20f);
+        RenderSettings.ambientSkyColor = new Color(0.42f, 0.50f, 0.64f);
+        RenderSettings.ambientEquatorColor = new Color(0.34f, 0.36f, 0.38f);
+        RenderSettings.ambientGroundColor = new Color(0.20f, 0.17f, 0.14f);
         RenderSettings.skybox = null;
 
         // Water, with the distance to the coast for shallows and foam.
@@ -104,7 +104,7 @@ public static class MapUrp
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
         var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.Neutral);
         var bloom = profile.Add<Bloom>(true); bloom.intensity.Override(0.35f); bloom.threshold.Override(1.1f);
-        var ca = profile.Add<ColorAdjustments>(true); ca.saturation.Override(22f); ca.contrast.Override(20f); ca.postExposure.Override(-0.1f);
+        var ca = profile.Add<ColorAdjustments>(true); ca.saturation.Override(7f); ca.contrast.Override(8f); ca.postExposure.Override(0f);
         var vig = profile.Add<Vignette>(true); vig.intensity.Override(0.22f);
         AssetDatabase.DeleteAsset("Assets/Map/Post.asset");
         AssetDatabase.CreateAsset(profile, "Assets/Map/Post.asset");
@@ -117,14 +117,14 @@ public static class MapUrp
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.05f, 0.20f, 0.36f);
         cam.orthographic = true;
-        cam.orthographicSize = 6.3f;
+        cam.orthographicSize = 6.0f;
         cam.nearClipPlane = 0.1f;
         cam.farClipPlane = 300f;
         var cd = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
         cd.renderPostProcessing = true;
         cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         var look = new Vector3(1.3f, 0.3f, 0.35f);
-        cam.transform.rotation = Quaternion.Euler(46f, 0f, 0f);       // elevated, north at the top
+        cam.transform.rotation = Quaternion.Euler(54f, 0f, 0f);       // elevated, north at the top
         cam.transform.position = look - cam.transform.forward * 40f;
 
         EditorSceneManager.SaveScene(scene, "Assets/Map/MapUrp.unity");
@@ -166,10 +166,21 @@ public static class MapUrp
         Debug.Log("MAPURP: pictures saved in Renders/");
     }
 
+    // A picture that holds numbers, not colours, at its real size.
+    static Texture2D Data(string path)
+    {
+        var ti = (TextureImporter)AssetImporter.GetAtPath(path);
+        ti.sRGBTexture = false; ti.maxTextureSize = 4096; ti.npotScale = TextureImporterNPOTScale.None; ti.wrapMode = TextureWrapMode.Clamp; ti.anisoLevel = 8;
+        ti.textureCompression = TextureImporterCompression.CompressedHQ;
+        ti.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+    }
+
     static void UseFullTexture(GameObject map)
     {
         var full = AssetDatabase.LoadAssetAtPath<Texture2D>(Tex);
-        var gm = AssetDatabase.LoadAssetAtPath<Material>("Assets/Map/Ground.mat");
+        AssetDatabase.DeleteAsset("Assets/Map/Ground.mat"); AssetDatabase.DeleteAsset("Assets/Map/Cliff.mat");
+        Material gm = null;
         foreach (var r in map.GetComponentsInChildren<Renderer>())
         {
             var mats = r.sharedMaterials;
@@ -185,11 +196,10 @@ public static class MapUrp
                 if (mats[i] == null || !mats[i].name.StartsWith("ground")) continue;
                 if (gm == null)
                 {
-                    gm = new Material(mats[i]) { name = "Ground" };
-                    if (gm.HasProperty("baseColorTexture")) gm.SetTexture("baseColorTexture", full);
-                    if (gm.HasProperty("_BaseMap")) gm.SetTexture("_BaseMap", full);
-                    gm.mainTexture = full;
-                    if (gm.HasProperty("baseColorFactor")) gm.SetColor("baseColorFactor", new Color(0.97f, 0.97f, 0.95f));
+                    gm = new Material(Shader.Find("Map/Ground")) { name = "Ground" };
+                    gm.SetTexture("_Ground", full);
+                    gm.SetTexture("_Relief", Data("Assets/Map/ground-normal.jpg"));
+                    gm.SetTexture("_Kinds", Data("Assets/Map/ground-kinds.jpg"));
                     AssetDatabase.CreateAsset(gm, "Assets/Map/Ground.mat");
                     Debug.Log("MAPURP: ground shader " + gm.shader.name);
                 }
@@ -202,7 +212,7 @@ public static class MapUrp
     // Distance from each water point to the nearest land, in world units / MaxDist (0 on land).
     static Texture2D CoastDistance(GameObject map)
     {
-        const float cell = 0.05f;
+        const float cell = 0.025f;
         int w = Mathf.RoundToInt(Rect.z / cell), h = Mathf.RoundToInt(Rect.w / cell);
         var d = new float[w * h];
         for (int i = 0; i < d.Length; i++) d[i] = 1e9f;

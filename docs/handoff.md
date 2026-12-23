@@ -20,6 +20,13 @@ Format:
 - For Yusf: the Codex pass changes `Assets/Settings` (shadow map 4096, soft shadows): OK to keep that? What would you keep or drop? "Set Up Map Scene" no longer copies from `art/`, so it can't bring back the old map before #139 merges.
 - Next: Yusf reviews #139 and looks at the draft; Sadok tries the map on a phone.
 
+## 2026-12-20 — Yusf (@Yusf-afk), a natural-looking 3D map (#106)
+- Done: the map was rebuilt to look like real land: mountains carved by simulated rain (`erosion.py`), a broken coast with rock cliffs, a winding river, new ground, cliff, sea and props shaders, and natural trees and stones. New pictures in `art/map/fantasy/3d/unity-test/`.
+- For Sadok (#138): please take everything in `art/map/fantasy/3d/` again, with the new `ground-normal.jpg`, `ground-kinds.jpg`, `Ground.shader` and `MapNoise.hlsl` (the READMEs say how).
+- The coast now differs from `map-shapes.json` by a few map units: for taps, use the land meshes, not the outlines.
+- **Not tested on a phone, and heavy:** about 1.3 million triangles with the trees and rocks. What to do about it is in `unity-test/README.md`.
+- Also reviewed #137 (screens): one fix asked for, the tap lost when the connection drops. Next for Yusf: land outlines, tapping, armies on the map, after #138.
+
 ## 2026-12-19 — Sadok (@sadokkk444), the 3D map in Unity (#138), with Yusf's permission
 - Done: Yusf's map is in `unity/Assets/Map/`, scene `Map.unity`. The trees, rocks, river and sea foam are built when the scene loads (about 1 s), not saved, so the scene is 32 KB. The pictures match Yusf's renders patch by patch. Three EditMode tests: every land is in the model, the meshes can be read, the right land under each label.
 - Fixed while moving it: thin bright lines in a grid across the sea (the noise hash rounded differently on two sides of each lattice line; now whole-number arithmetic, also in Cliff and River). His test project was in gamma colour space: here the sun is 2.6 for his 1.4 and the trees' vertex colours are converted.
