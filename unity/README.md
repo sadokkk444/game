@@ -64,3 +64,18 @@ From the repo root:
 ```
 
 The APK goes to `unity/Builds/game.apk` (git ignores it). It is signed with Unity's debug key; the release key for Google Play comes later and is never committed. Close the editor first: Unity opens a project only once at a time.
+
+## The map
+
+Yusf's 3D map (#106, his new look of #139) is in `Assets/Map/`, in its own scene, `Map.unity`: the 30 lands with north at the top, the sea, the river, about 13,000 trees and rocks, 800 boulders at the foot of the cliffs, the sun and the elevated camera. On top of Yusf's look, a first pass made with Codex adds six sailing boats with their wakes, waves with white crests, clouds round the edge of the sea, moving cloud shadows, grass tufts, stones and reeds along the river, and darker hollows (pictures: `art/map/fantasy/3d/unity-renders/`).
+
+- **Where it comes from:** the files in `Assets/Map/Data/` are copies of `art/map/fantasy/3d/` (`lands.glb`, `ground.jpg`, `ground-normal.jpg`, `ground-kinds.jpg`, `props.json`, `river.json`), and the shaders in `Assets/Map/Shaders/` of his `unity-test/Map/`. After Yusf rebuilds the map, **Game → Map → Copy Map Files From art** copies them again. **Game → Map → Set Up Map Scene** remakes the scene from the files already in `Assets/Map/Data/`, materials included.
+- **Built when it loads:** the trees, rocks, boulders, river and the sea's shallows and foam are not saved in the scene. `MapDressing` builds them from `props.json` and `river.json` when the scene opens, in the editor too, in about 4 seconds on a PC (too slow for a phone: to do); the boats and their wakes too, always the same way. A saved copy would put tens of megabytes of generated meshes into git.
+- **Which land is where:** `MapDressing.Grid` (a `LandGrid`) knows the ground's height and the land at any point of the map, with no physics. A tap on the map can use it later.
+- **Pictures:** **Game → Map → Take Pictures** saves the views of Yusf's renders (`art/map/fantasy/3d/unity-test/`), a forest and a boat in `unity/Logs/Map/`, and logs the number of triangles. From the command line, with graphics (no `-nographics`): `-executeMethod Game.Map.EditorTools.MapShots.Run`.
+- **On a phone:** **Game → Map → Build Android Map Preview** builds `Builds/map-preview.apk`, an app with the map scene alone.
+- **Colour:** this project is in linear colour space and Yusf's test project is in gamma, so the trees' colours are converted (Yusf's sun was 1.42 there, 2.6 here; the Codex pass makes it 3.15, lower and warmer). The colour grade (the `Post` object, `Grade.asset`) is on, with a light bloom and vignette.
+- **Thin lines:** the noise in the shaders uses a whole-number hash (`MapNoise.hlsl`, and `hash21` in the water and river shaders). Yusf's float hash drew a grid of thin lines across the sea here; keep the whole-number one when his shaders are copied again.
+- **Shadows:** the camera is 14 units from the map, not 40, so the shadow distance covers the map and no more; the Codex pass raised the shadow map to 4096 with soft shadows in `Assets/Settings/` (Yusf's area; kept for now on Sadok's decision, 2026-12-24), heavy for a phone.
+- **Cost:** about 1.43 million triangles, and the ground's relief and kinds pictures are uncompressed (about 90 MB of memory): not tried on a phone yet.
+- **Tests:** `Game.Map.Tests` (EditMode) checks that every land of `data/fantasy/governorates.json` is in the model with its label, that the land meshes can be read when the map loads, and that the scene dresses itself and finds the right land under each label.

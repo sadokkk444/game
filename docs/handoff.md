@@ -13,6 +13,20 @@ Format:
 
 ---
 
+## 2026-12-24 — Sadok (@sadokkk444), #139, #137 and #140 merged while Yusf is on holiday
+- Reviewed and merged #139: the data is clean, and running `build-lands.py` again gives the same map. Then merged #137 (your 7 points are fixed) and #140 (the map in Unity, with the Codex pass) without your second review: Yusf, please look at them when you are back and say if anything should change.
+- In your area, on my decision: the Codex pass changed `Assets/Settings` (shadow map 4096, soft shadows). It will probably come down again after a test on a phone.
+- To fix on the map: Pearlport, Gullcliff and Baywatch (coast) are painted like deserts, and nothing marks the two swamps, Blackmarsh and Mirefen. Terrain changes the battle rules, so players must see it.
+- Smaller points of the review: Icewall's and Ironcrag's label points are on slopes, where armies will stand; the half-width in `river.json` includes 1.5 units under the banks; `requirements.txt` needs Python 3.12, not 3.10; `MapAll.Build` doesn't call `SetupUrp`.
+- Next for Sadok: the match on the 3D map (land outlines, owner colours, taps, armies, planning), then a lighter map for phones.
+
+## 2026-12-20 — Sadok (@sadokkk444), Yusf's new map look (#139) moved into Unity (#138)
+- Done: the files of #139 (lands, the ground's three pictures, props, river) and its shaders are in `unity/Assets/Map/`, copied from `feature/106-map-look`; the firs, broadleaves and cut stones of his new `MapProps.cs` are in `PropMesh.cs`, his boulders, light, camera and grade in `MapDressing`/`MapSetup`. The pictures match his renders. EditMode tests: 20 passed.
+- Fixed again: his new float hashes (`MapNoise.hlsl` `hash31`, `hash21` in Water and River) are whole-number ones here, or the grid of thin lines comes back.
+- Then a pass made with Codex on top (boats, sea waves, clouds, cloud shadows, bigger trees, sharper shadows), in the draft PR for Yusf to see; pictures in `art/map/fantasy/3d/unity-renders/`. Heavy: not tried on a phone yet (Game → Map → Build Android Map Preview); building the dressing takes about 4 s on a PC.
+- For Yusf: the Codex pass changes `Assets/Settings` (shadow map 4096, soft shadows): OK to keep that? What would you keep or drop? "Set Up Map Scene" no longer copies from `art/`, so it can't bring back the old map before #139 merges.
+- Next: Sadok reviews #139 (corrected on 2026-12-24: this line said Yusf); Sadok tries the map on a phone.
+
 ## 2026-12-20 — Sadok (@sadokkk444), Yusf's 7 review points on #137
 - Lost tap fixed: the answer, capital, pick and redirect buttons are off while offline. If the connection drops after one was sent, the screen sends it again when the server is back. The server keeps the first answer, and its `already-answered` reply is now shown as "Answer sent", not as an error.
 - Also fixed: the screens keep inside `Screen.safeArea` (the notch); a blocked target says why in words under the buttons; "Play against bots" no longer leaves its flag on after an error; only the tied players can answer the tie-break (worked out from `View.Ranking`, as `standings()` does); teams need 4 or 6 seats; no rich text in any label, so a name like `<size=99>A` is shown as typed.
@@ -25,6 +39,12 @@ Format:
 - The coast now differs from `map-shapes.json` by a few map units: for taps, use the land meshes, not the outlines.
 - **Not tested on a phone, and heavy:** about 1.3 million triangles with the trees and rocks. What to do about it is in `unity-test/README.md`.
 - Also reviewed #137 (screens): one fix asked for, the tap lost when the connection drops. Next for Yusf: land outlines, tapping, armies on the map, after #138.
+
+## 2026-12-19 — Sadok (@sadokkk444), the 3D map in Unity (#138), with Yusf's permission
+- Done: Yusf's map is in `unity/Assets/Map/`, scene `Map.unity`. The trees, rocks, river and sea foam are built when the scene loads (about 1 s), not saved, so the scene is 32 KB. The pictures match Yusf's renders patch by patch. Three EditMode tests: every land is in the model, the meshes can be read, the right land under each label.
+- Fixed while moving it: thin bright lines in a grid across the sea (the noise hash rounded differently on two sides of each lattice line; now whole-number arithmetic, also in Cliff and River). His test project was in gamma colour space: here the sun is 2.6 for his 1.4 and the trees' vertex colours are converted.
+- For Yusf: your colour grade never ran in your project (your renders have no vignette), so I left it in the scene but off (`Post`); turn it on if you want it. The shaders moved from `unity-test/Map/` to `unity/Assets/Map/Shaders/`.
+- Next: show the map behind the screens and test its speed on a phone (about 1.2 million vertices of trees); then the open points in `unity-test/README.md` and the land outline.
 
 ## 2026-12-19 — Sadok (@sadokkk444), the 2D screens (#136); #135, #132 and #134 merged
 - Merged Yusf's #135 (the 3D map), with his written permission. Merged my #132 (the Unity project) and #134 (the game client) myself while Yusf is away, as we agreed before he left: Yusf, please look at them when you're back and say if anything should change.
@@ -143,15 +163,15 @@ Format:
 - Tests only, no server change: the server already keeps orders secret. Checked by adding 4 leaks to `game.ts` one at a time: each one makes a test fail. 62 server tests.
 - For Yusf: review and merge when you can. #102 (handoff) is still open too: this entry and its entry both go at the top, keep both.
 
-## 2026-12-15 — Sadok (@sadokkk444), merged #95, #98, #101, #100 and #99
-- Merged in the agreed order, keeping both sides where the docs clashed (decisions, handoff, roadmap). `main`: typecheck clean, engine 280 and server 60 tests pass. Closed #97: both of Sadok's Stage 5 boxes are ticked.
-- Next for Sadok: one format PR for Yusf's two answers on #99: a `ready` message (planning ends when every player still in the match is ready; bots count as ready; changing orders takes it back), and the bot level picked by the host in the waiting room (matchmaking uses normal). Then the server side.
-- For Yusf: the next version of the art with the review notes on #99. The biggest is the 6 heroes in every mockup. Also the terrain map alone, and the Arabic screen (prompt and notes on #99).
-
 ## 2026-12-16 — Yusf
 - Done: second version of the Stage 5 art: new mockups (loading, city, waiting room, split, planning, Veyra's reveal, battle close-up, end of match), Brakka's new sheet, and the first plan of the fantasy map (30 lands, 8 regions) in `art/map/fantasy/`. Brakka's new look is in the design and the decisions log.
 - Big changes proposed to Sadok in #106: fantasy map, the player's city with levels and a shop, the battle close-up. Nothing is built until we agree.
 - Next: Sadok's answers on #106; then the map data in `data/` and the design update.
+
+## 2026-12-15 — Sadok (@sadokkk444), merged #95, #98, #101, #100 and #99
+- Merged in the agreed order, keeping both sides where the docs clashed (decisions, handoff, roadmap). `main`: typecheck clean, engine 280 and server 60 tests pass. Closed #97: both of Sadok's Stage 5 boxes are ticked.
+- Next for Sadok: one format PR for Yusf's two answers on #99: a `ready` message (planning ends when every player still in the match is ready; bots count as ready; changing orders takes it back), and the bot level picked by the host in the waiting room (matchmaking uses normal). Then the server side.
+- For Yusf: the next version of the art with the review notes on #99. The biggest is the 6 heroes in every mockup. Also the terrain map alone, and the Arabic screen (prompt and notes on #99).
 
 ## 2026-12-15 — Sadok (@sadokkk444), the server side of the Unity format (#97)
 - Server PR on top of #98: `hello`/`welcome` (`old-app` closes an app too old), `ping`/`pong`, `orders-checked` with each order's cost and win chance plus what may be added next (also when planning starts and after a reconnect), `preview`/`preview-checked` (10 a second at most), the view's `ranking`, `pickable` and `greatWarAt`, and Draxen's `redirects` at the reveal.
@@ -333,12 +353,6 @@ Format:
 - Waiting: #23 needs the 14 new error messages in `prototype/ui/src/i18n.ts` (asked on #23), then I merge it.
 - Next: when stage 1 is done, stage 2 engine work (value-based income, recruit limit, upkeep 1 per 5, adjacent split picks, unique heroes, +2 round reward, bots).
 
-## 2026-12-13 — Sadok (@sadokkk444), issue #6
-- Done: spells, pacts and betrayal, rebels, no new pacts in the Great War (`prototype/engine/src/friends.ts`, plugged into `resolveRound`). 176 tests. Draxen: `checkRedirect`; Veyra: `revealedFor` for `PlayerView.revealed`.
-- 8 rule choices in `docs/decisions.md`; please check them. Data format additions are in #19.
-- Not done: pacts between teams in team mode (with your "team leader" idea).
-- Waiting: your reviews of #19, #20, #21 and this PR; merge order #19 → #20 → #21 → this one.
-
 ## 2026-12-14 (night) — Yusf (@Yusf-afk), issues #24, #34
 - Done: `docs/design-v0.5.md`, the full rules from Yusf's answers (#32). It replaces the v0.5 proposal in this PR (#25): duels, walls, morale, growth, alliances and home-ground questions are out; governorate value, adjacent split picks, true or false questions, +2 round reward, landscape, realistic fantasy, real-terrain map are in.
 - `docs/roadmap.md` (#34): 8 stages, the next one starts only when the current one is 100% done. We are in stage 1.
@@ -362,6 +376,12 @@ Format:
 - Done: `docs/design-v0.5-proposal.md`: question duels in battles, capital walls, governorate value (income and recruiting), growth, morale, alliances, home-ground questions, quick and campaign modes. Heroes and spells unchanged. Nothing in code changes.
 - Next: wait for Sadok's answer; then data format PR (`value` for governorates, `governorate` for questions) and new issues.
 - For Sadok: please read the proposal and answer the open questions at the end. Each part can be accepted or refused on its own. The open PRs (#19 to #23) should still be merged first.
+
+## 2026-12-13 — Sadok (@sadokkk444), issue #6
+- Done: spells, pacts and betrayal, rebels, no new pacts in the Great War (`prototype/engine/src/friends.ts`, plugged into `resolveRound`). 176 tests. Draxen: `checkRedirect`; Veyra: `revealedFor` for `PlayerView.revealed`.
+- 8 rule choices in `docs/decisions.md`; please check them. Data format additions are in #19.
+- Not done: pacts between teams in team mode (with your "team leader" idea).
+- Waiting: your reviews of #19, #20, #21 and this PR; merge order #19 → #20 → #21 → this one.
 
 ## 2026-12-13 — Yusf (@Yusf-afk), issue #9 (first part)
 - Done: browser prototype in `prototype/ui/`, one phone passed between 2 to 6 players, Arabic (right to left) and English: setup, the split with questions, capitals, the round question, planning (moves and attacks with the estimated win chance and the engine's error codes), round results and the final ranking. Map drawn from OpenStreetMap outlines (`data/map-shapes.json`).

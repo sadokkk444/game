@@ -1,8 +1,11 @@
 # The 3D map in a test Unity project
 
 These scripts and shaders built the map renders in this folder (`render-map.jpg`, `render-close.jpg`, `render-snow.jpg`, `render-cliffs.jpg`).
-They come from a throwaway Unity project on Yusf's PC. They are here so the map can move into the real
-project (`unity/Assets/Map/`) once the Unity project is on `main`.
+They come from a throwaway Unity project on Yusf's PC.
+
+**The map is now in the real project, in `unity/Assets/Map/` (#138):** see `unity/README.md`, "The map". The scripts became
+`MapSetup`, `MapDressing` and `PropMesh` there, and the shaders in `unity/Assets/Map/Shaders/` have changed since (a
+whole-number noise hash, and the Codex pass). What is here stays as the record of how these renders were made.
 
 ## How to run them
 
