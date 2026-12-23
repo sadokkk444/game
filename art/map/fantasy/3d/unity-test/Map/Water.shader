@@ -89,7 +89,10 @@ Shader "Map/Water"
 
                 // Colour by depth (the distance to the shore stands in for depth).
                 half3 col = lerp(_Shallow.rgb, _Mid.rgb, smoothstep(0.02, 0.55, d));
-                col = lerp(col, _Deep.rgb, smoothstep(0.5, 2.6, d));
+                float patches = noise(p * 0.9) * 0.5 + noise(p * 2.1 + 9) * 0.3 + noise(p * 5.3 + 4) * 0.2;   // reefs, sand and currents
+                float depth = d * (0.55 + 0.9 * patches);
+                col = lerp(_Shallow.rgb * (0.75 + 0.5 * patches), _Mid.rgb, smoothstep(0.02, 0.50, depth));
+                col = lerp(col, _Deep.rgb * (0.82 + 0.36 * patches), smoothstep(0.35, 2.4, depth));
 
                 // Light.
                 float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
@@ -106,13 +109,13 @@ Shader "Map/Water"
                 float spec = pow(saturate(dot(n, H)), 500) * 0.45 * sun.shadowAttenuation;
                 col += sun.color * spec;
 
-                // Foam: a solid line on the shore, then broken lines that move toward it.
-                float wob = noise(p * 6.0 + t * 0.2) * 0.05;
-                float edge = 1 - smoothstep(0.03, 0.10, d + wob * 0.8);
-                float lines = smoothstep(0.75, 0.95, sin((d + wob) * 55.0 + t * 2.0) * 0.5 + 0.5);
-                lines *= 1 - smoothstep(0.08, 0.38, d);
-                lines *= smoothstep(0.35, 0.6, noise(p * 9.0 + float2(t * 0.15, 0)));
-                float foam = saturate(edge + lines * 0.8);
+                // Foam: white water broken by noise, thick where waves hit the rock, then torn strips further out.
+                float2 w = p + (float2(noise(p * 4 + t * 0.10), noise(p * 4 + 17 - t * 0.08)) - 0.5) * 0.22;
+                float lace = abs(noise(w * 17 + t * 0.12) * 2 - 1) * 0.6 + abs(noise(w * 38 - t * 0.15) * 2 - 1) * 0.4;   // thin web of bubbles
+                float clumps = noise(w * 3.5 + 31);
+                float surf = 1 - smoothstep(0.0, 0.10 + 0.22 * clumps, d);
+                float swell = smoothstep(0.72, 1.0, sin((d + 0.10 * noise(w * 5)) * 34 + t * 1.1) * 0.5 + 0.5) * (1 - smoothstep(0.10, 0.42, d)) * smoothstep(0.45, 0.7, noise(w * 2.6 + 5));
+                float foam = saturate(surf * smoothstep(0.62, 0.15, lace - 0.45 * surf) + swell * smoothstep(0.42, 0.10, lace) * 0.8);
                 col = lerp(col, _Foam.rgb * (0.75 + 0.25 * shadow), foam);
 
                 return half4(col, 1);
