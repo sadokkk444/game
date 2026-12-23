@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement class="screen">
+        <ui:VisualElement class="row top-bar">
+            <ui:Label name="title" class="subtitle grow" />
+            <ui:Label name="timer" class="timer" />
+        </ui:VisualElement>
+        <ui:VisualElement class="columns">
+            <ui:VisualElement class="column">
+                <ui:Label name="result" class="card item" />
+                <ui:Label name="status" class="status" />
+                <ui:Label name="myLandsTitle" class="label" />
+                <ui:Label name="myLands" class="item" />
+                <ui:Label text="mapLater" class="t muted" />
+            </ui:VisualElement>
+            <ui:ScrollView class="column wide" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement name="lands" class="lands" />
+            </ui:ScrollView>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

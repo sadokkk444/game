@@ -1,0 +1,3 @@
+/* The screens' theme (#136), set on Screens.asset. The styles are in Screens.uss, linked from each UXML file,
+   so UI Builder shows them too. Unity's default theme is not used: Yusf's UI style replaces this one. */
+VisualElement {}

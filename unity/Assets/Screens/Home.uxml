@@ -1,0 +1,32 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement class="screen">
+        <ui:VisualElement class="row top-bar">
+            <ui:Label text="title" class="t title grow" />
+            <ui:Button name="language" text="language" class="t btn-secondary btn-small" />
+        </ui:VisualElement>
+        <ui:VisualElement class="columns">
+            <ui:VisualElement class="column card">
+                <ui:Label text="yourName" class="t label" />
+                <ui:TextField name="name" class="field" />
+                <ui:Label text="seats" class="t label" />
+                <ui:VisualElement name="seats" class="row wrap" />
+                <ui:Label text="mode" class="t label" />
+                <ui:VisualElement name="mode" class="row wrap" />
+                <ui:Label text="createHint" class="t muted" />
+            </ui:VisualElement>
+            <ui:VisualElement class="column card">
+                <ui:Button name="vsBots" text="vsBots" class="t" />
+                <ui:Label text="vsBotsHint" class="t muted" />
+                <ui:Button name="findMatch" text="findMatch" class="t" />
+                <ui:Label text="findMatchHint" class="t muted" />
+                <ui:Button name="createRoom" text="createRoom" class="t btn-secondary" />
+                <ui:Label text="roomCode" class="t label" />
+                <ui:VisualElement class="row">
+                    <ui:TextField name="code" class="field grow" />
+                    <ui:Button name="join" text="join" class="t btn-secondary" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

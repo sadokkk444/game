@@ -1,0 +1,587 @@
+/* The 2D screens' styles (#136). Temporary: Yusf's UI style (Assets/UI) replaces the colours, fonts and shapes.
+   The colours are variables here, so changing them changes every screen. Sizes are for a landscape phone:
+   the panel is 720 units high (Screens.asset). */
+
+:root {
+    --color-paper: #f6f3ec;
+    --color-card: #ffffff;
+    --color-ink: #1f2328;
+    --color-muted: #6b6f76;
+    --color-line: #d8d3c8;
+    --color-accent: #1f6f5c;
+    --color-accent-dark: #17594a;
+    --color-accent-light: #eef5f2;
+    --color-accent-ink: #ffffff;
+    --color-error: #b3261e;
+    --color-banner: #edae49;
+}
+
+/* ---------------------------------------------------------------- base */
+
+/* The document fills the screen (Unity's default theme does this, and it is not used here). */
+.unity-ui-document__root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.screens {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-size: 24px;
+}
+
+/* Unity 6's Advanced Text Generator: Arabic letters joined, right to left (Project Settings > UI Toolkit). */
+.unity-text-element {
+    -unity-text-generator: advanced;
+    white-space: normal;
+}
+
+.rtl .unity-label {
+    -unity-text-align: upper-right;
+}
+
+/* Text and buttons keep their size: a full column scrolls or overflows instead of squeezing them. */
+.unity-label,
+.unity-button,
+.unity-text-field {
+    flex-shrink: 0;
+}
+
+.centered,
+.rtl .centered {
+    -unity-text-align: middle-center;
+}
+
+.hidden {
+    display: none;
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.screen-holder {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    padding: 18px 28px;
+}
+
+.row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.rtl .row,
+.rtl .columns {
+    flex-direction: row-reverse;
+}
+
+.wrap {
+    flex-wrap: wrap;
+}
+
+.grow {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.top-bar {
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.columns {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.column {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin: 0 8px;
+}
+
+.wide {
+    flex-grow: 2;
+}
+
+.card {
+    background-color: var(--color-card);
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: var(--color-line);
+    padding: 14px 18px;
+}
+
+.list {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+/* ScrollView, without Unity's default theme */
+.unity-scroll-view__content-and-vertical-scroll-container {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.unity-scroll-view__content-viewport {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+}
+
+.unity-scroll-view__content-container {
+    flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------- text */
+
+.title {
+    font-size: 36px;
+    -unity-font-style: bold;
+}
+
+.subtitle {
+    font-size: 27px;
+    -unity-font-style: bold;
+    margin: 4px 0;
+}
+
+.label {
+    font-size: 20px;
+    color: var(--color-muted);
+    margin-top: 8px;
+}
+
+.muted {
+    font-size: 20px;
+    color: var(--color-muted);
+}
+
+.item {
+    font-size: 21px;
+    margin-top: 2px;
+}
+
+.item-title {
+    font-size: 22px;
+    -unity-font-style: bold;
+    margin-top: 10px;
+}
+
+.item-event {
+    font-size: 21px;
+    color: var(--color-accent);
+    margin-top: 4px;
+}
+
+.status {
+    font-size: 22px;
+    color: var(--color-accent);
+    -unity-font-style: bold;
+    margin-top: 10px;
+}
+
+.error-text {
+    font-size: 19px;
+    color: var(--color-error);
+}
+
+.code {
+    font-size: 48px;
+    -unity-font-style: bold;
+    letter-spacing: 8px;
+    color: var(--color-accent);
+}
+
+.timer,
+.rtl .timer {
+    font-size: 28px;
+    -unity-font-style: bold;
+    min-width: 90px;
+    -unity-text-align: middle-center;
+}
+
+.timer-bar {
+    height: 8px;
+    background-color: var(--color-line);
+    border-radius: 4px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.rtl .timer-bar {
+    align-items: flex-end;
+}
+
+.timer-fill {
+    height: 8px;
+    width: 100%;
+    background-color: var(--color-accent);
+    border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.unity-button {
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-width: 0;
+    border-radius: 12px;
+    min-height: 60px;
+    padding: 6px 20px;
+    margin: 6px;
+    font-size: 24px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.unity-button:hover {
+    background-color: var(--color-accent-dark);
+}
+
+.unity-button:active {
+    background-color: var(--color-accent-dark);
+}
+
+.unity-button:disabled {
+    opacity: 0.4;
+}
+
+.btn-secondary,
+.chip,
+.choice,
+.key,
+.hero-card,
+.land-card {
+    background-color: var(--color-card);
+    color: var(--color-ink);
+    border-width: 2px;
+    border-color: var(--color-line);
+}
+
+.btn-secondary {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.btn-secondary:hover,
+.chip:hover,
+.choice:hover,
+.key:hover,
+.hero-card:hover,
+.land-card:hover,
+.btn-secondary:active,
+.chip:active,
+.choice:active,
+.key:active,
+.hero-card:active,
+.land-card:active {
+    background-color: var(--color-accent-light);
+}
+
+.chip.selected,
+.choice.selected,
+.btn-small.selected {
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-color: var(--color-accent);
+}
+
+.hero-card.selected,
+.land-card.selected {
+    background-color: var(--color-accent-light);
+    border-color: var(--color-accent);
+}
+
+.btn-small {
+    min-height: 48px;
+    padding: 4px 14px;
+    margin: 4px;
+    font-size: 20px;
+}
+
+.btn-attack {
+    background-color: var(--color-error);
+    color: var(--color-accent-ink);
+}
+
+.chip {
+    min-height: 48px;
+    min-width: 60px;
+    margin: 4px;
+    font-size: 22px;
+    -unity-font-style: normal;
+}
+
+/* ---------------------------------------------------------------- fields */
+
+.field {
+    margin: 6px;
+}
+
+.unity-base-text-field__input {
+    background-color: var(--color-card);
+    border-width: 2px;
+    border-color: var(--color-line);
+    border-radius: 10px;
+    padding: 8px 14px;
+    min-height: 56px;
+    font-size: 26px;
+    color: var(--color-ink);
+    -unity-text-align: middle-left;
+    --unity-cursor-color: var(--color-ink);
+    --unity-selection-color: rgba(31, 111, 92, 0.3);
+}
+
+.rtl .unity-base-text-field__input {
+    -unity-text-align: middle-right;
+}
+
+/* ---------------------------------------------------------------- players, heroes, lands */
+
+.player-row {
+    padding: 6px 4px;
+    border-bottom-width: 1px;
+    border-color: var(--color-line);
+}
+
+.player-row.me {
+    background-color: var(--color-accent-light);
+}
+
+.player-name {
+    font-size: 23px;
+}
+
+.dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    margin: 0 10px;
+    flex-shrink: 0;
+}
+
+.player-0 { background-color: #d1495b; }
+.player-1 { background-color: #2e86ab; }
+.player-2 { background-color: #edae49; }
+.player-3 { background-color: #66a182; }
+.player-4 { background-color: #8e5ea2; }
+.player-5 { background-color: #f08a4b; }
+.player-none { background-color: #d9d4c7; }
+
+.heroes,
+.lands,
+.choices {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.rtl .heroes,
+.rtl .lands,
+.rtl .choices {
+    flex-direction: row-reverse;
+}
+
+.hero-card,
+.land-card {
+    flex-basis: 40%;
+    flex-grow: 1;
+    min-height: 80px;
+    padding: 8px 12px;
+    margin: 4px;
+    align-items: stretch;
+    justify-content: center;
+    -unity-font-style: normal;
+}
+
+.land-card {
+    flex-basis: 28%;
+}
+
+.hero-name,
+.land-name {
+    font-size: 21px;
+    -unity-font-style: bold;
+    color: var(--color-ink);
+}
+
+.hero-spell,
+.land-info {
+    font-size: 16px;
+    color: var(--color-muted);
+}
+
+.hero-card .unity-label,
+.land-card .unity-label,
+.rtl .hero-card .unity-label,
+.rtl .land-card .unity-label {
+    -unity-text-align: middle-center;
+}
+
+.land-row {
+    padding: 8px 4px;
+    border-bottom-width: 1px;
+    border-color: var(--color-line);
+}
+
+.targets {
+    padding: 4px 0 8px 0;
+}
+
+.order-row {
+    padding: 6px 0;
+    border-bottom-width: 1px;
+    border-color: var(--color-line);
+}
+
+.order-text {
+    font-size: 21px;
+}
+
+.stale {
+    opacity: 0.6;
+}
+
+/* ---------------------------------------------------------------- questions */
+
+.question-text {
+    font-size: 32px;
+    -unity-font-style: bold;
+    margin: 12px 0;
+}
+
+.choice {
+    flex-basis: 40%;
+    flex-grow: 1;
+    min-height: 84px;
+    font-size: 25px;
+}
+
+.entry {
+    font-size: 42px;
+    -unity-font-style: bold;
+    background-color: var(--color-card);
+    border-radius: 10px;
+    min-height: 70px;
+    margin: 6px;
+}
+
+.keypad-row {
+    flex-direction: row;
+}
+
+.key {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 60px;
+    margin: 4px;
+    font-size: 30px;
+}
+
+.key-submit {
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-color: var(--color-accent);
+    font-size: 24px;
+}
+
+/* ---------------------------------------------------------------- the end of the match */
+
+.winner {
+    font-size: 44px;
+    -unity-font-style: bold;
+    color: var(--color-accent);
+    margin: 12px 0;
+}
+
+.center-row {
+    justify-content: center;
+    align-items: stretch;
+}
+
+.ranking-card {
+    width: 60%;
+}
+
+.home-button {
+    align-self: center;
+    min-width: 420px;
+}
+
+/* ---------------------------------------------------------------- overlays */
+
+.banner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background-color: var(--color-banner);
+    padding: 8px;
+}
+
+.banner-text {
+    font-size: 22px;
+}
+
+.toasts {
+    position: absolute;
+    bottom: 24px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+
+.toast,
+.rtl .toast {
+    background-color: rgba(31, 35, 40, 0.92);
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 10px 18px;
+    margin-top: 6px;
+    font-size: 22px;
+    max-width: 80%;
+    -unity-text-align: middle-center;
+}
+
+.toast--error {
+    background-color: rgba(179, 38, 30, 0.95);
+}
+
+.modal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-card {
+    background-color: var(--color-card);
+    border-radius: 16px;
+    padding: 24px;
+    width: 60%;
+}

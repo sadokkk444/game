@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement class="screen">
+        <ui:VisualElement class="row top-bar">
+            <ui:Label name="title" class="subtitle grow" />
+            <ui:Label name="timer" class="timer" />
+        </ui:VisualElement>
+        <ui:VisualElement class="columns">
+            <ui:ScrollView class="column wide card" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement name="items" />
+            </ui:ScrollView>
+            <ui:VisualElement class="column card">
+                <ui:Label text="ranking" class="t subtitle" />
+                <ui:ScrollView class="list" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+                    <ui:VisualElement name="ranking" />
+                </ui:ScrollView>
+                <ui:Label name="status" class="muted" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

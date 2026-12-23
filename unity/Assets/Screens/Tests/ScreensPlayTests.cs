@@ -1,0 +1,324 @@
+// The screens in play mode (#136). Both tests run only when asked (they need graphics, and the second Node):
+//   Unity.exe -batchmode -projectPath unity -runTests -testPlatform PlayMode -testFilter Game.Screens.Tests.RecordedMatchScreens
+//   Unity.exe -batchmode -projectPath unity -runTests -testPlatform PlayMode -testFilter Game.Screens.Tests.LocalMatchScreens
+// The first plays the recorded match through the screens and saves a picture of each screen, in Arabic and
+// English, in unity/Logs/Screens/. The second plays the start of a match against bots on the real local server
+// by pressing the screens' own buttons, up to the second round's question.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Threading;
+using Game.Client;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using Debug = UnityEngine.Debug;
+using Object = UnityEngine.Object;
+
+namespace Game.Screens.Tests
+{
+    internal static class Kit
+    {
+        public static readonly string Project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        public static readonly string ShotsFolder = Path.Combine(Project, "Logs", "Screens");
+        public const string RecordingPath = "Assets/Scripts/Game/Recordings/vs-bots-draxen.txt";
+
+        /// <summary>A new GameClient in place of the one kept across scenes: a recording plays from the top again.</summary>
+        public static GameClient FreshClient()
+        {
+            if (GameClient.Instance != null) Object.DestroyImmediate(GameClient.Instance.gameObject);
+            var holder = new GameObject("GameClient");
+            Object.DontDestroyOnLoad(holder);
+            return holder.AddComponent<GameClient>();
+        }
+
+        /// <summary>The client's session, to drop and restore the connection as GameClient's socket would.</summary>
+        public static GameSession Session(GameClient client) =>
+            (GameSession)typeof(GameClient).GetField("session", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(client);
+
+        public static IEnumerator LoadBoot()
+        {
+            SceneManager.LoadScene("Boot");
+            yield return null;
+            yield return null;
+            Assert.IsNotNull(GameClient.Instance, "GameClient");
+            Assert.IsNotNull(ScreensController.Instance, "ScreensController in Boot.unity");
+        }
+
+        public static void Click(Button button)
+        {
+            Assert.IsTrue(button.enabledInHierarchy, $"the button '{button.text}' is disabled");
+            using var e = NavigationSubmitEvent.GetPooled();
+            e.target = button;
+            button.SendEvent(e);
+        }
+
+        public static VisualElement Screen(string name) => ScreensController.Instance.Root.Q(name);
+
+        public static void SaveShot(RenderTexture texture, string name)
+        {
+            Directory.CreateDirectory(ShotsFolder);
+            var previous = RenderTexture.active;
+            RenderTexture.active = texture;
+            var picture = new Texture2D(texture.width, texture.height, TextureFormat.RGB24, false);
+            picture.ReadPixels(new Rect(0, 0, texture.width, texture.height), 0, 0);
+            picture.Apply();
+            RenderTexture.active = previous;
+            File.WriteAllBytes(Path.Combine(ShotsFolder, name + ".png"), picture.EncodeToPNG());
+            Object.Destroy(picture);
+        }
+    }
+
+    /// <summary>Plays the recorded match against bots instead of a server (GameClientSettings.TestRecordingKey).</summary>
+    public sealed class RecordingSetup : IPrebuildSetup, IPostBuildCleanup
+    {
+        public void Setup()
+        {
+#if UNITY_EDITOR
+            UnityEditor.SessionState.SetString(GameClientSettings.TestRecordingKey, Kit.RecordingPath);
+#endif
+        }
+
+        public void Cleanup()
+        {
+#if UNITY_EDITOR
+            UnityEditor.SessionState.EraseString(GameClientSettings.TestRecordingKey);
+#endif
+        }
+    }
+
+    [Explicit, Category("Screenshots")]
+    public sealed class RecordedMatchScreens
+    {
+        private RenderTexture texture;
+        private int shots;
+        private readonly List<string> errors = new();
+
+        [UnityTest, PrebuildSetup(typeof(RecordingSetup)), PostBuildCleanup(typeof(RecordingSetup))]
+        public IEnumerator EveryScreenOfARecordedMatch()
+        {
+            var lang = Texts.Lang;
+            Application.logMessageReceived += OnLog;
+            try
+            {
+                var client = Kit.FreshClient();
+                yield return Kit.LoadBoot();
+                Assert.IsTrue(client.PlayingRecording, "the test recording is not playing");
+                if (Directory.Exists(Kit.ShotsFolder)) foreach (var old in Directory.GetFiles(Kit.ShotsFolder, "*.png")) File.Delete(old);
+                texture = new RenderTexture(1600, 720, 24, RenderTextureFormat.ARGB32);
+                ScreensController.Instance.RenderTo(texture);
+
+                yield return Shot("home");
+                var seen = new HashSet<string>();
+                var planned = false;
+                for (var i = 0; i < 5000 && client.Result == null; i++)
+                {
+                    client.NextRecordedMessage();
+                    var moment = client.Step.ToString();
+                    if (client.Question != null) moment += "-" + client.Question.Kind;
+                    if (client.Step == Step.SplitPick && client.View?.Pickable?.Length > 0) moment += "-my-turn";
+                    if (client.Step == Step.Planning && client.Checked?.Options != null) moment += "-options";
+                    if (client.Step == Step.Resolution && client.LastRound?.Battles?.Count > 0) moment += "-battles";
+                    if (seen.Add(moment)) yield return Shot(moment);
+                    if (moment == "Planning-options" && !planned)
+                    {
+                        planned = true;
+                        yield return PlanByHand(client);
+                    }
+                }
+                Assert.IsNotNull(client.Result, "the recording did not reach the end of the match");
+                Assert.AreEqual(Step.MatchOver, client.Step);
+                foreach (var step in new[] { "Room", "SplitQuestion-choice", "SplitPick-my-turn", "Capital", "RoundQuestion-number", "Planning-options", "Reveal", "Resolution-battles", "MatchOver" })
+                    CollectionAssert.Contains(seen, step);
+                CollectionAssert.IsEmpty(errors, "errors were logged while the screens played the match");
+            }
+            finally
+            {
+                Application.logMessageReceived -= OnLog;
+                Texts.Set(lang);
+                if (ScreensController.Instance != null) ScreensController.Instance.RenderTo(null);
+                if (texture != null) texture.Release();
+            }
+        }
+
+        /// <summary>Opens a governorate's moves and sends an army with the screen's own buttons (the recording is
+        /// not told: what the phone sends is only logged).</summary>
+        private IEnumerator PlanByHand(GameClient client)
+        {
+            var planning = Kit.Screen("planning");
+            var moves = planning.Query<Button>(className: "btn-small").ToList().FirstOrDefault(b => b.text == Texts.Get("moves"));
+            Assert.IsNotNull(moves, "no Moves button on the planning screen");
+            Kit.Click(moves);
+            yield return null;
+            yield return Shot("Planning-targets");
+            var target = planning.Query<Button>(className: "btn-small").ToList().FirstOrDefault(b => b.enabledInHierarchy && b.parent.ClassListContains("targets"));
+            Assert.IsNotNull(target, "no target to move to");
+            Kit.Click(target);
+            yield return null;
+            Assert.AreEqual(1, client.Orders.Count, "the move order was not added");
+            Assert.IsInstanceOf<Game.Net.MoveOrder>(client.Orders[0]);
+            yield return Shot("Planning-my-orders");
+        }
+
+        private IEnumerator Shot(string moment)
+        {
+            shots++;
+            foreach (var lang in new[] { Lang.Ar, Lang.En })
+            {
+                Texts.Set(lang);
+                yield return null;
+                yield return null;
+                Kit.SaveShot(texture, $"{shots:00}-{moment}-{(lang == Lang.Ar ? "ar" : "en")}");
+            }
+        }
+
+        private void OnLog(string message, string stack, LogType type)
+        {
+            if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) errors.Add(message);
+        }
+    }
+
+    /// <summary>Starts `node server/src/main.ts` on a free port and points the game client at it.</summary>
+    public sealed class LocalServerSetup : IPrebuildSetup, IPostBuildCleanup
+    {
+        private const string PidKey = "Game.Test.ServerPid";
+
+        public void Setup()
+        {
+#if UNITY_EDITOR
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            listener.Stop();
+            var info = new ProcessStartInfo("node", "server/src/main.ts")
+            {
+                WorkingDirectory = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..")),
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+            info.EnvironmentVariables["PORT"] = port.ToString();
+            var server = Process.Start(info);
+            var ready = new ManualResetEventSlim();
+            server.OutputDataReceived += (_, e) => { if (e.Data != null && e.Data.Contains("Game server on")) ready.Set(); };
+            server.BeginOutputReadLine();
+            server.BeginErrorReadLine();
+            if (!ready.Wait(TimeSpan.FromSeconds(30))) Debug.LogError("the local server did not start");
+            UnityEditor.SessionState.SetInt(PidKey, server.Id);
+            UnityEditor.SessionState.SetString(GameClientSettings.TestServerUrlKey, $"ws://localhost:{port}");
+#endif
+        }
+
+        public void Cleanup()
+        {
+#if UNITY_EDITOR
+            var pid = UnityEditor.SessionState.GetInt(PidKey, 0);
+            if (pid != 0)
+            {
+                try { Process.GetProcessById(pid).Kill(); } catch (ArgumentException) { }   // already gone
+            }
+            UnityEditor.SessionState.EraseInt(PidKey);
+            UnityEditor.SessionState.EraseString(GameClientSettings.TestServerUrlKey);
+#endif
+        }
+    }
+
+    [Explicit, Category("LocalServer")]
+    public sealed class LocalMatchScreens
+    {
+        [UnityTest, PrebuildSetup(typeof(LocalServerSetup)), PostBuildCleanup(typeof(LocalServerSetup))]
+        public IEnumerator AMatchAgainstBotsThroughTheScreens()
+        {
+            var errors = new List<string>();
+            void OnLog(string message, string stack, LogType type)
+            {
+                if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) errors.Add(message);
+            }
+            Application.logMessageReceived += OnLog;
+            try
+            {
+                yield return Kit.LoadBoot();
+                var client = GameClient.Instance;
+                yield return Until(() => client.Connection == ConnectionState.Online, "online", 20);
+
+                var home = Kit.Screen("home");
+                home.Q<TextField>("name").value = "Tester";
+                Kit.Click(home.Q<Button>("vsBots"));
+                yield return Until(() => client.Step == Step.Room, "the room");
+                Assert.IsTrue(ScreensController.Instance.AgainstBots);
+
+                var room = Kit.Screen("room");
+                Kit.Click(room.Query<Button>(className: "hero-card").First());
+                yield return Until(() => client.Room.Players.Any(p => p.Id == client.MyId && p.Hero != null), "the hero");
+                Kit.Click(room.Q<Button>("start"));
+
+                var seenSteps = new HashSet<Step>();
+                var deadline = Time.realtimeSinceStartup + 240;
+                var recruited = false;
+                while (Time.realtimeSinceStartup < deadline)
+                {
+                    seenSteps.Add(client.Step);
+                    if (client.Step == Step.RoundQuestion && client.View?.State?.Round >= 2) break;
+                    var question = Kit.Screen("question");
+                    if ((client.Step == Step.SplitQuestion || client.Step == Step.RoundQuestion) && client.Question != null)
+                    {
+                        var choice = question.Query<Button>(className: "choice").ToList().FirstOrDefault(b => b.enabledInHierarchy);
+                        var one = question.Query<Button>(className: "key").ToList().FirstOrDefault(b => b.text == "1" && b.enabledInHierarchy);
+                        if (choice != null) Kit.Click(choice);
+                        else if (one != null) { Kit.Click(one); yield return null; Kit.Click(question.Q<Button>("submit")); }
+                    }
+                    else if (client.Step == Step.SplitPick || client.Step == Step.Capital)
+                    {
+                        var land = Kit.Screen("pick").Query<Button>(className: "land-card").ToList().FirstOrDefault(b => b.enabledInHierarchy);
+                        if (land != null) Kit.Click(land);
+                    }
+                    else if (client.Step == Step.Planning && !client.Done)
+                    {
+                        var planning = Kit.Screen("planning");
+                        var recruit = planning.Query<Button>(className: "btn-small").ToList().FirstOrDefault(b => b.text.StartsWith("+") && b.enabledInHierarchy);
+                        if (!recruited && recruit != null)
+                        {
+                            Kit.Click(recruit);
+                            recruited = true;
+                            yield return Until(() => client.Orders.Count == 1 && client.Checked != null && !client.Checked.Stale, "the recruit order checked");
+                            Assert.IsNull(client.Checked.Results[0], "the server refused the recruit order");
+                        }
+                        Kit.Click(planning.Q<Button>("done"));
+                        yield return Until(() => client.Done || client.Step != Step.Planning, "I'm done");
+                    }
+                    yield return new WaitForSecondsRealtime(0.3f);
+                }
+
+                foreach (var step in new[] { Step.SplitQuestion, Step.SplitPick, Step.Capital, Step.RoundQuestion, Step.Planning, Step.Resolution })
+                    CollectionAssert.Contains(seenSteps, step, $"the match never showed {step}");
+                Assert.IsTrue(recruited, "no recruit button was pressed");
+                Assert.That(client.View.State.Round, Is.GreaterThanOrEqualTo(2), "the second round never came");
+                CollectionAssert.IsEmpty(errors, "errors were logged during the match");
+            }
+            finally
+            {
+                Application.logMessageReceived -= OnLog;
+                GameClient.Instance?.LeaveRoom();
+            }
+        }
+
+        private static IEnumerator Until(Func<bool> done, string what, float seconds = 15)
+        {
+            var end = Time.realtimeSinceStartup + seconds;
+            while (!done())
+            {
+                if (Time.realtimeSinceStartup > end) Assert.Fail($"timed out waiting for {what}");
+                yield return null;
+            }
+        }
+    }
+}

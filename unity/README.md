@@ -28,6 +28,16 @@ The first opening takes a few minutes: Unity rebuilds `Library/`, which git igno
 - **A new recording:** `node server/scripts/record-match.ts [hero]` plays a whole match on the real server code with a fake clock (about a second) and writes `Recordings/vs-bots-<hero>.txt`.
 - **The code:** `Assets/Scripts/Net/` holds the message classes (`Messages.cs`, `Orders.cs`, `ServerMessages.cs`), the JSON (`Json.cs`) and the WebSocket. `Assets/Scripts/Game/` holds `GameClient` and its logic, `GameSession`, which has no Unity in it so the tests can drive it.
 
+## The screens
+
+The 2D screens (`Assets/Screens/`) are one UI Toolkit document in `Boot.unity`, on the **Screens** object. `GameClient.Step` picks the screen: home, the waiting room, the questions, the split and the capital, planning, the reveal and the round's results, the end of the match. The split, the capital and planning are plain lists for now, so a whole match against bots can be played: Yusf's 3D map and HUD (`Assets/Map/`) take those steps over later.
+
+- **Arabic and English:** every text is in `Scripts/Texts.cs`, in both languages; the button at the top of the home screen switches, and the choice is kept on the phone. Arabic uses Unity 6's Advanced Text Generator, which joins the letters and lays the text out right to left (Project Settings → UI Toolkit → Enable Advanced Text; `Screens.uss` sets `-unity-text-generator: advanced`). The `.rtl` class turns rows around.
+- **The fonts, for now:** Noto Sans Arabic and Noto Sans (`Fonts/`, SIL Open Font License), each the other's fallback, made into font assets when the app starts, so no generated font file is kept in git. Yusf's UI style (`Assets/UI/`) replaces them.
+- **The look:** `Screens.uss`; the colours are variables at its top. The layout of each screen is its `.uxml` file. Texts with the class `t` are keys of `Texts.cs`, put in the player's language at start.
+- **Setting it up again:** **Game → Set Up Screens** (or `-executeMethod Game.Screens.EditorTools.ScreensSetup.Run`) turns on the advanced text, makes `Screens.asset` (the panel: 1280 × 720, matched on the height) and puts the Screens object in `Boot.unity`. Running it again changes nothing that is already right.
+- **Without a server:** play a recording (see above) step by step, and press **Game → Next Recorded Message** to go through the whole match screen by screen.
+
 ## Tests
 
 From the repo root, with the editor closed:
@@ -38,7 +48,12 @@ From the repo root, with the editor closed:
 
 They read every message of a recorded match, write every message the phone sent and compare it with the recording, follow the steps of the whole match, and check the planning rules (orders, "I'm Done", previews, Tivor's spell, quick chat), ping and coming back. One more test plays the start of a match against bots on the real local server over a real WebSocket, a reconnect included. It needs Node and starts the server itself, so it runs only when asked: add `-testFilter Game.Client.Tests.LocalServerTests`.
 
-In the editor: **Window → General → Test Runner**, EditMode.
+The screens' tests are play-mode tests (`-testPlatform PlayMode`). Without a filter they check the texts: both languages, the same `{placeholders}`, and a text for every error code of `docs/data-format.md` and of the engine. Two more run only when asked, without `-nographics`:
+
+- `-testFilter Game.Screens.Tests.RecordedMatchScreens` plays the recorded match through the screens and saves a picture of each screen, in Arabic and in English, in `unity/Logs/Screens/` (git ignores it). It also opens a governorate's moves and sends an army with the screen's own buttons.
+- `-testFilter Game.Screens.Tests.LocalMatchScreens` starts the local server (it needs Node) and plays a match against bots with the screens' buttons only, from the home screen to the second round's question: the questions, the split, the capital, a recruit order and "I'm done".
+
+In the editor: **Window → General → Test Runner**, EditMode or PlayMode.
 
 ## Building an APK from the command line
 
@@ -61,6 +76,6 @@ Yusf's 3D map (#106, his new look of #139) is in `Assets/Map/`, in its own scene
 - **On a phone:** **Game → Map → Build Android Map Preview** builds `Builds/map-preview.apk`, an app with the map scene alone.
 - **Colour:** this project is in linear colour space and Yusf's test project is in gamma, so the trees' colours are converted (Yusf's sun was 1.42 there, 2.6 here; the Codex pass makes it 3.15, lower and warmer). The colour grade (the `Post` object, `Grade.asset`) is on, with a light bloom and vignette.
 - **Thin lines:** the noise in the shaders uses a whole-number hash (`MapNoise.hlsl`, and `hash21` in the water and river shaders). Yusf's float hash drew a grid of thin lines across the sea here; keep the whole-number one when his shaders are copied again.
-- **Shadows:** the camera is 14 units from the map, not 40, so the shadow distance covers the map and no more; the Codex pass raised the shadow map to 4096 with soft shadows in `Assets/Settings/` (Yusf's: to agree), heavy for a phone.
+- **Shadows:** the camera is 14 units from the map, not 40, so the shadow distance covers the map and no more; the Codex pass raised the shadow map to 4096 with soft shadows in `Assets/Settings/` (Yusf's area; kept for now on Sadok's decision, 2026-12-24), heavy for a phone.
 - **Cost:** about 1.43 million triangles, and the ground's relief and kinds pictures are uncompressed (about 90 MB of memory): not tried on a phone yet.
 - **Tests:** `Game.Map.Tests` (EditMode) checks that every land of `data/fantasy/governorates.json` is in the model with its label, that the land meshes can be read when the map loads, and that the scene dresses itself and finds the right land under each label.

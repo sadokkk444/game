@@ -14,7 +14,17 @@ namespace Game.Client.EditorTools
         private const string StepKey = "Game.StepByStep";
 
         [InitializeOnLoadMethod]
-        private static void Register() => GameClientSettings.Loader = Load;
+        private static void Register() => GameClientSettings.Loader = LoadForPlay;
+
+        /// <summary>The saved settings, unless a test set its own for this editor session.</summary>
+        private static GameClientSettings LoadForPlay()
+        {
+            var recording = SessionState.GetString(GameClientSettings.TestRecordingKey, "");
+            if (recording.Length > 0)
+                return new GameClientSettings { Recording = AssetDatabase.LoadAssetAtPath<TextAsset>(recording), StepByStep = true };
+            var url = SessionState.GetString(GameClientSettings.TestServerUrlKey, "");
+            return url.Length > 0 ? new GameClientSettings { ServerUrl = url } : Load();
+        }
 
         private static GameClientSettings Load() => new GameClientSettings
         {

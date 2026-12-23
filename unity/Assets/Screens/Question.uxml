@@ -1,0 +1,31 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Screens.uss" />
+    <ui:VisualElement class="screen">
+        <ui:VisualElement class="row top-bar">
+            <ui:Label name="title" class="subtitle grow" />
+            <ui:Label name="timer" class="timer" />
+        </ui:VisualElement>
+        <ui:VisualElement class="timer-bar">
+            <ui:VisualElement name="timerFill" class="timer-fill" />
+        </ui:VisualElement>
+        <ui:VisualElement class="columns">
+            <ui:VisualElement class="column">
+                <ui:Label name="theme" class="label" />
+                <ui:Label name="text" class="question-text" />
+                <ui:Label name="note" class="muted" />
+                <ui:Label name="status" class="status" />
+            </ui:VisualElement>
+            <ui:VisualElement class="column">
+                <ui:VisualElement name="choices" class="choices" />
+                <ui:VisualElement name="number">
+                    <ui:Label name="entry" class="entry centered" />
+                    <ui:VisualElement name="keypad" />
+                    <ui:VisualElement class="keypad-row">
+                        <ui:Button name="delete" text="delete" class="t key" />
+                        <ui:Button name="submit" text="submit" class="t key key-submit" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
