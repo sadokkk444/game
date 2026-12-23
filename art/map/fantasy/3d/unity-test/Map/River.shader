@@ -51,14 +51,17 @@ Shader "Map/River"
 
             half4 frag (Varyings i) : SV_Target
             {
-                float across = abs(i.uv.x - 0.5) * 2;                       // 0 in the middle, 1 at the banks
-                float t = _Time.y * 0.6;
-                float2 q = float2(i.uv.x * 3, i.uv.y * 18 - t);
-                float ripple = noise(q) * 0.6 + noise(q * 2.3 + 7) * 0.4;
+                // The banks of the land cut the water's real edge; "across" only says how far from the middle we are.
+                float across = abs(i.uv.x - 0.5) * 2;
+                float t = _Time.y * 0.5;
+                float2 w = i.positionWS.xz + (float2(noise(i.positionWS.xz * 9), noise(i.positionWS.xz * 9 + 5)) - 0.5) * 0.06;
+                float2 q = float2(i.uv.x * 5 + noise(w * 14) * 1.5, i.uv.y * 11 - t);
+                float ripple = noise(q) * 0.5 + noise(q * float2(2.1, 2.7) + 7) * 0.3 + noise(w * 60) * 0.2;
 
-                half3 col = lerp(_Deep.rgb, _Shallow.rgb, smoothstep(0.1, 0.9, across));
-                col += smoothstep(0.62, 0.8, ripple) * 0.12;                // light streaks on the current
-                col = lerp(col, _Edge.rgb, smoothstep(0.72, 0.95, across + (ripple - 0.5) * 0.2) * 0.7);
+                half3 col = lerp(_Deep.rgb * 0.75, _Shallow.rgb * 0.72, smoothstep(0.15, 0.75, across + (noise(w * 7) - 0.5) * 0.7));
+                col *= 0.85 + 0.3 * ripple;
+                float rapids = smoothstep(0.66, 0.82, ripple + 0.10 * noise(w * 3)) * smoothstep(0.45, 0.75, noise(float2(i.uv.y * 1.7, 3)));   // white water, only in some stretches
+                col = lerp(col, _Edge.rgb, rapids * 0.65);
 
                 float3 n = normalize(float3((ripple - 0.5) * 0.5, 1, (noise(q + 3) - 0.5) * 0.5));
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));

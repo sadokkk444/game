@@ -19,6 +19,13 @@ Format:
 - New play mode tests (`DroppedConnectionTests.cs`, no graphics or server needed): a drop right after answering, and the tie-break for a tied and an untied player.
 - For Yusf: please look again at #137. The server still accepts teams with 2, 3 or 5 seats; the screens no longer offer them. Next for me: the 3D map's look (#138), before its PR.
 
+## 2026-12-20 — Yusf (@Yusf-afk), a natural-looking 3D map (#106)
+- Done: the map was rebuilt to look like real land: mountains carved by simulated rain (`erosion.py`), a broken coast with rock cliffs, a winding river, new ground, cliff, sea and props shaders, and natural trees and stones. New pictures in `art/map/fantasy/3d/unity-test/`.
+- For Sadok (#138): please take everything in `art/map/fantasy/3d/` again, with the new `ground-normal.jpg`, `ground-kinds.jpg`, `Ground.shader` and `MapNoise.hlsl` (the READMEs say how).
+- The coast now differs from `map-shapes.json` by a few map units: for taps, use the land meshes, not the outlines.
+- **Not tested on a phone, and heavy:** about 1.3 million triangles with the trees and rocks. What to do about it is in `unity-test/README.md`.
+- Also reviewed #137 (screens): one fix asked for, the tap lost when the connection drops. Next for Yusf: land outlines, tapping, armies on the map, after #138.
+
 ## 2026-12-19 — Sadok (@sadokkk444), the 2D screens (#136); #135, #132 and #134 merged
 - Merged Yusf's #135 (the 3D map), with his written permission. Merged my #132 (the Unity project) and #134 (the game client) myself while Yusf is away, as we agreed before he left: Yusf, please look at them when you're back and say if anything should change.
 - New in `unity/Assets/Screens/`: the screens in UI Toolkit, in Arabic and English (home, waiting room, questions with a number keypad, results, end of the match), plus plain screens for the split, the capital and planning until the 3D map takes those over. Arabic is joined and right to left with Unity 6's Advanced Text Generator; the font is a temporary Noto pair.
