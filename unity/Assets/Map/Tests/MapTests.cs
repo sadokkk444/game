@@ -154,6 +154,15 @@ namespace Game.Map.Tests
         }
 
         [Test]
+        public void AndroidStartsOnTheLightLevel()
+        {
+            var settings = File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "ProjectSettings", "QualitySettings.asset")));
+            var first = Regex.Match(settings, @"m_PerPlatformDefaultQuality:[\s\S]*?\bAndroid: (\d+)");
+            Assert.IsTrue(first.Success, "Android has a first quality level");
+            Assert.AreEqual("Mobile light", QualitySettings.names[int.Parse(first.Groups[1].Value)]);
+        }
+
+        [Test]
         public void TheMapSceneDressesItselfAndKnowsWhichLandIsWhere()
         {
             var scene = EditorSceneManager.OpenScene(MapSetup.ScenePath, OpenSceneMode.Additive);

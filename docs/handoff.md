@@ -19,7 +19,7 @@ Format:
 - The ground's pictures took 110 MB on Android, because Unity leaves a picture with mipmaps uncompressed when its sides are not powers of two, without a warning. They are 4096 × 2048 there now: 15 MB. A test checks it.
 - Fixed from the review of #139: the three desert-looking coasts are green, both swamps have pools, the sea is calm. Also fixed: small holes in the lands where a tap would have missed.
 - In your area, Yusf, on Sadok's decision: the map's shaders are no longer copies of yours; `Assets/Settings` has a new `MobileLight_RPAsset`, and `Mobile_RPAsset`'s shadow map is back to 2048; new `art/map/fantasy/3d/map-textures.py`.
-- **Not tried on a phone yet:** the preview app now measures by itself and shows the result; Sadok runs it on his weakest phone. Next: the match on the 3D map (outlines, owner colours, taps, armies).
+- **Tried on a weak phone** (Galaxy A04s, 3.7 GB): the light level runs at 60 frames a second in three views of four, the high one at 10 to 19; the map picks the light one for it. Still open: the app stalls for some seconds when it starts. Android now starts on the light level, and the preview app times the start apart, for the next try. Next: the match on the 3D map (outlines, owner colours, taps, armies).
 
 ## 2026-12-24 — Sadok (@sadokkk444), #139, #137 and #140 merged while Yusf is on holiday
 - Reviewed and merged #139: the data is clean, and running `build-lands.py` again gives the same map. Then merged #137 (your 7 points are fixed) and #140 (the map in Unity, with the Codex pass) without your second review: Yusf, please look at them when you are back and say if anything should change.

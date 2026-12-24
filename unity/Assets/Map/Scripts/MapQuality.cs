@@ -46,7 +46,8 @@ namespace Game.Map
             PlayerPrefs.Save();
         }
 
-        // The project's quality levels: "Mobile light" has no HDR, no shadows and half-size pictures (Assets/Settings/MobileLight_RPAsset).
+        // The project's quality levels: Android starts on "Mobile light", so that a weak phone never loads the big pictures
+        // and then loads them again at half their size; a stronger phone steps up. "Mobile light" has no HDR, no shadows and half-size pictures (Assets/Settings/MobileLight_RPAsset).
         private static void Pipeline(Level level)
         {
             var name = level == Level.Light ? "Mobile light" : "Mobile";
