@@ -11,7 +11,7 @@ namespace Game.Map
 {
     public sealed class MapFile
     {
-        private const int Version = 1;
+        private const int Version = 2;
 
         /// <summary>A land seen from far away: the same outline to the last point, far fewer triangles inside.</summary>
         public sealed class FarLand
@@ -29,7 +29,8 @@ namespace Game.Map
         public ushort[] Coast;              // distance to the shore, half floats
         public Vector3[] RiverCorners;
         public Vector2[] RiverUv;
-        public Prop[] Props;
+        public PropSprite[] Sprites;        // the pictures of the trees and stones
+        public Prop[] Props;                // from north to south
         public int TreesAndRocks, Boulders; // how many of the props are the spots of props.json, and stones at the cliffs
         public FarLand[] Lands;
 
@@ -45,10 +46,16 @@ namespace Game.Map
                 w.Write(CoastWidth); w.Write(CoastDepth); Write(w, Coast);
                 w.Write(RiverCorners.Length);
                 for (var i = 0; i < RiverCorners.Length; i++) { Write(w, RiverCorners[i]); w.Write(RiverUv[i].x); w.Write(RiverUv[i].y); }
+                w.Write(Sprites.Length);
+                foreach (var s in Sprites)
+                {
+                    w.Write(s.Kind); w.Write(s.Sways);
+                    foreach (var number in new[] { s.Uv.x, s.Uv.y, s.Uv.width, s.Uv.height, s.Low.x, s.Low.y, s.Size.x, s.Size.y }) w.Write(number);
+                }
                 w.Write(Props.Length); w.Write(TreesAndRocks); w.Write(Boulders);
                 foreach (var p in Props)
                 {
-                    w.Write(p.Shape); Write(w, p.At); w.Write(p.Yaw); w.Write(p.Wide); w.Write(p.Tall);
+                    w.Write(p.Sprite); Write(w, p.At); w.Write(p.Wide); w.Write(p.Tall);
                     w.Write(p.Tint.r); w.Write(p.Tint.g); w.Write(p.Tint.b);
                 }
                 w.Write(Lands.Length);
@@ -58,7 +65,7 @@ namespace Game.Map
                     w.Write(land.Corners.Length);
                     for (var i = 0; i < land.Corners.Length; i++)
                     {
-                        Write(w, land.Corners[i]); w.Write(PropMesh.Pack(land.Normals[i])); w.Write(land.Uv[i].x); w.Write(land.Uv[i].y);
+                        Write(w, land.Corners[i]); w.Write(Pack(land.Normals[i])); w.Write(land.Uv[i].x); w.Write(land.Uv[i].y);
                     }
                     w.Write(land.Triangles.Length);
                     foreach (var part in land.Triangles) Write(w, part);
@@ -81,10 +88,17 @@ namespace Game.Map
             file.RiverCorners = new Vector3[r.ReadInt32()];
             file.RiverUv = new Vector2[file.RiverCorners.Length];
             for (var i = 0; i < file.RiverCorners.Length; i++) { file.RiverCorners[i] = ReadPoint(r); file.RiverUv[i] = new Vector2(r.ReadSingle(), r.ReadSingle()); }
+            file.Sprites = new PropSprite[r.ReadInt32()];
+            for (var i = 0; i < file.Sprites.Length; i++)
+                file.Sprites[i] = new PropSprite
+                {
+                    Kind = r.ReadString(), Sways = r.ReadBoolean(), Uv = new Rect(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()),
+                    Low = new Vector2(r.ReadSingle(), r.ReadSingle()), Size = new Vector2(r.ReadSingle(), r.ReadSingle()),
+                };
             file.Props = new Prop[r.ReadInt32()];
             file.TreesAndRocks = r.ReadInt32(); file.Boulders = r.ReadInt32();
             for (var i = 0; i < file.Props.Length; i++)
-                file.Props[i] = new Prop { Shape = r.ReadByte(), At = ReadPoint(r), Yaw = r.ReadSingle(), Wide = r.ReadSingle(), Tall = r.ReadSingle(), Tint = new Color(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), 1) };
+                file.Props[i] = new Prop { Sprite = r.ReadByte(), At = ReadPoint(r), Wide = r.ReadSingle(), Tall = r.ReadSingle(), Tint = new Color32(r.ReadByte(), r.ReadByte(), r.ReadByte(), 255) };
             file.Lands = new FarLand[r.ReadInt32()];
             for (var l = 0; l < file.Lands.Length; l++)
             {
@@ -115,6 +129,12 @@ namespace Game.Map
             mesh.RecalculateBounds();
             if (Application.isPlaying) mesh.UploadMeshData(true);
             return mesh;
+        }
+
+        private static uint Pack(Vector3 normal)   // four signed bytes
+        {
+            static uint B(float f) => (byte)(sbyte)Mathf.RoundToInt(Mathf.Clamp(f, -1, 1) * 127);
+            return B(normal.x) | B(normal.y) << 8 | B(normal.z) << 16;
         }
 
         private static void Write(BinaryWriter w, Vector3 v) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }

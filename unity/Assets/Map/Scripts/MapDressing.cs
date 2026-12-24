@@ -21,13 +21,13 @@ namespace Game.Map
 
         [SerializeField] private Transform lands;
         [SerializeField] private TextAsset baked;
-        [SerializeField] private Texture2D shade, noise, biomes;
-        [SerializeField] private Material propsMaterial;
+        [SerializeField] private Texture2D shade, noise, biomes, waves;
+        [SerializeField] private Material treesMaterial;
         [SerializeField] private Material riverMaterial;
         [SerializeField] private Renderer water;
 
         private static readonly int ShadeId = Shader.PropertyToID("_MapShade"), NoiseId = Shader.PropertyToID("_MapNoise");
-        private static readonly int BiomesId = Shader.PropertyToID("_MapBiomes"), TerrainId = Shader.PropertyToID("_StrategyMapTerrain");
+        private static readonly int BiomesId = Shader.PropertyToID("_MapBiomes"), WavesId = Shader.PropertyToID("_MapWaves"), TerrainId = Shader.PropertyToID("_StrategyMapTerrain");
 
         private sealed class Land
         {
@@ -37,7 +37,6 @@ namespace Game.Map
 
         private GameObject built;
         private PropField field;
-        private MeshRenderer simpleWakes;
         private readonly List<Land> landPairs = new();
         private readonly List<Object> made = new();
         private readonly Plane[] sides = new Plane[6];
@@ -90,11 +89,11 @@ namespace Game.Map
             if (shade != null) Shader.SetGlobalTexture(ShadeId, shade);
             if (noise != null) Shader.SetGlobalTexture(NoiseId, noise);
             if (biomes != null) Shader.SetGlobalTexture(BiomesId, biomes);
+            if (waves != null) Shader.SetGlobalTexture(WavesId, waves);
             Bed();
             River(file);
             FarLands(file);
-            field = new PropField(file.Props, new PropShapes(), propsMaterial,
-                (name, mesh) => Add(name, mesh, propsMaterial, ShadowCastingMode.On), mesh => Keep(mesh));
+            field = new PropField(file.Props, file.Sprites, (name, mesh) => Add(name, mesh, treesMaterial, ShadowCastingMode.Off), mesh => Keep(mesh));   // their shadows are in shade.png
             Sea(file);
             BuildSeconds = (float)watch.Elapsed.TotalSeconds;
         }
@@ -133,8 +132,6 @@ namespace Game.Map
                 land.Far.forceRenderingOff = near;
                 land.Near.shadowCastingMode = land.Far.shadowCastingMode = level.Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             }
-            simpleWakes.forceRenderingOff = level.Shadows;
-            field.Show(camera, pixelsHigh, level.NearPropPixels, sides, level.Shadows);
         }
 
         /// <summary>Triangles in view for the camera that drew last, without the shadows.</summary>
@@ -147,7 +144,7 @@ namespace Game.Map
                 var mesh = (land.Near.forceRenderingOff ? land.Far : land.Near).GetComponent<MeshFilter>().sharedMesh;
                 for (var i = 0; i < mesh.subMeshCount; i++) count += (int)mesh.GetIndexCount(i) / 3;
             }
-            return field == null ? (count, 0) : (count, field.FarTriangles + field.NearTriangles);
+            return field == null ? (count, 0) : (count, field.TrianglesIn(sides));
         }
 
         private void FarLands(MapFile file)
@@ -197,27 +194,15 @@ namespace Game.Map
             Add("River", mesh, riverMaterial, ShadowCastingMode.Off);
         }
 
-        private static readonly (float x, float z, float heading, float scale)[] Boats =
+        /// <summary>The ships at sea; each has its own picture, for its own heading (degrees, 0 = the bow to the east).</summary>
+        public static readonly (float x, float z, float heading, float size)[] Ships =
         {
-            (-7.55f, 5.55f, -28, 0.55f), (1.38f, 5.9f, 156, 0.68f), (3.28f, 4.60f, 143, 0.45f),
-            (10.7f, -3.55f, 31, 0.60f), (1.5f, -5.82f, -21, 0.70f), (-7.85f, -3.92f, 205, 0.52f),
+            (-7.55f, 5.55f, -28, 0.85f), (1.38f, 5.9f, 156, 1.0f), (3.28f, 4.60f, 143, 0.75f),
+            (10.7f, -3.55f, 31, 0.95f), (1.5f, -5.62f, -21, 1.0f), (-7.85f, -3.92f, 205, 0.80f),
         };
 
         private void Sea(MapFile file)
         {
-            PropMesh ships = new(), foam = new();
-            var wakes = new Vector4[Boats.Length];   // each boat's inverse planar transform, for the foam in Water.shader
-            for (var i = 0; i < Boats.Length; i++)
-            {
-                var (x, z, heading, scale) = Boats[i];
-                ships.Boat(x, z, heading, scale);
-                foam.Wake(x, z, heading, scale);
-                var yaw = heading * Mathf.Deg2Rad;
-                wakes[i] = new Vector4(x, z, Mathf.Cos(yaw) / scale, -Mathf.Sin(yaw) / scale);
-            }
-            Add("Trading sails", Keep(ships.ToMesh("Trading sails")), propsMaterial, ShadowCastingMode.On);
-            simpleWakes = Add("Wakes", Keep(foam.ToMesh("Wakes")), propsMaterial, ShadowCastingMode.Off);   // the high level's water draws its own
-
             if (water == null) return;
             var shore = Keep(new Texture2D(file.CoastWidth, file.CoastDepth, TextureFormat.RHalf, false, true) { wrapMode = TextureWrapMode.Clamp, name = "Distance to the shore" });
             shore.SetPixelData(file.Coast, 0);
@@ -226,7 +211,6 @@ namespace Game.Map
             block.SetTexture("_CoastDistance", shore);
             block.SetVector("_MapRect", CoastRect);
             block.SetFloat("_MaxDistance", CoastMax);
-            block.SetVectorArray("_Wakes", wakes);
             water.SetPropertyBlock(block);
         }
 

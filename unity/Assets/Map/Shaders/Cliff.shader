@@ -98,7 +98,7 @@ Shader "Map/Cliff"
                     face = dot(face, float3(n)) < 0.0 ? -face : face;
                     n = normalize(n + half3(face) * 0.8h);
                     n = MapBump(n, p, seams * 0.006h + grain * 0.00267h);
-                    half direct = MapSunVisibility(p);
+                    half direct = min(MapSunVisibility(p), shade.r);
                 #endif
 
                 Light sun = GetMainLight();

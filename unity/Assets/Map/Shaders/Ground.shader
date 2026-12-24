@@ -96,6 +96,13 @@ Shader "Map/Ground"
                 half3 mire = lerp(half3(0.047h, 0.051h, 0.018h), half3(0.082h, 0.124h, 0.034h), moss);
                 col = lerp(col, mire, wetland * (1.0h - 0.70h * crag));
 
+                // The painted style (art/map/fantasy/war-map-style.jpg) is calmer: olive meadows and dusty sand, not fresh green.
+                half fresh = saturate((col.g - max(col.r, col.b)) * 13.0h);
+                col = lerp(dot(col, half3(0.30h, 0.59h, 0.11h)).xxx, col, 0.88h);
+                col *= lerp(half3(0.86h, 0.82h, 0.80h), half3(0.86h, 0.64h, 0.78h), fresh);
+                half hot = saturate((col.r - 2.3h * col.g) * 5.0h);      // the red desert: rust, not orange
+                col *= lerp(half3(1, 1, 1), half3(0.74h, 1.06h, 1.02h), hot);
+
                 Light sun = GetMainLight();
                 half cloud = MapCloudShadow(p, sun.direction);
                 #if defined(_MAP_LIGHT)
@@ -115,7 +122,7 @@ Shader "Map/Ground"
                     half grass = saturate(max(kind.g, turf)) * (1.0h - beach);
                     n = MapBump(n, p, rockHeight + grain * lerp(0.00022h, 0.00038h, grass));
                     col *= 1.0h + (crease - 0.55h) * 0.18h * crag + grain * lerp(0.19h, 0.31h, grass);
-                    half direct = MapSunVisibility(p);
+                    half direct = min(MapSunVisibility(p), shade.r);
                 #endif
 
                 half3 lit = col * MapLighting(n, sun, 0.05h + 0.25h * kind.b, direct * cloud, shade.g);

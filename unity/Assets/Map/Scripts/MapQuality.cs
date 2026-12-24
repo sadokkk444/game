@@ -14,13 +14,13 @@ namespace Game.Map
 
         public readonly struct Settings
         {
-            public readonly float NearLandPixels, NearPropPixels;   // pixels one map unit must take for the close-up shapes
+            public readonly float NearLandPixels;   // pixels one map unit must take for the lands' close-up shapes
             public readonly bool Shadows;
             public readonly int Frames;
-            public Settings(float nearLand, float nearProp, bool shadows, int frames) => (NearLandPixels, NearPropPixels, Shadows, Frames) = (nearLand, nearProp, shadows, frames);
+            public Settings(float nearLand, bool shadows, int frames) => (NearLandPixels, Shadows, Frames) = (nearLand, shadows, frames);
         }
 
-        private static readonly Settings Light = new(300, 330, false, 30), High = new(150, 170, true, 60);
+        private static readonly Settings Light = new(300, false, 30), High = new(150, true, 60);
         private const string SavedKey = "map.quality";
         private const string Keyword = "_MAP_LIGHT";
 

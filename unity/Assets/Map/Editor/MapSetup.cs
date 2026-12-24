@@ -19,6 +19,7 @@ namespace Game.Map.EditorTools
         private const string GroundNormal = Folder + "/Data/ground-normal.jpg";
         private const string GroundKinds = Folder + "/Data/ground-kinds.jpg";
         private const string Noise = Folder + "/Data/noise.png", Biomes = Folder + "/Data/biomes.png";
+        private const string Trees = Folder + "/Data/trees.png", Waves = Folder + "/Data/waves.png";
         private const string Materials = Folder + "/Materials";
         private static readonly string[] DataFiles = { "lands.glb", "ground.jpg", "ground-normal.jpg", "ground-kinds.jpg", "props.json", "river.json" };
 
@@ -46,7 +47,7 @@ namespace Game.Map.EditorTools
 
         /// <summary>The map's pictures. In the editor the ones that hold numbers, not colours, stay uncompressed; on a phone all
         /// of them but the small noise are ASTC: 15 MB instead of 110.</summary>
-        public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, Noise, Biomes };
+        public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, Noise, Biomes, Trees, Waves };
 
         private static void ImportSettings()
         {
@@ -56,10 +57,12 @@ namespace Game.Map.EditorTools
             Picture(MapBake.Shade, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_6x6);
             Picture(Noise, false, TextureWrapMode.Repeat, 1, TextureImporterFormat.RGBA32);
             Picture(Biomes, false, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_6x6);
+            Picture(Trees, true, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_5x5, true);
+            Picture(Waves, false, TextureWrapMode.Repeat, 4, TextureImporterFormat.ASTC_5x5, true);
             AssetDatabase.ImportAsset(Glb, ImportAssetOptions.ForceUpdate);
         }
 
-        private static void Picture(string path, bool colour, TextureWrapMode wrap, int aniso, TextureImporterFormat onPhone)
+        private static void Picture(string path, bool colour, TextureWrapMode wrap, int aniso, TextureImporterFormat onPhone, bool whole = false)
         {
             AssetDatabase.ImportAsset(path);
             if (AssetImporter.GetAtPath(path) is not TextureImporter texture) { Debug.LogWarning($"Map: {path} is missing"); return; }
@@ -71,6 +74,7 @@ namespace Game.Map.EditorTools
             texture.wrapMode = wrap;
             texture.anisoLevel = aniso;
             texture.mipmapEnabled = true;
+            texture.ignoreMipmapLimit = whole;   // small enough to keep at full size on the light level
             // Preserve the world-space normal and snow masks on steep, magnified faces.
             texture.textureCompression = colour ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
             texture.filterMode = aniso > 1 ? FilterMode.Trilinear : FilterMode.Bilinear;
@@ -153,7 +157,11 @@ namespace Game.Map.EditorTools
             so.FindProperty("shade").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(MapBake.Shade);
             so.FindProperty("noise").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Noise);
             so.FindProperty("biomes").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Biomes);
-            so.FindProperty("propsMaterial").objectReferenceValue = MapMaterial("Props");
+            so.FindProperty("waves").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Waves);
+            var trees = MapMaterial("Trees");
+            trees.SetTexture("_Trees", AssetDatabase.LoadAssetAtPath<Texture2D>(Trees));
+            EditorUtility.SetDirty(trees);
+            so.FindProperty("treesMaterial").objectReferenceValue = trees;
             so.FindProperty("riverMaterial").objectReferenceValue = MapMaterial("River");
             so.FindProperty("water").objectReferenceValue = waterRenderer;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -192,7 +200,7 @@ namespace Game.Map.EditorTools
         {
             var path = $"{Materials}/{name}.mat";
             var shader = AssetDatabase.LoadAssetAtPath<Shader>($"{Folder}/Shaders/{name}.shader") ?? throw new System.InvalidOperationException($"Map/{name} shader missing");
-            var fresh = new Material(shader) { name = name, enableInstancing = name == "Props" };   // the shared shapes are drawn many at a time
+            var fresh = new Material(shader) { name = name };
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {

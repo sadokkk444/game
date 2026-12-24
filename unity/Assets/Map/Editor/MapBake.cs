@@ -19,8 +19,8 @@ namespace Game.Map.EditorTools
     {
         public const string File = MapSetup.Folder + "/Data/map.bytes";
         public const string Shade = MapSetup.Folder + "/Data/shade.png";
-        private const string PropsJson = MapSetup.Folder + "/Data/props.json", RiverJson = MapSetup.Folder + "/Data/river.json";
-        private const int BakeVersion = 2;                   // one more when this file changes what it makes
+        private const string PropsJson = MapSetup.Folder + "/Data/props.json", RiverJson = MapSetup.Folder + "/Data/river.json", TreesJson = MapSetup.Folder + "/Data/trees.json";
+        private const int BakeVersion = 3;                   // one more when this file changes what it makes
         private const float FarGround = 0.17f, FarCliff = 0.30f;   // how much of the triangles is left far away
 
         /// <summary>A fingerprint of everything the bake starts from.</summary>
@@ -28,7 +28,7 @@ namespace Game.Map.EditorTools
         {
             using var sha = SHA256.Create();
             var all = new List<byte>();
-            foreach (var path in new[] { MapSetup.Glb, PropsJson, RiverJson }) all.AddRange(sha.ComputeHash(System.IO.File.ReadAllBytes(path)));
+            foreach (var path in new[] { MapSetup.Glb, PropsJson, RiverJson, TreesJson }) all.AddRange(sha.ComputeHash(System.IO.File.ReadAllBytes(path)));
             all.Add(BakeVersion);
             return System.BitConverter.ToString(sha.ComputeHash(all.ToArray())).Replace("-", "").Substring(0, 24);
         }
@@ -44,18 +44,19 @@ namespace Game.Map.EditorTools
                 var grid = LandGrid.From(map.transform);
                 var file = new MapFile { Source = Source(), Grid = grid };
                 var path = River(file);
-                var shapes = new PropShapes();
-                var props = Spots(grid, path, shapes);
+                var pictures = new Pictures();
+                file.Sprites = pictures.All;
+                var props = Spots(grid, path, pictures);
                 file.TreesAndRocks = props.Count;
-                Tufts(props, grid, shapes);
-                Banks(props, path, grid, shapes);
-                file.Boulders = Boulders(props, map.transform, shapes);
-                file.Props = props.ToArray();
+                Banks(props, path, grid, pictures);
+                file.Boulders = Boulders(props, map.transform, pictures);
+                for (var i = 0; i < MapDressing.Ships.Length; i++) props.AddRange(pictures.Ship(i));
+                file.Props = props.OrderByDescending(p => p.At.z).ToArray();
+                InTheHillsShadow(file);
                 Coast(file);
                 file.Lands = FarLands(map.transform);
                 System.IO.File.WriteAllBytes(File, file.Write());
-                Light(file, shapes);
-                foreach (var shape in shapes.All) Object.DestroyImmediate(shape.Mesh);
+                Light(file);
                 int far = file.Lands.Sum(l => l.Triangles.Sum(t => t.Length / 3)), near = map.GetComponentsInChildren<MeshFilter>().Sum(f => (int)(f.sharedMesh.triangles.Length / 3));
                 Debug.Log($"Map: baked in {watch.Elapsed.TotalSeconds:0.0} s: {file.TreesAndRocks} trees and rocks, {file.Boulders} boulders, {file.Props.Length} props in all, "
                     + $"lands {near} -> {far} triangles, map.bytes {new FileInfo(File).Length / 1024} KB, shade.png {new FileInfo(Shade).Length / 1024} KB");
@@ -119,93 +120,105 @@ namespace Game.Map.EditorTools
 
         // ------------------------------------------------------------ trees and stones
 
-        private static float Rand(System.Random r, float a, float b) => PropMesh.Rand(r, a, b);
+        private static float Rand(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
 
-        private static Color Vary(Color c, System.Random r, float amount)
+        /// <summary>The pictures in Data/trees.png, as art/map/fantasy/3d/props/pack.py lists them.</summary>
+        private sealed class Pictures
         {
-            var k = 1f + Rand(r, -amount, amount);
-            return new Color(c.r * k * (1 + Rand(r, -0.06f, 0.06f)), c.g * k, c.b * k * (1 + Rand(r, -0.06f, 0.06f)), 1);
+#pragma warning disable 0649   // filled from the file
+            [System.Serializable] private sealed class List { public One[] sprites; }
+            [System.Serializable] private sealed class One { public string kind; public float u, v, w, h, x, y, width, height; }
+#pragma warning restore 0649
+            public readonly PropSprite[] All;
+
+            public Pictures() => All = JsonUtility.FromJson<List>(System.IO.File.ReadAllText(TreesJson)).sprites.Select(s => new PropSprite
+            {
+                Kind = s.kind, Uv = new Rect(s.u, s.v, s.w, s.h), Low = new Vector2(s.x, s.y), Size = new Vector2(s.width, s.height),
+                Sways = !(s.kind.EndsWith("crag") || s.kind is "rock" or "ship" or "wake"),
+            }).ToArray();
+
+            /// <summary>A ship, and the foam behind it, which is drawn first.</summary>
+            public IEnumerable<Prop> Ship(int number)
+            {
+                var (x, z, _, size) = MapDressing.Ships[number];
+                byte plain = (byte)Mathf.RoundToInt(255 * PropSprite.Plain);
+                foreach (var kind in new[] { "wake", "ship" })
+                    yield return new Prop { Sprite = (byte)Enumerable.Range(0, All.Length).Where(i => All[i].Kind == kind).ElementAt(number), At = new Vector3(x, MapDressing.SeaLevel, z), Wide = size, Tall = size, Tint = new Color32(plain, plain, plain, 255) };
+            }
+
+            public Prop Make(string kind, System.Random r, Vector3 at, float wide, float tall, Color? colour = null)
+            {
+                var of = Enumerable.Range(0, All.Length).Where(i => All[i].Kind == kind).ToArray();
+                if (of.Length == 0) throw new InvalidDataException($"trees.json has no picture of a {kind}");
+                // A little lighter or darker, a little warmer or cooler, so that no two neighbours look alike.
+                const float vary = 0.10f;
+                float light = PropSprite.Plain * (1 + Rand(r, -vary, vary)), warm = Rand(r, -vary, vary) * 0.6f;
+                var c = colour ?? Color.white;
+                return new Prop { Sprite = (byte)of[r.Next(of.Length)], At = at, Wide = wide, Tall = tall, Tint = new Color(c.r * light * (1 + warm), c.g * light, c.b * light * (1 - warm)) };
+            }
         }
 
-        private static Color Pick(System.Random r, Color a, Color b, Color c)
+        /// <summary>What kind of ground each land has, from the game's map data.</summary>
+        private static Dictionary<string, string> Terrains()
         {
-            var k = r.Next(3);
-            return k == 0 ? a : k == 1 ? b : c;
+            var data = System.IO.File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "data", "fantasy", "governorates.json")));
+            return Regex.Matches(data, "\"id\":\\s*\"([a-z-]+)\"[^}]*}[^}]*\"terrain\":\\s*\"(\\w+)\"").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
         }
 
-        // The colours are picked as on screen; the tint is what a shape's own grey (PropShapes.Shine) must be multiplied by.
-        private static Color Tint(Color c)
-        {
-            var from = new Color(PropShapes.Shine, PropShapes.Shine, PropShapes.Shine).linear.r;
-            var to = c.linear;
-            return new Color(to.r / from, to.g / from, to.b / from, 1);
-        }
-
-        private static Color Stone(System.Random r, bool sandy) => Vary(sandy
-            ? Pick(r, new Color(0.66f, 0.46f, 0.29f), new Color(0.70f, 0.53f, 0.36f), new Color(0.58f, 0.39f, 0.25f))
-            : Pick(r, new Color(0.60f, 0.49f, 0.37f), new Color(0.54f, 0.49f, 0.43f), new Color(0.48f, 0.37f, 0.28f)), r, 0.12f);
-
-        private static Prop Make(PropShapes shapes, string kind, System.Random r, Vector3 at, float wide, float tall, Color tint)
-        {
-            var (first, count) = shapes.Of(kind);
-            return new Prop { Shape = (byte)(first + r.Next(count)), At = at, Yaw = Rand(r, 0, 360), Wide = wide, Tall = tall, Tint = tint };
-        }
-
-        /// <summary>The spots of props.json, per kind [map x, map y, size].</summary>
-        private static List<Prop> Spots(LandGrid grid, List<RiverPoint> river, PropShapes shapes)
+        /// <summary>The spots of props.json, per kind [map x, map y, size]. What grows there depends on the land.</summary>
+        private static List<Prop> Spots(LandGrid grid, List<RiverPoint> river, Pictures pictures)
         {
             var props = new List<Prop>();
+            var terrains = Terrains();
             var r = new System.Random(5);
+            void Put(string kind, Vector3 at, float s)
+            {
+                if (!grid.Sample(at.x, at.z, out at.y, out var land) || OnRiver(river, at)) return;
+                var terrain = terrains[grid.Lands[land]];
+                var tree = kind is "pine" or "leafy" or "autumn";
+                if (terrain == "desert" && (tree || kind == "bush")) kind = "drybush";
+                else if (terrain == "swamp" && tree && r.NextDouble() < 0.7) kind = "swamp";
+                else if (kind == "autumn" && r.NextDouble() < 0.6) kind = "leafy";
+                else if (terrain is "plains" or "coast" or "forest" or "swamp" && kind == "crag")
+                {
+                    if (r.NextDouble() < 0.6) return;   // the open country is not littered with stones
+                    s *= 0.75f;
+                }
+                props.Add(pictures.Make(kind, r, at, s * Rand(r, 0.92f, 1.08f), s * Rand(r, 0.88f, 1.12f)));
+                if (terrain == "forest" && tree)       // a forest is closed: young trees between the others
+                    for (int i = 0, more = r.Next(1, 3); i < more; i++)
+                    {
+                        var near = at + new Vector3(Rand(r, -0.09f, 0.09f), 0, Rand(r, -0.09f, 0.09f));
+                        if (!grid.Sample(near.x, near.z, out near.y, out var there) || there != land || OnRiver(river, near)) continue;
+                        var young = s * Rand(r, 0.6f, 0.95f);
+                        props.Add(pictures.Make(r.NextDouble() < 0.3 ? "leafy" : kind, r, near, young, young * Rand(r, 0.9f, 1.1f)));
+                    }
+            }
             foreach (Match km in Regex.Matches(System.IO.File.ReadAllText(PropsJson), "\"(\\w+)\":\\[(\\[[^\"]*?\\])\\]"))
             foreach (Match m in Regex.Matches(km.Groups[2].Value, @"\[(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\]"))
-            {
-                var kind = km.Groups[1].Value;
-                var at = MapDressing.FromMap(Number(m, 1), Number(m, 2));
-                var s = Number(m, 3);
-                if (!grid.Sample(at.x, at.z, out var y, out _) || OnRiver(river, at)) continue;
-                at.y = y;
-                props.Add(kind switch
-                {
-                    "pine" => Make(shapes, "pine", r, at, s * Rand(r, 0.85f, 1.15f), s * Rand(r, 0.83f, 1.17f),
-                        Tint(Vary(Pick(r, new Color(0.10f, 0.285f, 0.135f), new Color(0.195f, 0.355f, 0.102f), new Color(0.075f, 0.22f, 0.128f)), r, 0.15f))),
-                    "snowpine" => Make(shapes, "snowpine", r, at, s * Rand(r, 0.85f, 1.15f), s * Rand(r, 0.83f, 1.17f), Vary(Color.white, r, 0.08f)),
-                    "leafy" => Make(shapes, "leafy", r, at, s, s * Rand(r, 0.92f, 1.1f),
-                        Tint(Vary(Pick(r, new Color(0.23f, 0.37f, 0.065f), new Color(0.32f, 0.42f, 0.085f), new Color(0.17f, 0.30f, 0.06f)), r, 0.15f))),
-                    "autumn" => Make(shapes, "leafy", r, at, s * 0.91f, s * 0.91f * Rand(r, 0.92f, 1.1f),
-                        Tint(Vary(Pick(r, new Color(0.66f, 0.285f, 0.046f), new Color(0.62f, 0.414f, 0.045f), new Color(0.47f, 0.137f, 0.039f)), r, 0.15f))),
-                    "bush" => Make(shapes, "bush", r, at, s, s, Tint(Vary(Pick(r, new Color(0.20f, 0.27f, 0.08f), new Color(0.29f, 0.30f, 0.11f), new Color(0.14f, 0.20f, 0.06f)), r, 0.2f))),
-                    "crag" => Make(shapes, "crag", r, at, s, s * Rand(r, 0.9f, 1.1f), Tint(Stone(r, false))),
-                    "sandcrag" => Make(shapes, "crag", r, at, s, s * Rand(r, 0.9f, 1.1f), Tint(Stone(r, true))),
-                    "snowcrag" => Make(shapes, "snowcrag", r, at, s, s * Rand(r, 0.9f, 1.1f), Vary(Color.white, r, 0.08f)),
-                    "rock" => Make(shapes, "rock", r, at, s, s, Tint(Stone(r, false))),
-                    _ => throw new InvalidDataException($"props.json has a kind the bake doesn't know: {kind}"),
-                });
-            }
+                Put(km.Groups[1].Value, MapDressing.FromMap(Number(m, 1), Number(m, 2)), Number(m, 3));
             return props;
         }
 
-        // Small clearings and forest margins get clusters of grass; only seen close up.
-        private static void Tufts(List<Prop> props, LandGrid grid, PropShapes shapes)
+        // The pictures have the sun on them. Those that stand in the shadow of a hill are darkened and cooled.
+        private static void InTheHillsShadow(MapFile file)
         {
-            var r = new System.Random(188);
-            for (int i = 0, trees = props.Count; i < trees; i++)
+            var toSun = -(Quaternion.Euler(MapSetup.SunTurn) * Vector3.forward);
+            var flat = new Vector2(toSun.x, toSun.z);
+            var climb = toSun.y / flat.magnitude;
+            flat.Normalize();
+            Parallel.For(0, file.Props.Length, i =>
             {
-                var kind = shapes.All[props[i].Shape].Kind;
-                if (!(kind == "bush" || kind == "leafy" || kind == "pine" && r.Next(4) == 0)) continue;
-                var at = props[i].At;
-                for (int j = 0, many = r.Next(2, 6); j < many; j++)
-                {
-                    var tuft = at + new Vector3(Rand(r, -0.11f, 0.11f), 0, Rand(r, -0.11f, 0.11f));
-                    if (!grid.Sample(tuft.x, tuft.z, out var h, out _) || Mathf.Abs(h - at.y) > 0.024f) continue;
-                    tuft.y = h;
-                    var size = Rand(r, 0.014f, 0.032f) / 0.03f;
-                    props.Add(Make(shapes, "tuft", r, tuft, size, size, Vary(Color.white, r, 0.15f)));
-                }
-            }
+                ref var prop = ref file.Props[i];
+                float dark = 0, from = prop.At.y + 0.05f;
+                for (var far = 0.04f; far < 3f && dark < 1; far += 0.02f)
+                    dark = Mathf.Max(dark, Mathf.Clamp01((file.Grid.SmoothHeight(prop.At.x + flat.x * far, prop.At.z + flat.y * far) - from - climb * far) / 0.04f));
+                prop.Tint = new Color32((byte)(prop.Tint.r * Mathf.Lerp(1, 0.50f, dark)), (byte)(prop.Tint.g * Mathf.Lerp(1, 0.57f, dark)), (byte)(prop.Tint.b * Mathf.Lerp(1, 0.72f, dark)), 255);
+            });
         }
 
         // Find the actual waterline in the height field. The river mesh overlaps the banks.
-        private static void Banks(List<Prop> props, List<RiverPoint> path, LandGrid grid, PropShapes shapes)
+        private static void Banks(List<Prop> props, List<RiverPoint> path, LandGrid grid, Pictures pictures)
         {
             var r = new System.Random(317);
             for (int i = 1; i + 1 < path.Count; i++)
@@ -222,12 +235,8 @@ namespace Game.Map.EditorTools
                         if (y - p.At.y > 0.035f) break;
                         v.y = y;
                         float s = Rand(r, 0.52f, 1.5f);
-                        if (r.NextDouble() < 0.63) props.Add(Make(shapes, "rock", r, v - side * (sign * 0.005f), 1.25f * s, 1.05f * s, Tint(Stone(r, false))));
-                        if (r.NextDouble() < 0.69)
-                        {
-                            props.Add(Make(shapes, "tuft", r, v + side * (sign * 0.012f), 1.5f * s, 1.5f * s, Color.white));
-                            if (s > 1.18f) props.Add(Make(shapes, "bush", r, v + side * (sign * 0.028f), 2.4f, 2.3f, Tint(new Color(0.32f, 0.43f, 0.113f))));
-                        }
+                        if (r.NextDouble() < 0.63) props.Add(pictures.Make("rock", r, v - side * (sign * 0.005f), 1.25f * s, 1.05f * s));
+                        if (r.NextDouble() < 0.35) props.Add(pictures.Make("bush", r, v + side * (sign * 0.028f), 2.0f * s, 1.9f * s));
                         break;
                     }
                 }
@@ -236,7 +245,7 @@ namespace Game.Map.EditorTools
 
         /// <summary>Stones at the foot of the cliffs, half in the water: along the lowest row of the cliff faces, one to
         /// three each, pushed out to sea along the face.</summary>
-        private static int Boulders(List<Prop> props, Transform lands, PropShapes shapes)
+        private static int Boulders(List<Prop> props, Transform lands, Pictures pictures)
         {
             var r = new System.Random(77);
             var places = 0;
@@ -258,11 +267,12 @@ namespace Game.Map.EditorTools
                         var side = toWorld.MultiplyVector(normals[tri[k]]);
                         side.y = 0;
                         side.Normalize();
+                        if (side.z > 0.15f) continue;   // behind the land: the camera looks from the south
                         for (int q = 0, many = 1 + r.Next(3); q < many; q++)
                         {
                             var s = Mathf.Pow(Rand(r, 0.45f, 1.15f), 2f) * 1.25f;
                             var at = new Vector3(a.x, 0.07f, a.z) + side * (Rand(r, -0.01f, 0.035f) + 0.035f * q) + new Vector3(Rand(r, -0.04f, 0.04f), 0, Rand(r, -0.04f, 0.04f));
-                            props.Add(Make(shapes, "rock", r, at, 2.7f * s, 3.2f * s, Tint(Stone(r, false) * 0.80f)));
+                            props.Add(pictures.Make("rock", r, at, 2.2f * s, 2.3f * s, new Color(0.86f, 0.72f, 0.56f)));   // wet, and of the cliff's stone
                         }
                         places++;
                     }
@@ -340,7 +350,7 @@ namespace Game.Map.EditorTools
 
         /// <summary>shade.png, seen from above like ground.jpg. Red: how much sunlight reaches the ground past the hills, the trees and
         /// the stones. Green: how open the sky is, darker in hollows and at the foot of trees.</summary>
-        private static void Light(MapFile file, PropShapes shapes)
+        private static void Light(MapFile file)
         {
             const int w = 2048, h = 1152;
             const float cell = 24f / w;                              // the picture covers the map, 24 x 13.5
@@ -354,12 +364,13 @@ namespace Game.Map.EditorTools
             var foot = new float[w * h];
             foreach (var prop in file.Props)
             {
-                var (radius, height, dome) = shapes.All[prop.Shape].Kind switch
+                var (radius, height, dome) = file.Sprites[prop.Sprite].Kind switch
                 {
                     "pine" or "snowpine" => (0.037f, 0.116f, false),
-                    "leafy" => (0.050f, 0.085f, true),
-                    "bush" => (0.018f, 0.016f, true),
-                    "crag" or "snowcrag" => (0.050f, 0.080f, true),
+                    "leafy" or "autumn" => (0.050f, 0.085f, true),
+                    "swamp" => (0.038f, 0.085f, true),
+                    "bush" or "drybush" => (0.018f, 0.016f, true),
+                    "crag" or "snowcrag" or "sandcrag" => (0.050f, 0.080f, true),
                     "rock" => (0.018f, 0.011f, true),
                     _ => (0f, 0f, false),
                 };

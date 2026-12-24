@@ -1,144 +1,120 @@
-// Draws the trees and stones of the map (#138): in every cell of a grid either the shared shapes, many at a time (GPU
-// instancing), when the camera is close, or one light mesh of far shapes for the whole cell.
+// Draws the trees and stones of the map: each is a small picture of a detailed 3D model, painted once from the game camera's own
+// angle (art/map/fantasy/3d/props). The game camera never turns, so a picture looks like the model, costs two triangles, and
+// carries its own light and shade. The pictures are drawn from north to south, so the nearer tree covers the one behind it.
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Game.Map
 {
+    /// <summary>One tree or stone: which picture, where, and how it differs from the others with the same picture.</summary>
+    public struct Prop
+    {
+        public byte Sprite;
+        public Vector3 At;
+        public float Wide, Tall;   // times the picture's own size
+        public Color32 Tint;       // times the picture's colours; PropSprite.Plain leaves them as they are
+    }
+
+    /// <summary>One picture in Data/trees.png, in map units at size 1, measured from the foot as the game camera sees it.</summary>
+    public struct PropSprite
+    {
+        public const float Plain = 0.8f;   // the tint that changes nothing: there is room above it for lighter trees
+        public string Kind;
+        public Rect Uv;
+        public Vector2 Low, Size;
+        public bool Sways;
+    }
+
     public sealed class PropField
     {
-        public const int Columns = 16, Rows = 10;
-        private const int PerDraw = 250;                       // what one draw may hold on phones with 16 KB constant buffers
-        private static readonly int TintId = Shader.PropertyToID("_Tint");
+        public const int Columns = 8, Rows = 12;
 
-        private sealed class Cell
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Corner
         {
-            public Bounds Bounds;
-            public MeshRenderer Far;
-            public int FarTriangles;
-            public List<int>[] ByShape;
+            public Vector3 Foot;
+            public Color32 Tint;
+            public ushort U, V;                     // shares of the picture
+            public ushort X, Y, Below, Sway;        // half floats: from the foot, along the screen
         }
 
-        private sealed class Draw
+        private static readonly VertexAttributeDescriptor[] Layout =
         {
-            public Mesh Mesh;
-            public Matrix4x4[] Places;
-            public MaterialPropertyBlock Tints;
-        }
+            new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
+            new(VertexAttribute.TexCoord0, VertexAttributeFormat.UNorm16, 2), new(VertexAttribute.TexCoord1, VertexAttributeFormat.Float16, 4),
+        };
 
-        private readonly Prop[] props;
-        private readonly PropShapes shapes;
-        private readonly Material material;
-        private readonly List<Cell> cells = new();
-        private readonly List<Draw> draws = new();
-        private readonly HashSet<int> shown = new(), wanted = new();
-        private Bounds shownBounds;
+        private readonly List<(Bounds bounds, int count)> cells = new();
 
-        public int FarTriangles { get; private set; }          // in view for the camera that drew last
-        public int NearTriangles { get; private set; }
-
-        public PropField(Prop[] props, PropShapes shapes, Material material, System.Func<string, Mesh, MeshRenderer> add, System.Func<Mesh, Mesh> keep)
+        /// <param name="props">From north to south.</param>
+        public PropField(Prop[] props, PropSprite[] sprites, System.Func<string, Mesh, MeshRenderer> add, System.Func<Mesh, Mesh> keep)
         {
-            (this.props, this.shapes, this.material) = (props, shapes, material);
-            foreach (var shape in shapes.All) keep(shape.Mesh);
-
-            var grid = new Cell[Columns * Rows];
+            var grid = new List<int>[Columns * Rows];
             for (var i = 0; i < props.Length; i++)
             {
-                var at = props[i].At;
-                var x = Mathf.Clamp((int)((at.x - LandGrid.Area.xMin) / LandGrid.Area.width * Columns), 0, Columns - 1);
-                var z = Mathf.Clamp((int)((at.z - LandGrid.Area.yMin) / LandGrid.Area.height * Rows), 0, Rows - 1);
-                ref var cell = ref grid[z * Columns + x];
-                if (cell == null)
-                {
-                    cell = new Cell { Bounds = new Bounds(at, Vector3.zero), ByShape = new List<int>[shapes.All.Count] };
-                    cells.Add(cell);
-                }
-                cell.Bounds.Encapsulate(at);
-                (cell.ByShape[props[i].Shape] ??= new List<int>()).Add(i);
+                var x = Mathf.Clamp((int)((props[i].At.x - LandGrid.Area.xMin) / LandGrid.Area.width * Columns), 0, Columns - 1);
+                var z = Mathf.Clamp((int)((props[i].At.z - LandGrid.Area.yMin) / LandGrid.Area.height * Rows), 0, Rows - 1);
+                (grid[z * Columns + x] ??= new List<int>()).Add(i);
             }
-            for (var i = 0; i < cells.Count; i++)
+            for (var cell = 0; cell < grid.Length; cell++)
             {
-                cells[i].Bounds.Expand(0.3f);
-                var mesh = FarMesh(cells[i], i);
-                if (mesh != null) cells[i].Far = add("Far trees and stones " + i, keep(mesh));
+                if (grid[cell] == null) continue;
+                var mesh = Pictures(props, sprites, grid[cell], cell);
+                add(mesh.name, keep(mesh)).sortingOrder = Rows - 1 - cell / Columns;   // the northern rows first
+                cells.Add((mesh.bounds, grid[cell].Count));
             }
         }
 
-        private Mesh FarMesh(Cell cell, int number)
+        private static Mesh Pictures(Prop[] props, PropSprite[] sprites, List<int> chosen, int number)
         {
-            int cornerCount = 0, indexCount = 0;
-            for (var s = 0; s < cell.ByShape.Length; s++)
+            var corners = new Corner[chosen.Count * 4];
+            var triangles = new ushort[chosen.Count * 6];
+            var bounds = new Bounds(props[chosen[0]].At, Vector3.zero);
+            for (var i = 0; i < chosen.Count; i++)
             {
-                if (cell.ByShape[s] == null || shapes.All[s].Far == null) continue;
-                cornerCount += shapes.All[s].Far.Length * cell.ByShape[s].Count;
-                indexCount += shapes.All[s].FarTriangles.Length * cell.ByShape[s].Count;
-            }
-            if (indexCount == 0) return null;
-            if (cornerCount > 65535) throw new System.InvalidOperationException($"Map: {cornerCount} corners in one cell; use more cells");
-            var corners = new PropMesh.Corner[cornerCount];
-            var triangles = new ushort[indexCount];
-            int c = 0, t = 0;
-            for (var s = 0; s < cell.ByShape.Length; s++)
-            {
-                var shape = shapes.All[s];
-                if (cell.ByShape[s] == null || shape.Far == null) continue;
-                var normals = new Vector3[shape.Far.Length];
-                for (var k = 0; k < normals.Length; k++) normals[k] = Unpack(shape.Far[k].Normal);
-                foreach (var i in cell.ByShape[s])
+                ref var prop = ref props[chosen[i]];
+                ref var sprite = ref sprites[prop.Sprite];
+                bounds.Encapsulate(prop.At);
+                var below = Mathf.FloatToHalf(Mathf.Max(0, -sprite.Low.y * prop.Tall));
+                for (var k = 0; k < 4; k++)
                 {
-                    ref var prop = ref props[i];
-                    float sin = Mathf.Sin(prop.Yaw * Mathf.Deg2Rad), cos = Mathf.Cos(prop.Yaw * Mathf.Deg2Rad);
-                    for (var k = 0; k < shape.FarTriangles.Length; k++) triangles[t++] = (ushort)(c + shape.FarTriangles[k]);
-                    for (var k = 0; k < shape.Far.Length; k++)
+                    float right = k & 1, up = k >> 1;
+                    corners[i * 4 + k] = new Corner
                     {
-                        var from = shape.Far[k];
-                        float x = from.At.x * prop.Wide, z = from.At.z * prop.Wide;
-                        var normal = normals[k];
-                        corners[c++] = new PropMesh.Corner
-                        {
-                            At = new Vector3(prop.At.x + x * cos + z * sin, prop.At.y + from.At.y * prop.Tall, prop.At.z - x * sin + z * cos),
-                            Normal = PropMesh.Pack(new Vector3(normal.x * cos + normal.z * sin, normal.y, -normal.x * sin + normal.z * cos)),
-                            Tint = new Color32(Times(from.Tint.r, prop.Tint.r), Times(from.Tint.g, prop.Tint.g), Times(from.Tint.b, prop.Tint.b), from.Tint.a),
-                        };
-                    }
+                        Foot = prop.At, Tint = prop.Tint,
+                        U = Share(sprite.Uv.x + sprite.Uv.width * right), V = Share(sprite.Uv.y + sprite.Uv.height * up),
+                        X = Mathf.FloatToHalf((sprite.Low.x + sprite.Size.x * right) * prop.Wide), Y = Mathf.FloatToHalf((sprite.Low.y + sprite.Size.y * up) * prop.Tall),
+                        Below = below, Sway = Mathf.FloatToHalf(sprite.Sways ? up : 0),
+                    };
                 }
+                int t = i * 6, c = i * 4;
+                (triangles[t], triangles[t + 1], triangles[t + 2]) = ((ushort)c, (ushort)(c + 2), (ushort)(c + 1));
+                (triangles[t + 3], triangles[t + 4], triangles[t + 5]) = ((ushort)(c + 1), (ushort)(c + 2), (ushort)(c + 3));
             }
-            cell.FarTriangles = indexCount / 3;
-            return PropMesh.ToMesh("Far trees and stones " + number, corners, cornerCount, triangles, indexCount, cell.Bounds);
+            bounds.Expand(0.8f);   // the pictures stand up from their feet
+
+            var mesh = new Mesh { name = "Trees and stones " + number };
+            mesh.SetVertexBufferParams(corners.Length, Layout);
+            mesh.SetVertexBufferData(corners, 0, 0, corners.Length, 0, MeshUpdateFlags.DontRecalculateBounds);
+            mesh.SetIndexBufferParams(triangles.Length, IndexFormat.UInt16);
+            mesh.SetIndexBufferData(triangles, 0, 0, triangles.Length, MeshUpdateFlags.DontRecalculateBounds);
+            mesh.subMeshCount = 1;
+            mesh.SetSubMesh(0, new SubMeshDescriptor(0, triangles.Length), MeshUpdateFlags.DontRecalculateBounds);
+            mesh.bounds = bounds;
+            if (Application.isPlaying) mesh.UploadMeshData(true);
+            return mesh;
         }
 
-        private static byte Times(byte a, float b) => (byte)Mathf.Clamp(Mathf.RoundToInt(a * b), 0, 255);
-        private static Vector3 Unpack(uint n) => new Vector3((sbyte)(n & 255), (sbyte)(n >> 8 & 255), (sbyte)(n >> 16 & 255)) / 127f;
+        private static ushort Share(float s) => (ushort)Mathf.Clamp(Mathf.RoundToInt(s * 65535), 0, 65535);
 
-        /// <summary>Before a camera draws: the cells near enough get the real shapes, the others the far ones.</summary>
-        public void Show(Camera camera, float pixelsHigh, float nearPixels, Plane[] sides, bool shadows)
+        /// <summary>Triangles in the cells that a camera sees.</summary>
+        public int TrianglesIn(Plane[] sides)
         {
-            if (!SystemInfo.supportsInstancing) nearPixels = float.MaxValue;   // a very old phone: far shapes only
-            wanted.Clear();
-            FarTriangles = 0;
-            for (var i = 0; i < cells.Count; i++)
-            {
-                var near = PixelsPerUnit(camera, pixelsHigh, cells[i].Bounds) > nearPixels;
-                if (cells[i].Far != null)
-                {
-                    cells[i].Far.forceRenderingOff = near;
-                    cells[i].Far.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
-                }
-                if (!GeometryUtility.TestPlanesAABB(sides, cells[i].Bounds)) continue;
-                if (near) wanted.Add(i); else FarTriangles += cells[i].FarTriangles;
-            }
-            if (!wanted.SetEquals(shown)) Gather();
-            foreach (var draw in draws)
-            {
-                var how = new RenderParams(material)
-                {
-                    camera = camera, matProps = draw.Tints, worldBounds = shownBounds, receiveShadows = shadows,
-                    shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
-                };
-                Graphics.RenderMeshInstanced(how, draw.Mesh, 0, draw.Places);
-            }
+            var count = 0;
+            foreach (var (bounds, many) in cells) if (GeometryUtility.TestPlanesAABB(sides, bounds)) count += 2 * many;
+            return count;
         }
 
         /// <summary>How many pixels one map unit takes on the screen, at the nearest point of a box.</summary>
@@ -147,46 +123,6 @@ namespace Game.Map
             if (camera.orthographic) return pixelsHigh / (2 * camera.orthographicSize);
             var away = Mathf.Sqrt(box.SqrDistance(camera.transform.position));
             return pixelsHigh / (2 * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * Mathf.Max(away, 0.1f));
-        }
-
-        private void Gather()
-        {
-            shown.Clear();
-            shown.UnionWith(wanted);
-            draws.Clear();
-            NearTriangles = 0;
-            var places = new List<Matrix4x4>();
-            var tints = new List<Vector4>();
-            var first = true;
-            foreach (var i in shown)
-            {
-                if (first) shownBounds = cells[i].Bounds; else shownBounds.Encapsulate(cells[i].Bounds);
-                first = false;
-            }
-            for (var s = 0; s < shapes.All.Count; s++)
-            {
-                foreach (var i in shown)
-                {
-                    if (cells[i].ByShape[s] == null) continue;
-                    foreach (var p in cells[i].ByShape[s])
-                    {
-                        places.Add(Matrix4x4.TRS(props[p].At, Quaternion.Euler(0, props[p].Yaw, 0), new Vector3(props[p].Wide, props[p].Tall, props[p].Wide)));
-                        tints.Add(props[p].Tint);
-                        if (places.Count == PerDraw) Flush(s, places, tints);
-                    }
-                }
-                if (places.Count > 0) Flush(s, places, tints);
-            }
-        }
-
-        private void Flush(int shape, List<Matrix4x4> places, List<Vector4> tints)
-        {
-            var block = new MaterialPropertyBlock();
-            block.SetVectorArray(TintId, tints);
-            draws.Add(new Draw { Mesh = shapes.All[shape].Mesh, Places = places.ToArray(), Tints = block });
-            NearTriangles += shapes.All[shape].NearTriangles.Length / 3 * places.Count;
-            places.Clear();
-            tints.Clear();
         }
     }
 }
