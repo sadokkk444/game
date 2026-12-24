@@ -136,3 +136,14 @@ Played when everyone sees the spell in the round's results.
 - No silence at the start of a file, so a tap is heard at once. All sounds are brought to the same loudness.
 - All together under about 12 MB in the app.
 - For each file we write here where it comes from and its licence. Only sounds we made, or whose licence allows a commercial game.
+
+## How they are made
+
+Yusf listened to 3 test sounds made with ElevenLabs Sound Effects v3 (a right answer, a battle, the Great War) and likes the style (2026-12-25). `prompts.json` has the prompt and length of all 44 sounds of the first version.
+
+**Licence, as read on ElevenLabs' own pages on 2026-12-25:**
+- **Free plan:** no commercial use. The 3 test sounds were made on it, so they are not in the project and must be made again.
+- **Paid plans, from Starter:** commercial use, games included, and what was made during the subscription may be used forever, also after cancelling ([help page](https://elevenlabs.io/docs/help-center/account/general/what-happens-to-my-content-after-my-subscription-ends), [sound effects terms](https://elevenlabs.io/sound-effects-terms)). The sounds may only be used inside something bigger, such as the game: never sold or shared as separate sound files.
+- **Music:** the [music terms](https://elevenlabs.io/music-terms) leave "Studio Games" out of the normal plans, but a small game is an "Indie Game" (under $500,000 earned by the game in all, and under $1,000,000 a year for its developer) and isn't one. We read this as allowed on Starter; the page doesn't say it in those exact words. If the game ever earns more, the music needs a bigger plan within 60 days.
+
+Our repository is public, so the sound files in it can be downloaded one by one. Ask ElevenLabs if that is fine, or keep them out of it, before adding any.
