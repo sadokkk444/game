@@ -1,6 +1,4 @@
-// Open water for the fantasy map (URP).
-// Deep and shallow colours from the distance to the coast, foam lines along the shore,
-// small moving waves, sun glints, the sky's reflection, and land shadows on the water.
+// The coast-distance field supplies the shelf and the shore-parallel surf.
 Shader "Map/Water"
 {
     Properties
@@ -8,10 +6,10 @@ Shader "Map/Water"
         _CoastDistance ("Coast distance (0 = shore, 1 = far)", 2D) = "white" {}
         _MapRect ("Map rect: x min, z min, width, depth", Vector) = (-16, -10, 32, 20)
         _MaxDistance ("Distance at 1 in the texture", Float) = 3
-        _Deep ("Deep", Color) = (0.066, 0.306, 0.478, 1)
-        _Mid ("Mid", Color) = (0.08, 0.45, 0.62, 1)
-        _Shallow ("Shallow", Color) = (0.122, 0.651, 0.671, 1)
-        _Foam ("Foam", Color) = (0.95, 0.97, 0.95, 1)
+        _Deep ("Deep", Color) = (0.051, 0.196, 0.353, 1)
+        _Mid ("Mid", Color) = (0.059, 0.286, 0.412, 1)
+        _Shallow ("Shallow", Color) = (0.122, 0.431, 0.478, 1)
+        _Foam ("Foam", Color) = (0.922, 0.961, 0.973, 1)
         _Sky ("Sky reflection", Color) = (0.62, 0.78, 0.92, 1)
         _WaveScale ("Wave scale", Float) = 2.2
         _WaveStrength ("Wave strength", Float) = 0.35
@@ -19,33 +17,55 @@ Shader "Map/Water"
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+
+        HLSLINCLUDE
+        // URP 17.3 checks LOW first. Cap soft shadow filtering at four comparisons
+        // on water, including the dynamically selected _SHADOWS_SOFT variant.
+        #if defined(_SHADOWS_SOFT) || defined(_SHADOWS_SOFT_MEDIUM) || defined(_SHADOWS_SOFT_HIGH)
+            #define _SHADOWS_SOFT_LOW 1
+        #endif
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "MapNoise.hlsl"
+
+        CBUFFER_START(UnityPerMaterial)
+            float4 _MapRect;
+            float _MaxDistance;
+            half4 _Deep, _Mid, _Shallow, _Foam, _Sky;
+            float _WaveScale;
+            half _WaveStrength;
+        CBUFFER_END
+        ENDHLSL
+
         Pass
         {
             Name "Water"
             Tags { "LightMode"="UniversalForward" }
+
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _MAP_LIGHT
+            #pragma multi_compile_fragment _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_CoastDistance); SAMPLER(sampler_CoastDistance);
-            CBUFFER_START(UnityPerMaterial)
-                float4 _CoastDistance_ST;
-                float4 _MapRect;
-                float4 _Wakes[6];
-                float _MaxDistance;
-                half4 _Deep, _Mid, _Shallow, _Foam, _Sky;
-                float _WaveScale, _WaveStrength;
-            CBUFFER_END
 
-            struct Attributes { float4 positionOS : POSITION; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
+            TEXTURE2D(_MapWaves); SAMPLER(sampler_MapWaves);
 
-            Varyings vert (Attributes v)
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+            };
+
+            Varyings vert(Attributes v)
             {
                 Varyings o;
                 o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
@@ -53,157 +73,157 @@ Shader "Map/Water"
                 return o;
             }
 
-            // A random number for a lattice point, in whole-number arithmetic (#138). hash21(i + 1) asked from one cell
-            // and hash21(i) from the next must be the same number to the last bit: with float arithmetic the compiler
-            // may round the two a little differently, and this kind of hash turns one bit into another number, so
-            // the noise had a seam on every lattice line (thin bright lines in a grid across the sea).
-            float hash21(float2 p)
+            // Rounded profile and signed light from the upper left, rotated
+            // into each layer's coordinates. Both vanish at the cell boundary.
+            half2 CloudPuff(float2 uv, half2 lightDir)
             {
-                uint2 q = (uint2)(int2)round(p);
-                uint h = q.x * 1597334677u ^ q.y * 3812015801u;
-                h = (h ^ (h >> 16)) * 2246822519u;
-                h ^= h >> 13;
-                return h * (1.0 / 4294967295.0);
-            }
-            float noise(float2 p)
-            {
-                float2 i = floor(p), f = saturate(p - i);   // f from i itself, kept in 0..1: no seam on the lattice lines (#138)
-                float2 u = f * f * (3 - 2 * f);
-                return lerp(lerp(hash21(i), hash21(i + float2(1, 0)), u.x),
-                            lerp(hash21(i + float2(0, 1)), hash21(i + float2(1, 1)), u.x), u.y);
-            }
-            // Height of the small waves, for the normal.
-            float waves(float2 p, float t)
-            {
-                float h = 0;
-                h += sin(dot(p, float2(0.8, 0.6)) * 3.1 + t * 1.3) * 0.50;
-                h += sin(dot(p, float2(-0.5, 0.9)) * 4.7 + t * 1.7) * 0.30;
-                h += sin(dot(p, float2(0.95, -0.3)) * 7.3 + t * 2.3) * 0.15;
-                h += (noise(p * 3.0 + t * 0.3) - 0.5) * 0.6;
-                h += (noise(p * 7.0 - t * 0.4) - 0.5) * 0.3;
-                return h;
+                half2 local = half2(frac(uv) - 0.5);
+                half dome = saturate(1.0h - 4.0h * dot(local, local));
+                return half2(dome * dome * (2.0h - dome), dome * dot(local, lightDir));
             }
 
-            // Wind-driven cloud banks at the outer edge of the sea. Use several rotated
-            // octaves and sample towards the sun to light the edges of the billows.
-            float billows(float2 p)
+            half4 frag(Varyings i) : SV_Target
             {
-                const float2x2 turn = float2x2(1.61, -1.24, 1.24, 1.61);
-                float density = 0, weight = 0.52;
-                [unroll] for (int j = 0; j < 6; ++j)
-                {
-                    density += weight * noise(p);
-                    p = mul(turn, p) + 5.43;
-                    weight *= 0.51;
-                }
-                return density;
-            }
-
-            half4 frag (Varyings i) : SV_Target
-            {
+                float3 positionWS = i.positionWS;
+                float2 p = positionWS.xz;
                 float t = _Time.y;
-                float2 p = i.positionWS.xz;
-                float2 uv = (p - _MapRect.xy) / _MapRect.zw;
-                float d = SAMPLE_TEXTURE2D(_CoastDistance, sampler_CoastDistance, saturate(uv)).r * _MaxDistance; // world units from the shore
-                if (any(uv < 0) || any(uv > 1)) d = _MaxDistance;
+                float2 coastUV = (p - _MapRect.xy) / _MapRect.zw;
+                half coast = half(SAMPLE_TEXTURE2D(_CoastDistance, sampler_CoastDistance, saturate(coastUV)).r);
+                half d = half(_MaxDistance) * (any(coastUV < 0.0) || any(coastUV > 1.0) ? 1.0h : coast);
 
-                // Waves: a normal from the height's slope.
-                float wind = noise(p * 0.62 + t * 0.04);
-                float2 q = p * _WaveScale + float2(wind, noise(p * 0.95 - t * 0.025)) * 1.14;
-                float e = 0.02;
-                float h0 = waves(q, t);
-                float hx = waves(q + float2(e, 0), t);
-                float hz = waves(q + float2(0, e), t);
-                float3 n = normalize(float3(-(hx - h0) / e * _WaveStrength * 0.1, 1, -(hz - h0) / e * _WaveStrength * 0.1));
+                // Bend the longer wave train slightly across the board. Keep UVs
+                // continuous so the sampler can filter the baked lips at every zoom.
+                float scale = _WaveScale / 2.2;
+                float2 swell = float2(p.x * 0.98 + p.y * (0.20 + 0.011 * p.x),
+                                      p.y * 0.98 - p.x * (0.20 + 0.009 * p.x));
+                float2 chop = float2(0.87 * p.x - 0.49 * p.y, 0.87 * p.y + 0.49 * p.x);
+                float2 swellUV = swell * (0.19 * scale) + frac(t * float2(0.004, -0.008));
+                float2 chopUV = chop * (0.32 * scale) + frac(t * float2(-0.009, 0.012));
+                half4 w = half4(SAMPLE_TEXTURE2D(_MapWaves, sampler_MapWaves, swellUV));
+                half4 v = half4(SAMPLE_TEXTURE2D(_MapWaves, sampler_MapWaves, chopUV));
 
-                // Colour by depth (the distance to the shore stands in for depth).
-                float patches = noise(p * 0.9) * 0.5 + noise(p * 2.1 + 9) * 0.3 + noise(p * 5.3 + 4) * 0.2;   // reefs, sand and currents
-                float depth = d * (0.54 + 0.96 * patches);
-                float2 current = p * float2(9, 19) + float2(t * 0.18, h0 * 0.7);
-                float chop = noise(current) * 0.48 + noise(current * 2.23 - t * 0.4) * 0.32
-                           + noise(current * 4.1 + t * 0.54) * 0.20;
-                half3 lagoon = _Shallow.rgb * half3(0.8, 1.23, 1.11) * (0.52 + 0.94 * patches);
-                half3 col = lerp(lagoon, _Mid.rgb * half3(0.96, 0.76, 0.84), smoothstep(0.045, 0.46, depth));
-                half3 deep = _Deep.rgb * half3(0.92, 0.57, 0.66) * (0.53 + 0.9 * patches);
-                col = lerp(col, deep, smoothstep(0.18, 1.69, depth));
-                col *= 0.59 + 0.78 * chop;
-                col *= lerp(half3(0.31, 0.38, 0.56), 1, smoothstep(0.035, 0.205, d));
-                float caustic = abs(noise(current * 1.4 + h0 * 0.23) - 0.5);
-                col += half3(0.04, 0.20, 0.13) * (1 - smoothstep(0.01, 0.075, caustic)) * (1 - smoothstep(0.14, 0.55, depth));
-                // Reuse the animated wave slopes for ripples and scattered silver crests.
-                half ripple = saturate(n.z * 4.3 + h0 * 0.35);
-                col *= 0.81 + 0.52 * ripple;
-                // Wind tears the crests into short bright strokes, with smaller flecks along their edges.
-                float lip = abs(chop - 0.57 + n.z * 0.22);
-                float crest = (1 - smoothstep(0.01, 0.085, lip)) * smoothstep(0.28, 0.76, ripple + 0.33 * (patches - 0.45));
-                col += half3(0.18, 0.29, 0.36) * crest * smoothstep(0.16, 0.74, wind);
-                col += half3(0.94, 1.12, 1.21) * smoothstep(0.69, 0.85, chop) * ripple;
-                col += half3(0.19, 0.31, 0.39) * smoothstep(0.66, 1.0, ripple) * smoothstep(0.38, 0.76, patches);
-
-                // Light.
-                float4 shadowCoord = TransformWorldToShadowCoord(i.positionWS);
-                Light sun = GetMainLight(shadowCoord);
-                float shadow = lerp(0.55, 1.0, sun.shadowAttenuation);
-                float3 V = normalize(GetWorldSpaceViewDir(i.positionWS));
-                float ndl = saturate(dot(n, sun.direction));
-                col *= (0.55 + 0.45 * ndl) * shadow;
-
-                // Sky reflection at grazing angles, and sun glints.
-                float fres = pow(1 - saturate(dot(n, V)), 4);
-                col = lerp(col, _Sky.rgb, fres * 0.55);
-                float mist = smoothstep(3.3, 10.5, distance(_WorldSpaceCameraPos, i.positionWS)) * (1 - unity_OrthoParams.w);
-                col = lerp(col, half3(0.44, 0.63, 0.90), mist * 0.44);
-                float3 H = normalize(sun.direction + V);
-                float spec = pow(saturate(dot(n, H)), 500) * 0.45 * sun.shadowAttenuation;
-                col += sun.color * spec;
-
-                // Foam: white water broken by noise, thick where waves hit the rock, then torn strips further out.
-                // Skip the foam noise in open water.
-                if (d < 0.42)
+                // RG slopes, B broken lips, A height. Light each lip with the
+                // other wave train so bright patches form and dissolve as they pass.
+                half height = (w.a - 0.5h) + 0.68h * (v.a - 0.5h);
+                half crossSlope = w.r - v.r;
+                half face = (w.g - 0.5h) + 0.64h * (v.g - 0.5h) + 0.32h * crossSlope;
+                half crest = w.b * saturate(0.43h + 1.7h * (v.a - 0.5h))
+                           + v.b * saturate(0.30h + 1.45h * (w.a - 0.5h));
+                half glint = saturate(crest + 0.45h * face - 0.23h);
+                half strength = _WaveStrength / 0.35h;
+                half depth = d * (1.0h + 0.8h * height);
+                half3 col = lerp(_Shallow.rgb, _Mid.rgb, smoothstep(0.015h, 0.15h, depth));
+                col = lerp(col, _Deep.rgb, smoothstep(0.08h, 0.42h, depth));
+                col *= max(0.44h, 1.0h + strength * (0.67h * face + 0.79h * height));
+                // Share the drifting cloud field with the distant glints. Keep
+                // the wave faces, surf and close-up highlights at full strength.
+                half farView = half(unity_OrthoParams.w * smoothstep(4.0, 5.8, unity_OrthoParams.y));
+                half4 skyNoise = 0.0h;
+                half sparkle = 1.0h;
+                UNITY_BRANCH if (farView > 0.0h)
                 {
-                    float2 w = p + (float2(noise(p * 4 + t * 0.10), noise(p * 4 + 17 - t * 0.08)) - 0.5) * 0.22;
-                    float lace = abs(noise(w * 17 + t * 0.12) * 2 - 1) * 0.6 + abs(noise(w * 38 - t * 0.15) * 2 - 1) * 0.4;   // thin web of bubbles
-                    float clumps = noise(w * 3.5 + 31);
-                    float surf = 1 - smoothstep(0.0, 0.06 + 0.18 * clumps, d);
-                    float swell = smoothstep(0.72, 1.0, sin((d + 0.10 * noise(w * 5)) * 34 + t * 1.1) * 0.5 + 0.5) * (1 - smoothstep(0.10, 0.42, d)) * smoothstep(0.45, 0.7, noise(w * 2.6 + 5));
-                    float curl = abs(d - 0.074 - 0.042 * noise(w * 14 - t * 0.32) - 0.025 * sin(16 * clumps + t));
-                    float breaker = (1 - smoothstep(0.005, 0.029, curl)) * (1 - smoothstep(0.32, 0.72, lace));
-                    float foam = saturate(surf * (1 - smoothstep(0.12, 0.54, lace - 0.12 * surf))
-                               + swell * (1 - smoothstep(0.15, 0.48, lace)) + breaker);
-                    col = lerp(col, _Foam.rgb * (0.83 + 0.5 * shadow), foam);
+                    float2 cloudUV = p * float2(0.19, 0.15) + frac(t * float2(-0.0021, 0.0009));
+                    // The 256px tile spans at least 310 screen pixels on both axes.
+                    skyNoise = half4(SAMPLE_TEXTURE2D_LOD(_MapNoise, sampler_MapNoise, cloudUV, 0));
+                    half patchLight = smoothstep(0.25h, 0.49h, lerp(skyNoise.a, skyNoise.r, 0.26h));
+                    sparkle -= (0.915h * farView) * (1.0h - patchLight);
+                }
+                col += strength * sparkle * (_Sky.rgb * (0.135h * crest)
+                     + half3(0.69h, 0.78h, 0.84h) * (glint * glint));
+
+                #if defined(_MAP_LIGHT)
+                    half direct = MapShade(MapGroundUV(p)).r;
+                #else
+                    half direct = MapSunVisibility(positionWS);
+                #endif
+                direct = lerp(direct, 1.0h, smoothstep(0.10h, 0.64h, d));
+                col *= lerp(0.57h, 1.0h, direct);
+
+                // World-space footprint along the foreshortened camera axis.
+                half pixelZ = half(abs(ddy(p.y)));
+                half lace = saturate(w.b + v.b + 0.65h * face + 0.35h * abs(crossSlope));
+                half web = saturate(1.0h - 5.0h * abs(face - 0.58h * height));
+                // Measure before wrapping the phase so the seam cannot widen the surf.
+                half front = 7.3h * d + 0.49h * height + 0.15h * crossSlope;
+                half footprint = fwidth(front);
+                half foam = 0.0h;
+                UNITY_BRANCH if (d < 0.37h)
+                {
+                    half reach = d + 0.085h * height + 0.034h * crossSlope;
+                    foam = (1.0h - smoothstep(0.018h, 0.081h, reach))
+                         * saturate(0.09h + 1.95h * lace + 0.8h * web + 0.66h * height);
+                    foam += (1.0h - smoothstep(0.025h, 0.165h, d)) * web * saturate(1.4h * lace + 0.15h);
+
+                    // Positive time sends each broken front towards smaller distances.
+                    half phase = half(frac(float(front) + frac(t * 0.24)));
+                    half width = max(0.092h + max(0.048h, pixelZ * 5.0h), min(0.34h, footprint));
+                    half breaker = 1.0h - smoothstep(0.01h, width, abs(phase - 0.5h));
+                    foam += breaker * smoothstep(0.005h, 0.27h, lace)
+                          * (1.0h - smoothstep(0.035h, 0.37h, d)) * 0.85h;
                 }
 
-                // Moving froth in the wake of each hull. The bow cuts a thin line which
-                // spreads, breaks and fades behind the stern.
-                [unroll] for (int ship = 0; ship < 6; ship++)
-                {
-                    float4 route = _Wakes[ship];
-                    float2 delta = p - route.xy;
-                    if (dot(delta, delta) > 1.3 || dot(route.zw, route.zw) < 0.01) continue;
-                    float aft = 0.345 - dot(delta, route.zw);
-                    float side = abs(dot(delta, float2(-route.w, route.z)));
-                    float wake = side - 0.235 * aft - 0.028 - (chop - 0.5) * (0.055 + aft * 0.13);
-                    float wash = (1 - smoothstep(0.006, 0.037 + 0.073 * max(0, aft), abs(wake)))
-                               * smoothstep(-0.06, 0.13, aft) * (1 - smoothstep(0.32, 1.03, aft));
-                    col = lerp(col, _Foam.rgb, wash * smoothstep(0.18, 0.72, chop));
-                }
+                col = lerp(col, _Foam.rgb * lerp(0.65h, 1.0h, direct), saturate(foam));
 
-                // Leave a clear channel around the coast and ships. Fade this layer as the player zooms in.
-                float2 edge = abs((p - float2(1.3, 0.50)) / float2(10.67, 7.72));
-                float frame = smoothstep(1.035, 1.39, length(edge));
-                float cover = frame * smoothstep(0.78, 2.04, d) * unity_OrthoParams.w * smoothstep(4, 5.8, unity_OrthoParams.y);
-                if (cover > 0.001)
+                col = lerp(col, half3(0.33h, 0.59h, 0.92h), MapMist(positionWS) * 0.29h);
+                float2 edgeUV = (p - float2(1.3, 0.50)) / float2(10.67, 7.72);
+                half frame = half(smoothstep(1.02, 2.01, dot(edgeUV, edgeUV)));
+                half cover = farView * smoothstep(0.125h, 0.44h, frame) * smoothstep(0.84h, 2.04h, d);
+                UNITY_BRANCH if (cover > 0.001h)
                 {
-                    float2 cloudUV = p * 1.45 + float2(0.028, -0.011) * t;
-                    float profile = billows(cloudUV);
-                    float sunward = billows(cloudUV - float2(0.16, 0.083));
-                    float vapor = profile + cover * 0.49;
-                    half3 silver = lerp(half3(0.16, 0.25, 0.39), half3(1.38, 1.26, 1.16),
-                        saturate((profile - sunward) * 3.2 + 0.38 + (profile - 0.5)));
-                    col = lerp(col, silver, smoothstep(0.53, 0.88, vapor) * smoothstep(0, 0.43, cover));
+                    // Correct the 51-degree foreshortening before rounding the clouds.
+                    half4 n = skyNoise - 0.5h;
+                    float2 uv = (p - float2(1.3, 0.50)) * float2(1.0, 0.77715)
+                              + t * float2(-0.011, 0.006) + float2(0.103h * n.gr + 0.035h * n.b);
+                    half2 bank = CloudPuff(float2(0.72 * uv.x + 0.31 * uv.y, 0.72 * uv.y - 0.31 * uv.x),
+                                           half2(-0.37h, 0.93h));
+                    half2 puff = CloudPuff(1.33 * uv, half2(-0.707h, 0.707h));
+                    half2 tuft = CloudPuff(float2(2.27 * uv.x - 1.1 * uv.y, 2.27 * uv.y + 1.1 * uv.x),
+                                           half2(-0.945h, 0.328h));
+                    half2 wisp = CloudPuff(float2(4.89 * uv.x + 2.2 * uv.y, 4.89 * uv.y - 2.2 * uv.x),
+                                           half2(-0.35h, 0.94h));
+                    half2 shape = bank * half2(0.33h, 1.44h) + puff * half2(0.21h, 1.16h)
+                                + tuft * half2(0.135h, 0.90h) + wisp * half2(0.086h, 0.61h);
+                    half mass = frame + dot(n, half4(0.18h, 0.12h, 0.118h, 0.42h)) + shape.x - 0.22h;
+                    half light = 0.213h + shape.y + 0.34h * (mass - 0.55h) + 0.72h * shape.x
+                               + 0.24h * n.b + 0.125h * n.r;
+                    half3 vapor = lerp(half3(0.172h, 0.244h, 0.375h), half3(1.0h, 0.984h, 0.955h),
+                                       smoothstep(0.06h, 0.935h, light));
+                    half opacity = 0.78h * smoothstep(0.435h, 0.575h, mass)
+                                 + 0.22h * smoothstep(0.255h, 0.55h, mass);
+                    col = lerp(col, vapor, cover * opacity);
                 }
                 return half4(col, 1);
             }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex MapStaticShadowVertex
+            #pragma fragment MapDepthFragment
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On
+            ColorMask R
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex MapStaticDepthVertex
+            #pragma fragment MapDepthFragment
             ENDHLSL
         }
     }

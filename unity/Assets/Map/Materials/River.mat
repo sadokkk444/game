@@ -26,9 +26,9 @@ Material:
     m_Ints: []
     m_Floats: []
     m_Colors:
-    - _Deep: {r: 0.06999998, g: 0.41999996, b: 0.54999995, a: 1}
+    - _Deep: {r: 0.058999978, g: 0.28599998, b: 0.41199994, a: 1}
     - _Edge: {r: 0.8, g: 0.93, b: 0.9, a: 1}
-    - _Shallow: {r: 0.12199997, g: 0.651, b: 0.671, a: 1}
+    - _Shallow: {r: 0.12199997, g: 0.43099996, b: 0.47799987, a: 1}
     - _Sky: {r: 0.7, g: 0.85, b: 0.95, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

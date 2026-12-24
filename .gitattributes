@@ -17,6 +17,7 @@ unity/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
 unity/**/*.ogg filter=lfs diff=lfs merge=lfs -text
 unity/**/*.ttf filter=lfs diff=lfs merge=lfs -text
 unity/**/*.otf filter=lfs diff=lfs merge=lfs -text
+unity/**/*.bytes filter=lfs diff=lfs merge=lfs -text
 *.fbx filter=lfs diff=lfs merge=lfs -text
 *.glb filter=lfs diff=lfs merge=lfs -text
 *.blend filter=lfs diff=lfs merge=lfs -text

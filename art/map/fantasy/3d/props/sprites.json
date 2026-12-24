@@ -1,0 +1,415 @@
+{
+  "coordinates": "Pixels from top left canvas edge, x right, y down. Foot = projected ground origin.",
+  "sprites": [
+    {
+      "kind": "pine",
+      "variant": 1,
+      "file": "sprites/pine-1.png",
+      "width": 185,
+      "height": 256,
+      "pixelsPerUnit": 2979.90331,
+      "footX": 91.9343,
+      "footY": 218.2982
+    },
+    {
+      "kind": "pine",
+      "variant": 2,
+      "file": "sprites/pine-2.png",
+      "width": 190,
+      "height": 256,
+      "pixelsPerUnit": 2866.45467,
+      "footX": 96.133,
+      "footY": 209.5901
+    },
+    {
+      "kind": "pine",
+      "variant": 3,
+      "file": "sprites/pine-3.png",
+      "width": 162,
+      "height": 256,
+      "pixelsPerUnit": 2809.66096,
+      "footX": 77.2694,
+      "footY": 205.3645
+    },
+    {
+      "kind": "pine",
+      "variant": 4,
+      "file": "sprites/pine-4.png",
+      "width": 200,
+      "height": 256,
+      "pixelsPerUnit": 2943.63361,
+      "footX": 92.9685,
+      "footY": 215.8129
+    },
+    {
+      "kind": "pine",
+      "variant": 5,
+      "file": "sprites/pine-5.png",
+      "width": 216,
+      "height": 256,
+      "pixelsPerUnit": 2912.56564,
+      "footX": 110.761,
+      "footY": 212.7212
+    },
+    {
+      "kind": "leafy",
+      "variant": 1,
+      "file": "sprites/leafy-1.png",
+      "width": 274,
+      "height": 256,
+      "pixelsPerUnit": 3577.44303,
+      "footX": 148.6692,
+      "footY": 239.9017
+    },
+    {
+      "kind": "leafy",
+      "variant": 2,
+      "file": "sprites/leafy-2.png",
+      "width": 243,
+      "height": 256,
+      "pixelsPerUnit": 3588.60363,
+      "footX": 111.4684,
+      "footY": 239.8694
+    },
+    {
+      "kind": "leafy",
+      "variant": 3,
+      "file": "sprites/leafy-3.png",
+      "width": 328,
+      "height": 256,
+      "pixelsPerUnit": 3337.77027,
+      "footX": 161.5731,
+      "footY": 241.7182
+    },
+    {
+      "kind": "leafy",
+      "variant": 4,
+      "file": "sprites/leafy-4.png",
+      "width": 277,
+      "height": 256,
+      "pixelsPerUnit": 3468.92114,
+      "footX": 138.6516,
+      "footY": 237.075
+    },
+    {
+      "kind": "leafy",
+      "variant": 5,
+      "file": "sprites/leafy-5.png",
+      "width": 311,
+      "height": 256,
+      "pixelsPerUnit": 3648.59236,
+      "footX": 162.9453,
+      "footY": 235.0132
+    },
+    {
+      "kind": "bush",
+      "variant": 1,
+      "file": "sprites/bush-1.png",
+      "width": 115,
+      "height": 128,
+      "pixelsPerUnit": 4266.17585,
+      "footX": 57.0571,
+      "footY": 85.7176
+    },
+    {
+      "kind": "bush",
+      "variant": 2,
+      "file": "sprites/bush-2.png",
+      "width": 214,
+      "height": 128,
+      "pixelsPerUnit": 5907.93492,
+      "footX": 103.6091,
+      "footY": 91.996
+    },
+    {
+      "kind": "bush",
+      "variant": 3,
+      "file": "sprites/bush-3.png",
+      "width": 156,
+      "height": 128,
+      "pixelsPerUnit": 4649.70573,
+      "footX": 80.2291,
+      "footY": 85.6736
+    },
+    {
+      "kind": "crag",
+      "variant": 1,
+      "file": "sprites/crag-1.png",
+      "width": 273,
+      "height": 256,
+      "pixelsPerUnit": 3233.48302,
+      "footX": 160.5334,
+      "footY": 183.5565
+    },
+    {
+      "kind": "crag",
+      "variant": 2,
+      "file": "sprites/crag-2.png",
+      "width": 226,
+      "height": 256,
+      "pixelsPerUnit": 2763.59243,
+      "footX": 106.1212,
+      "footY": 168.6561
+    },
+    {
+      "kind": "crag",
+      "variant": 3,
+      "file": "sprites/crag-3.png",
+      "width": 265,
+      "height": 256,
+      "pixelsPerUnit": 3224.15202,
+      "footX": 146.194,
+      "footY": 181.5475
+    },
+    {
+      "kind": "crag",
+      "variant": 4,
+      "file": "sprites/crag-4.png",
+      "width": 219,
+      "height": 256,
+      "pixelsPerUnit": 2573.51217,
+      "footX": 87.6889,
+      "footY": 170.7187
+    },
+    {
+      "kind": "rock",
+      "variant": 1,
+      "file": "sprites/rock-1.png",
+      "width": 145,
+      "height": 128,
+      "pixelsPerUnit": 4412.25353,
+      "footX": 76.8263,
+      "footY": 75.8449
+    },
+    {
+      "kind": "rock",
+      "variant": 2,
+      "file": "sprites/rock-2.png",
+      "width": 225,
+      "height": 128,
+      "pixelsPerUnit": 6227.42841,
+      "footX": 108.8308,
+      "footY": 75.6936
+    },
+    {
+      "kind": "rock",
+      "variant": 3,
+      "file": "sprites/rock-3.png",
+      "width": 150,
+      "height": 128,
+      "pixelsPerUnit": 4637.04235,
+      "footX": 68.3017,
+      "footY": 75.7073
+    },
+    {
+      "kind": "rock",
+      "variant": 4,
+      "file": "sprites/rock-4.png",
+      "width": 163,
+      "height": 128,
+      "pixelsPerUnit": 4569.86589,
+      "footX": 79.9063,
+      "footY": 77.0268
+    },
+    {
+      "kind": "snowpine",
+      "variant": 1,
+      "file": "sprites/snowpine-1.png",
+      "width": 194,
+      "height": 256,
+      "pixelsPerUnit": 2831.85916,
+      "footX": 88.4169,
+      "footY": 207.7825
+    },
+    {
+      "kind": "snowpine",
+      "variant": 2,
+      "file": "sprites/snowpine-2.png",
+      "width": 185,
+      "height": 256,
+      "pixelsPerUnit": 2820.61676,
+      "footX": 86.4535,
+      "footY": 206.1409
+    },
+    {
+      "kind": "snowpine",
+      "variant": 3,
+      "file": "sprites/snowpine-3.png",
+      "width": 186,
+      "height": 256,
+      "pixelsPerUnit": 2829.48098,
+      "footX": 83.7879,
+      "footY": 206.2772
+    },
+    {
+      "kind": "autumn",
+      "variant": 1,
+      "file": "sprites/autumn-1.png",
+      "width": 325,
+      "height": 256,
+      "pixelsPerUnit": 3463.6992,
+      "footX": 158.1339,
+      "footY": 238.2173
+    },
+    {
+      "kind": "autumn",
+      "variant": 2,
+      "file": "sprites/autumn-2.png",
+      "width": 303,
+      "height": 256,
+      "pixelsPerUnit": 3391.14776,
+      "footX": 140.7065,
+      "footY": 238.7169
+    },
+    {
+      "kind": "swamp",
+      "variant": 1,
+      "file": "sprites/swamp-1.png",
+      "width": 298,
+      "height": 256,
+      "pixelsPerUnit": 3745.40474,
+      "footX": 151.6144,
+      "footY": 225.2812
+    },
+    {
+      "kind": "swamp",
+      "variant": 2,
+      "file": "sprites/swamp-2.png",
+      "width": 240,
+      "height": 256,
+      "pixelsPerUnit": 3149.77611,
+      "footX": 145.9416,
+      "footY": 235.8322
+    },
+    {
+      "kind": "swamp",
+      "variant": 3,
+      "file": "sprites/swamp-3.png",
+      "width": 261,
+      "height": 256,
+      "pixelsPerUnit": 3058.21562,
+      "footX": 122.775,
+      "footY": 235.9148
+    },
+    {
+      "kind": "drybush",
+      "variant": 1,
+      "file": "sprites/drybush-1.png",
+      "width": 147,
+      "height": 128,
+      "pixelsPerUnit": 4264.078,
+      "footX": 73.6632,
+      "footY": 85.5455
+    },
+    {
+      "kind": "drybush",
+      "variant": 2,
+      "file": "sprites/drybush-2.png",
+      "width": 145,
+      "height": 128,
+      "pixelsPerUnit": 4442.09618,
+      "footX": 71.8905,
+      "footY": 86.5288
+    },
+    {
+      "kind": "sandcrag",
+      "variant": 1,
+      "file": "sprites/sandcrag-1.png",
+      "width": 198,
+      "height": 256,
+      "pixelsPerUnit": 2710.95287,
+      "footX": 90.0715,
+      "footY": 166.8614
+    },
+    {
+      "kind": "sandcrag",
+      "variant": 2,
+      "file": "sprites/sandcrag-2.png",
+      "width": 231,
+      "height": 256,
+      "pixelsPerUnit": 2614.48774,
+      "footX": 97.9305,
+      "footY": 176.314
+    },
+    {
+      "kind": "snowcrag",
+      "variant": 1,
+      "file": "sprites/snowcrag-1.png",
+      "width": 262,
+      "height": 256,
+      "pixelsPerUnit": 3153.79254,
+      "footX": 148.9925,
+      "footY": 181.566
+    },
+    {
+      "kind": "snowcrag",
+      "variant": 2,
+      "file": "sprites/snowcrag-2.png",
+      "width": 274,
+      "height": 256,
+      "pixelsPerUnit": 3204.30926,
+      "footX": 158.9968,
+      "footY": 188.7456
+    },
+    {
+      "kind": "ship",
+      "variant": 1,
+      "file": "sprites/ship-1.png",
+      "width": 364,
+      "height": 256,
+      "pixelsPerUnit": 524.00332,
+      "footX": 172.0033,
+      "footY": 183.3273
+    },
+    {
+      "kind": "ship",
+      "variant": 2,
+      "file": "sprites/ship-2.png",
+      "width": 339,
+      "height": 256,
+      "pixelsPerUnit": 472.78398,
+      "footX": 179.2038,
+      "footY": 207.0357
+    },
+    {
+      "kind": "ship",
+      "variant": 3,
+      "file": "sprites/ship-3.png",
+      "width": 272,
+      "height": 256,
+      "pixelsPerUnit": 425.10278,
+      "footX": 142.5787,
+      "footY": 197.0857
+    },
+    {
+      "kind": "ship",
+      "variant": 4,
+      "file": "sprites/ship-4.png",
+      "width": 308,
+      "height": 256,
+      "pixelsPerUnit": 465.39013,
+      "footX": 142.1088,
+      "footY": 199.0954
+    },
+    {
+      "kind": "ship",
+      "variant": 5,
+      "file": "sprites/ship-5.png",
+      "width": 441,
+      "height": 256,
+      "pixelsPerUnit": 625.44344,
+      "footX": 200.1834,
+      "footY": 183.7658
+    },
+    {
+      "kind": "ship",
+      "variant": 6,
+      "file": "sprites/ship-6.png",
+      "width": 370,
+      "height": 256,
+      "pixelsPerUnit": 532.75328,
+      "footX": 200.3128,
+      "footY": 187.6736
+    }
+  ]
+}
