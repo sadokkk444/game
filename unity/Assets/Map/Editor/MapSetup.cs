@@ -19,7 +19,7 @@ namespace Game.Map.EditorTools
         private const string GroundNormal = Folder + "/Data/ground-normal.jpg";
         private const string GroundKinds = Folder + "/Data/ground-kinds.jpg";
         private const string Noise = Folder + "/Data/noise.png", Biomes = Folder + "/Data/biomes.png";
-        private const string Trees = Folder + "/Data/trees.png", Waves = Folder + "/Data/waves.png";
+        private const string Trees = Folder + "/Data/trees.png", Waves = Folder + "/Data/waves.png", Peaks = Folder + "/Data/peaks.png";
         private const string Materials = Folder + "/Materials";
         private static readonly string[] DataFiles = { "lands.glb", "ground.jpg", "ground-normal.jpg", "ground-kinds.jpg", "props.json", "river.json" };
 
@@ -47,7 +47,7 @@ namespace Game.Map.EditorTools
 
         /// <summary>The map's pictures. In the editor the ones that hold numbers, not colours, stay uncompressed; on a phone all
         /// of them but the small noise are ASTC: 15 MB instead of 110.</summary>
-        public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, Noise, Biomes, Trees, Waves };
+        public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, Noise, Biomes, Trees, Waves, Peaks };
 
         private static void ImportSettings()
         {
@@ -59,6 +59,7 @@ namespace Game.Map.EditorTools
             Picture(Biomes, false, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_6x6);
             Picture(Trees, true, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_5x5, true);
             Picture(Waves, false, TextureWrapMode.Repeat, 4, TextureImporterFormat.ASTC_5x5, true);
+            Picture(Peaks, true, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_6x6);
             AssetDatabase.ImportAsset(Glb, ImportAssetOptions.ForceUpdate);
         }
 
@@ -179,6 +180,7 @@ namespace Game.Map.EditorTools
             ground.SetTexture("_Ground", AssetDatabase.LoadAssetAtPath<Texture2D>(Ground));
             ground.SetTexture("_Relief", AssetDatabase.LoadAssetAtPath<Texture2D>(GroundNormal));
             ground.SetTexture("_Kinds", AssetDatabase.LoadAssetAtPath<Texture2D>(GroundKinds));
+            ground.SetTexture("_Peaks", AssetDatabase.LoadAssetAtPath<Texture2D>(Peaks));
             EditorUtility.SetDirty(ground);
             var cliff = MapMaterial("Cliff");
             foreach (var r in map.GetComponentsInChildren<Renderer>())

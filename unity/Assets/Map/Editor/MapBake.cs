@@ -20,7 +20,7 @@ namespace Game.Map.EditorTools
         public const string File = MapSetup.Folder + "/Data/map.bytes";
         public const string Shade = MapSetup.Folder + "/Data/shade.png";
         private const string PropsJson = MapSetup.Folder + "/Data/props.json", RiverJson = MapSetup.Folder + "/Data/river.json", TreesJson = MapSetup.Folder + "/Data/trees.json";
-        private const int BakeVersion = 3;                   // one more when this file changes what it makes
+        private const int BakeVersion = 4;                   // one more when this file changes what it makes
         private const float FarGround = 0.17f, FarCliff = 0.30f;   // how much of the triangles is left far away
 
         /// <summary>A fingerprint of everything the bake starts from.</summary>
@@ -349,7 +349,8 @@ namespace Game.Map.EditorTools
         // ------------------------------------------------------------ light on the ground
 
         /// <summary>shade.png, seen from above like ground.jpg. Red: how much sunlight reaches the ground past the hills, the trees and
-        /// the stones. Green: how open the sky is, darker in hollows and at the foot of trees.</summary>
+        /// the stones. Green: how open the sky is, darker in hollows and at the foot of trees. Blue: the shade of the trees and stones
+        /// alone, for the mountains, whose picture has their own.</summary>
         private static void Light(MapFile file)
         {
             const int w = 2048, h = 1152;
@@ -393,13 +394,13 @@ namespace Game.Map.EditorTools
             var climb = toSun.y / flat.magnitude * cell;             // how much the ray rises per step of one pixel
             flat.Normalize();
             var highest = top.Max();
-            var sun = new float[w * h];
+            float[] sun = new float[w * h], trees = new float[w * h];
             Parallel.For(0, h, y =>
             {
                 for (var x = 0; x < w; x++)
                 {
                     // The further the thing that stands in the light, the softer the edge of its shadow.
-                    float up = ground[y * w + x] + 0.004f, dark = 0;
+                    float up = ground[y * w + x] + 0.004f, dark = 0, tree = 0;
                     for (var k = 1; k < 400 && dark < 1; k++)
                     {
                         var ray = up + climb * k;
@@ -409,9 +410,12 @@ namespace Game.Map.EditorTools
                         int ix = (int)sx, iy = (int)sy, at = iy * w + ix;
                         float fx = sx - ix, fy = sy - iy;
                         var there = Mathf.Lerp(Mathf.Lerp(top[at], top[at + 1], fx), Mathf.Lerp(top[at + w], top[at + w + 1], fx), fy);
-                        dark = Mathf.Max(dark, Mathf.Clamp01((there - ray) / (0.012f + 0.0016f * k)));
+                        var shadow = Mathf.Clamp01((there - ray) / (0.012f + 0.0016f * k));
+                        dark = Mathf.Max(dark, shadow);
+                        if (shadow > tree && there - Mathf.Lerp(Mathf.Lerp(ground[at], ground[at + 1], fx), Mathf.Lerp(ground[at + w], ground[at + w + 1], fx), fy) > 0.006f) tree = shadow;
                     }
                     sun[y * w + x] = 1 - dark;
+                    trees[y * w + x] = (1 - tree) * (1 - 0.5f * foot[y * w + x]);
                 }
             });
 
@@ -421,8 +425,14 @@ namespace Game.Map.EditorTools
                 float At(float[] from, int x, int yy) => from[Mathf.Clamp(yy, 0, h - 1) * w + Mathf.Clamp(x, 0, w - 1)];
                 for (var x = 0; x < w; x++)
                 {
-                    float soft = 0;
-                    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) soft += At(sun, x + i, y + j) * (i == 0 ? 2 : 1) * (j == 0 ? 2 : 1) / 16f;
+                    float soft = 0, softTrees = 0;
+                    for (var j = -1; j <= 1; j++)
+                    for (var i = -1; i <= 1; i++)
+                    {
+                        var share = (i == 0 ? 2 : 1) * (j == 0 ? 2 : 1) / 16f;
+                        soft += At(sun, x + i, y + j) * share;
+                        softTrees += At(trees, x + i, y + j) * share;
+                    }
                     float here = ground[y * w + x], hollow = 0;
                     if (here > MapDressing.SeaLevel)
                     {
@@ -430,7 +440,7 @@ namespace Game.Map.EditorTools
                         hollow = Mathf.Clamp01((Hollow(9, 0) + Hollow(0, 9)) * 2.5f + (Hollow(20, 20) + Hollow(20, -20) + Hollow(31, 0) + Hollow(0, 31)) * 0.85f);
                     }
                     var open = (1 - 0.55f * hollow) * (1 - 0.55f * foot[y * w + x]);
-                    image[y * w + x] = new Color32((byte)Mathf.RoundToInt(255 * soft), (byte)Mathf.RoundToInt(255 * open), 0, 255);
+                    image[y * w + x] = new Color32((byte)Mathf.RoundToInt(255 * soft), (byte)Mathf.RoundToInt(255 * open), (byte)Mathf.RoundToInt(255 * softTrees), 255);
                 }
             });
             var picture = new Texture2D(w, h, TextureFormat.RGB24, false, true);

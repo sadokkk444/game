@@ -43,6 +43,11 @@ The random parts use a fixed seed, so every run gives the same map.
 - **`build-lands.py`:** builds `lands.glb`, the three pictures, `props.json` and `river.json`.
 - **`map-textures.py`:** run `python art/map/fantasy/3d/map-textures.py` to write `noise.png` and `biomes.png` into `unity/Assets/Map/Data/` with NumPy, Pillow and SciPy.
   Import both with sRGB off and mipmaps on. Repeat the 256 × 256 noise tile and clamp the 1024 × 576 biome map with Non-Power of 2 set to ToNearest.
+- **`props/`:** the trees, rocks and ships of the game, modelled in Blender 5.3 and drawn once from the game camera's angle (orthographic, looking north, 51 degrees down; the camera never turns):
+  - `build-props.py` makes the models, `sprites/` and `sprites.json`: `blender --background --factory-startup --python art/map/fantasy/3d/props/build-props.py`;
+  - `pack.py <this folder> unity/Assets/Map/Data` (NumPy, Pillow) puts them in one picture, `trees.png`, with `trees.json`.
+- **`peaks/`:** the mountains, sculpted from `lands.glb` at a much finer scale and drawn the same way into `unity/Assets/Map/Data/peaks.png`, which the game lays over its simple mesh. `build-peaks.py` runs in Blender as above (about a minute and a half; `-- --draft` at the end for a quick half-size try). For previews laid over the real game it reads `unity/Logs/Map/now/map.png` and `zoomed.png`: take them with **Game → Map → Take Pictures** and copy them there.
+- **`waves.py`:** writes `waves.png`, the waves and the foam of the sea.
 - **`lands.glb`:** the 30 lands as 3D tiles whose tops follow the relief. Points inside a land are 2 map units apart, 1 on steep ground, with rows along the river's banks: about 255,000 triangles and 7.3 MB, cliffs included.
 - **`ground.jpg`:** the texture over the whole map, 3840 × 2160.
 

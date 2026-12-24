@@ -6,6 +6,8 @@ Shader "Map/Ground"
         _Ground ("Painted ground", 2D) = "white" {}
         _Relief ("Normal map, in the world's axes", 2D) = "white" {}
         _Kinds ("Rock, plants, snow", 2D) = "black" {}
+        [NoScaleOffset] _Peaks ("Mountains, seen from the game camera", 2D) = "black" {}
+        _Contrast ("Contrast of the land", Range(0, 0.6)) = 0.30
         _CoastGrass ("Coastal grass", Color) = (0.350, 0.525, 0.165, 1)
         _Beach ("Beach sand", Color) = (0.75, 0.62, 0.39, 1)
     }
@@ -21,6 +23,7 @@ Shader "Map/Ground"
         CBUFFER_START(UnityPerMaterial)
             half4 _CoastGrass;
             half4 _Beach;
+            half _Contrast;
         CBUFFER_END
         ENDHLSL
 
@@ -40,6 +43,14 @@ Shader "Map/Ground"
             TEXTURE2D(_Ground); SAMPLER(sampler_Ground);
             TEXTURE2D(_Relief); SAMPLER(sampler_Relief);
             TEXTURE2D(_Kinds); SAMPLER(sampler_Kinds);
+            TEXTURE2D(_Peaks); SAMPLER(sampler_Peaks);
+
+            // The mountains are sculpted in Blender (art/map/fantasy/3d/peaks) and drawn once from the game camera's angle, 51 degrees
+            // down. The camera never turns, so the picture is laid over the simple mesh along the camera's axes, light included.
+            float2 PeaksUV(float3 p)
+            {
+                return float2(p.x + 7.2, dot(p.yz, float2(0.62932, 0.77715)) + 2.6) / float2(18.0, 9.0);
+            }
 
             struct Attributes
             {
@@ -71,7 +82,8 @@ Shader "Map/Ground"
                 half3 paintedNormal = half3(SAMPLE_TEXTURE2D(_Relief, sampler_Relief, uv).rgb) * 2.0h - 1.0h;
                 half3 kind = half3(SAMPLE_TEXTURE2D(_Kinds, sampler_Kinds, uv).rgb);
                 half3 biome = half3(SAMPLE_TEXTURE2D(_MapBiomes, sampler_MapBiomes, uv).rgb);
-                half2 shade = MapShade(uv);
+                half3 shade = half3(SAMPLE_TEXTURE2D(_MapShade, sampler_MapShade, uv).rgb);
+                half4 peaks = half4(SAMPLE_TEXTURE2D(_Peaks, sampler_Peaks, PeaksUV(p)));
 
                 half3 landNormal = normalize(i.normalWS);
                 half3 n = normalize(lerp(paintedNormal, landNormal, 0.27h + 0.42h * kind.r));
@@ -139,6 +151,13 @@ Shader "Map/Ground"
                     half3 snowColor = lerp(ice, snowLit * half3(0.73h, 0.84h, 0.99h), sunlitSnow);
                 #endif
                 lit = lerp(lit, snowColor, snow) * lerp(0.76h, 1.0h, shade.g);
+
+                // Stronger light and dark, richer colour; the middle tones stay where they are.
+                half tone = dot(lit, half3(0.30h, 0.59h, 0.11h));
+                lit = max(lerp(tone.xxx, lit, 1.0h + _Contrast * (0.5h - 0.75h * smoothstep(0.16h, 0.42h, tone))), 0.0h) * clamp(pow(max(tone, 0.004h) * 6.7h, _Contrast), 0.5h, 1.2h);
+
+                // Blue holds the shade of the trees alone: the mountains' own is in their picture.
+                lit = lerp(lit, peaks.rgb * ((1.30h - 0.20h * peaks.g) * cloud * lerp(half3(0.46h, 0.50h, 0.60h), half3(1, 1, 1), shade.b)), peaks.a);
 
                 if (pool > 0.0h)
                 {
