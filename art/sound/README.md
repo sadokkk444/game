@@ -150,7 +150,7 @@ Our repository is public, so the sound files in it can be downloaded one by one.
 
 ## Where the sounds come from: free CC0 packs
 
-Yusf chose free sounds instead of a paid plan (2026-12-25), so the prompts above are only a fallback. We take only **CC0** files: commercial games are allowed, no credit is needed, and they may be in our public repository. Each page below said CC0 when checked on 2026-12-25; that is the word of the person who uploaded it. **Chosen from the descriptions only: nobody has listened to them yet.**
+Yusf chose free sounds instead of a paid plan (2026-12-25), so the prompts above are only a fallback. We take only **CC0** files: commercial games are allowed, no credit is needed, and they may be in our public repository. Each page below said CC0 when checked on 2026-12-25; that is the word of the person who uploaded it. **Downloaded the same day; a first version of all 51 files is made, and Yusf still has to listen to it.**
 
 | Pack (opengameart.org/content/...) | By | Size | For |
 | --- | --- | --- | --- |
@@ -178,8 +178,12 @@ Yusf chose free sounds instead of a paid plan (2026-12-25), so the prompts above
 | `music-battle` | `battle-theme-a` | cynicmusic | 3.3 MB |
 | `music-great-war` | `determined-pursuit-epic-orchestra-loop` | Emma_MA | 19.1 MB |
 | `music-victory`, `music-defeat` | `medieval-victory-theme`, `medieval-defeat-theme` | RandomMind | 1.2 MB |
-| `music-question` | No good match yet. To try: a quiet part of `node/153572` (War Horns) | Eldritch Grim | 2.0 MB |
+| `music-question` | A quiet part of `node/153572` (War Horns) | Eldritch Grim | 2.0 MB |
 
-**Weak spots:** no single file fits `region-done` (no choir), `march` (to build from steps and drums), `capital-fell` (falling stones and a gong) and `spell-mirell` (a sound played backwards).
+`build.py` cuts and mixes them into our 44 sounds and 7 music tracks: `python art/sound/build.py <packs folder> <output folder> [name ...]`. The packs (about 65 MB) are not in the repository: download them from the pages above, one folder per page, zip files unpacked, with the page's name as the folder's name. A few bells, wooden notes and chords are made by the script itself. It also makes all sounds of a group equally loud, and adds overtones to the low drums and horns, because small phone speakers can't play very low notes.
+
+- `region-done`, `march`, `capital-fell` and `spell-mirell` have no ready file, so they are built from several others. `region-done` has no real choir.
+- `music-question` is a quiet 14 second part of War Horns, in place of a real match.
+- `music-battle` is the whole track with its own ending, then again from the start: it has no place where a loop wouldn't be heard.
 
 **Not used:** anything CC-BY or CC-BY-SA, `church-bell` (CC-BY-SA), the remix of Determined Pursuit (`node/192064`, GPL), and Freesound files whose licence we didn't see.
