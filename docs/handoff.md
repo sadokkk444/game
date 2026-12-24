@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-25 — Yusf (@Yusf-afk), hero pictures and spell symbols (#106)
+- Done: a face for each of the 6 heroes and a symbol for each spell, in `unity/Assets/Art/Heroes/` (`<hero>.jpg`, `<hero>-spell.png`, named by hero id, imported as sprites). See them all in `art/heroes/preview.jpg`; how they are made: `art/README.md`.
+- For Sadok: they are ready for the hero cards in the waiting room, the hero's corner and the spell button. No screen uses them yet. Imported without errors in Yusf's test project, not opened in `unity/` itself nor on a phone.
+- Yusf likes the painted map and agreed to the plan in #106. His lighter version of the old map is dropped: yours is lighter.
+- Next for Yusf: music and sounds.
+
 ## 2026-12-24 — Sadok (@sadokkk444), the match starts on the 3D map: borders, owners' colours, choosing by touch (#143)
 - The split and the capital are now played on the map: clear borders for the 30 lands, each owner's colour over their land, the lands you may pick glow, a tap shows a land's name and value, a button confirms. How it works: `unity/README.md`, "On the map" and "The match on the map".
 - In your area, Yusf, on Sadok's decision: new `MapView.cs`, `LandMarks.cs`, `Marks.shader` and `Data/borders.png` in `Assets/Map/`, and new player colours (see `docs/decisions.md`).
