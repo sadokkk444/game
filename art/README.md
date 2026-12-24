@@ -28,6 +28,10 @@ These are the game's real pictures, not references (#106). `heroes/preview.jpg` 
 
 `<hero>` is the hero's id in the game. The symbols: an eye (Veyra), a war banner (Korrik), a chess knight with a turning arrow (Draxen), a shield of light (Brakka), a fist breaking a wall (Tivor), an hourglass (Mirell).
 
+## Sounds and music (`sound/`)
+
+The 44 sounds and 7 music tracks of the game are in `unity/Assets/Art/Sound/`. `sound/README.md` says when each one plays, where it comes from and its licence; `sound/build.py` makes them.
+
 ## The fantasy map (`map/fantasy/`)
 
 The game moves from Tunisia to an invented continent (#106). This is the first draft of its plan:

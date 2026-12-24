@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-25 — Yusf (@Yusf-afk), the game's music and sounds (#106)
+- Done: 44 sounds and 7 music tracks in `unity/Assets/Art/Sound/`, about 8 MB. Yusf listened to all of them and said they're all good. `art/sound/README.md` says when each one plays.
+- All made from free CC0 packs: allowed in a commercial game and in our public repository. `art/sound/build.py` makes them again.
+- Nothing plays them yet. Imported without errors in Yusf's test project, not opened in `unity/` itself nor heard on a phone.
+- Question for Sadok: OK if Yusf makes a small sound player in `Assets/UI/` (play a sound by name, change the music, the two switches), and you call it from your screens?
+- Next for Yusf: the battle close-up, then battles and round results on the map once the armies are in.
+
 ## 2026-12-25 — Yusf (@Yusf-afk), hero pictures and spell symbols (#106)
 - Done: a face for each of the 6 heroes and a symbol for each spell, in `unity/Assets/Art/Heroes/` (`<hero>.jpg`, `<hero>-spell.png`, named by hero id, imported as sprites). See them all in `art/heroes/preview.jpg`; how they are made: `art/README.md`.
 - For Sadok: they are ready for the hero cards in the waiting room, the hero's corner and the spell button. No screen uses them yet. Imported without errors in Yusf's test project, not opened in `unity/` itself nor on a phone.

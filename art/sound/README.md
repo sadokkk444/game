@@ -132,14 +132,15 @@ Played when everyone sees the spell in the round's results.
 
 ## Files
 
-- In Unity: `unity/Assets/Art/Sound/<name>.ogg`, 44.1 kHz, sounds in mono, music in stereo. The originals (WAV) stay with Yusf.
-- No silence at the start of a file, so a tap is heard at once. All sounds are brought to the same loudness.
+- In Unity: `unity/Assets/Art/Sound/<name>.ogg`, 44.1 kHz, sounds in mono, music in stereo. `art/sound/build.py` makes them.
+- No silence at the start of a file, so a tap is heard at once. All sounds of a group (buttons, normal, big moments) are equally loud.
+- Import settings: sounds are unpacked in memory when loaded, so they start at once; music is streamed.
 - All together under about 12 MB in the app.
 - For each file we write here where it comes from and its licence. Only sounds we made, or whose licence allows a commercial game.
 
 ## How they are made
 
-Yusf listened to 3 test sounds made with ElevenLabs Sound Effects v3 (a right answer, a battle, the Great War) and likes the style (2026-12-25). `prompts.json` has the prompt and length of all 44 sounds of the first version.
+Yusf listened to 3 test sounds made with ElevenLabs Sound Effects v3 (a right answer, a battle, the Great War) and likes the style (2026-12-25), but then chose free packs instead (next section). `prompts.json` has the prompt and length of all 44 sounds of the first version.
 
 **Licence, as read on ElevenLabs' own pages on 2026-12-25:**
 - **Free plan:** no commercial use. The 3 test sounds were made on it, so they are not in the project and must be made again.
@@ -150,7 +151,7 @@ Our repository is public, so the sound files in it can be downloaded one by one.
 
 ## Where the sounds come from: free CC0 packs
 
-Yusf chose free sounds instead of a paid plan (2026-12-25), so the prompts above are only a fallback. We take only **CC0** files: commercial games are allowed, no credit is needed, and they may be in our public repository. Each page below said CC0 when checked on 2026-12-25; that is the word of the person who uploaded it. **Downloaded the same day; a first version of all 51 files is made, and Yusf still has to listen to it.**
+Yusf chose free sounds instead of a paid plan (2026-12-25), so the prompts above are only a fallback. We take only **CC0** files: commercial games are allowed, no credit is needed, and they may be in our public repository. Each page below said CC0 when checked on 2026-12-25; that is the word of the person who uploaded it. **Downloaded the same day; the 51 files made from them are in the game's project: Yusf listened to all of them and said they're all good (2026-12-25).**
 
 | Pack (opengameart.org/content/...) | By | Size | For |
 | --- | --- | --- | --- |
