@@ -148,8 +148,8 @@ Shader "Map/Water"
                     cover *= smoothstep(0.84h, 2.04h, d);
                     half veil = smoothstep(0.29h, 0.84h, cloud + cover * 0.13h);
                     half sunshine = smoothstep(0.31h, 0.77h, cloud);
-                    half3 vapor = lerp(half3(0.54h, 0.67h, 0.87h), half3(1.0h, 0.95h, 0.85h), sunshine);
-                    col = lerp(col, vapor, cover * veil * 0.52h);
+                    half3 vapor = lerp(half3(0.60h, 0.73h, 0.90h), half3(0.97h, 0.97h, 0.95h), sunshine);
+                    col = lerp(col, vapor, cover * veil * veil * 0.86h);
                 }
                 return half4(col, 1);
             }

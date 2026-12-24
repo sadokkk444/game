@@ -6,7 +6,7 @@ Shader "Map/Ground"
         _Ground ("Painted ground", 2D) = "white" {}
         _Relief ("Normal map, in the world's axes", 2D) = "white" {}
         _Kinds ("Rock, plants, snow", 2D) = "black" {}
-        _CoastGrass ("Coastal grass", Color) = (0.405, 0.535, 0.235, 1)
+        _CoastGrass ("Coastal grass", Color) = (0.350, 0.525, 0.165, 1)
         _Beach ("Beach sand", Color) = (0.75, 0.62, 0.39, 1)
     }
     SubShader
