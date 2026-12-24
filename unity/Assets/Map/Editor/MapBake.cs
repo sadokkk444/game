@@ -1,6 +1,6 @@
 // Game > Map > Bake (#138): works out ahead what the map needs, so that a phone only has to read it: where every tree and stone
 // stands, the river, the distance to the shore, the lands' far versions (Data/map.bytes), and the light on the ground
-// (Data/shade.png: the sun never moves, so neither do the shadows). Run it after lands.glb, props.json or river.json
+// (Data/shade.png: the sun never moves, so neither do the shadows), and how far each point is from the borders (Data/borders.png). Run it after lands.glb, props.json or river.json
 // change; a test says so when it was forgotten. The spots are Yusf's (art/map/fantasy/3d), same seeds, so the map
 // looks the same every time. In batch mode: -executeMethod Game.Map.EditorTools.MapBake.Run
 using System.Collections.Generic;
@@ -18,9 +18,10 @@ namespace Game.Map.EditorTools
     public static class MapBake
     {
         public const string File = MapSetup.Folder + "/Data/map.bytes";
-        public const string Shade = MapSetup.Folder + "/Data/shade.png";
+        public const string Shade = MapSetup.Folder + "/Data/shade.png", Borders = MapSetup.Folder + "/Data/borders.png";
+        public const float BorderMax = 0.5f;                 // map units; Shaders/Marks.shader has it too
         private const string PropsJson = MapSetup.Folder + "/Data/props.json", RiverJson = MapSetup.Folder + "/Data/river.json", TreesJson = MapSetup.Folder + "/Data/trees.json";
-        private const int BakeVersion = 4;                   // one more when this file changes what it makes
+        private const int BakeVersion = 5;                   // one more when this file changes what it makes
         private const float FarGround = 0.17f, FarCliff = 0.30f;   // how much of the triangles is left far away
 
         /// <summary>A fingerprint of everything the bake starts from.</summary>
@@ -57,6 +58,7 @@ namespace Game.Map.EditorTools
                 file.Lands = FarLands(map.transform);
                 System.IO.File.WriteAllBytes(File, file.Write());
                 Light(file);
+                Edges(map.transform, grid);
                 int far = file.Lands.Sum(l => l.Triangles.Sum(t => t.Length / 3)), near = map.GetComponentsInChildren<MeshFilter>().Sum(f => (int)(f.sharedMesh.triangles.Length / 3));
                 Debug.Log($"Map: baked in {watch.Elapsed.TotalSeconds:0.0} s: {file.TreesAndRocks} trees and rocks, {file.Boulders} boulders, {file.Props.Length} props in all, "
                     + $"lands {near} -> {far} triangles, map.bytes {new FileInfo(File).Length / 1024} KB, shade.png {new FileInfo(Shade).Length / 1024} KB");
@@ -344,6 +346,104 @@ namespace Game.Map.EditorTools
                 lands[l] = land;
             });
             return lands;
+        }
+
+        // ------------------------------------------------------------ the borders
+
+        /// <summary>borders.png, seen from above like ground.jpg: how far each point is from the nearest border between two lands (red) and
+        /// from the nearest coast (green), up to BorderMax. Measured to the outlines of the lands themselves, so the lines are smooth.</summary>
+        private static void Edges(Transform map, LandGrid grid)
+        {
+            const int w = 2048, h = 1152;
+            const float cell = 24f / w;
+            var border = new Lines();
+            var coast = new Lines();
+            foreach (var filter in map.GetComponentsInChildren<MeshFilter>())
+            {
+                var toWorld = filter.transform.localToWorldMatrix;
+                var p = filter.sharedMesh.vertices.Select(v => toWorld.MultiplyPoint3x4(v)).ToArray();
+                var triangles = filter.sharedMesh.GetTriangles(0);   // the ground; the cliffs come after it
+                // The same place can have several corners in the mesh: count the edges between places.
+                var places = new Dictionary<Vector3Int, int>();
+                var place = p.Select(v =>
+                {
+                    var key = Vector3Int.RoundToInt(v * 5000);
+                    if (!places.TryGetValue(key, out var n)) places[key] = n = places.Count;
+                    return n;
+                }).ToArray();
+                var edges = new Dictionary<(int, int), (int a, int b, int times)>();
+                for (var i = 0; i < triangles.Length; i++)
+                {
+                    int a = triangles[i], b = triangles[i % 3 == 2 ? i - 2 : i + 1];
+                    var key = place[a] < place[b] ? (place[a], place[b]) : (place[b], place[a]);
+                    edges[key] = edges.TryGetValue(key, out var e) ? (e.a, e.b, e.times + 1) : (a, b, 1);
+                }
+                var cliff = new HashSet<int>();                      // the places where the ground turns into a cliff
+                for (var part = 1; part < filter.sharedMesh.subMeshCount; part++) cliff.UnionWith(filter.sharedMesh.GetTriangles(part).Select(i => Vector3Int.RoundToInt(p[i] * 5000)).Where(places.ContainsKey).Select(k => places[k]));
+                foreach (var (a, b, times) in edges.Values)
+                {
+                    if (times != 1) continue;                        // inside the land
+                    Vector2 from = new(p[a].x, p[a].z), to = new(p[b].x, p[b].z), middle = (from + to) / 2;
+                    var side = new Vector2(-(to - from).y, (to - from).x).normalized * 0.04f;
+                    string one = grid.LandAt(middle.x + side.x, middle.y + side.y), other = grid.LandAt(middle.x - side.x, middle.y - side.y);
+                    if (one != null && other != null && one != other) border.Add(from, to);
+                    else if (one != other || cliff.Contains(place[a]) && cliff.Contains(place[b])) coast.Add(from, to);   // the rest is a fold of the mesh
+                }
+            }
+            var image = new Color32[w * h];
+            Parallel.For(0, h, y =>
+            {
+                for (var x = 0; x < w; x++)
+                {
+                    var at = new Vector2(-12f + (x + 0.5f) * cell, -6.75f + (y + 0.5f) * cell);
+                    image[y * w + x] = new Color32(border.Share(at), coast.Share(at), 0, 255);
+                }
+            });
+            var picture = new Texture2D(w, h, TextureFormat.RGB24, false, true);
+            picture.SetPixels32(image);
+            System.IO.File.WriteAllBytes(Borders, picture.EncodeToPNG());
+            Object.DestroyImmediate(picture);
+            Debug.Log($"Map: {border.Count} pieces of border, {coast.Count} of coast, borders.png {new FileInfo(Borders).Length / 1024} KB");
+        }
+
+        /// <summary>Many short lines, sorted into squares as wide as BorderMax, to find the nearest one quickly.</summary>
+        private sealed class Lines
+        {
+            private readonly Dictionary<Vector2Int, List<(Vector2 from, Vector2 to)>> squares = new();
+            public int Count { get; private set; }
+
+            private static Vector2Int Square(Vector2 p) => Vector2Int.FloorToInt(p / BorderMax);
+
+            public void Add(Vector2 from, Vector2 to)
+            {
+                Count++;
+                Vector2Int a = Square(Vector2.Min(from, to)), b = Square(Vector2.Max(from, to));
+                for (var y = a.y; y <= b.y; y++)
+                for (var x = a.x; x <= b.x; x++)
+                {
+                    if (!squares.TryGetValue(new Vector2Int(x, y), out var list)) squares[new Vector2Int(x, y)] = list = new();
+                    list.Add((from, to));
+                }
+            }
+
+            /// <summary>The distance to the nearest line, 0 to 255 for 0 to BorderMax.</summary>
+            public byte Share(Vector2 p)
+            {
+                var nearest = BorderMax * BorderMax;
+                var middle = Square(p);
+                for (var y = -1; y <= 1; y++)
+                for (var x = -1; x <= 1; x++)
+                {
+                    if (!squares.TryGetValue(middle + new Vector2Int(x, y), out var list)) continue;
+                    foreach (var (from, to) in list)
+                    {
+                        var along = to - from;
+                        var t = Mathf.Clamp01(Vector2.Dot(p - from, along) / Mathf.Max(along.sqrMagnitude, 1e-12f));
+                        nearest = Mathf.Min(nearest, (from + along * t - p).sqrMagnitude);
+                    }
+                }
+                return (byte)Mathf.RoundToInt(255 * Mathf.Sqrt(nearest) / BorderMax);
+            }
         }
 
         // ------------------------------------------------------------ light on the ground

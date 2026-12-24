@@ -100,6 +100,52 @@ namespace Game.Map.Tests
         }
 
         [Test]
+        public void TheBordersAreWhereTheLandsMeet()
+        {
+            var grid = MapFile.Read(AssetDatabase.LoadAssetAtPath<TextAsset>(MapBake.File).bytes).Grid;
+            var borders = new Texture2D(2, 2, TextureFormat.RGB24, false, true);
+            borders.LoadImage(File.ReadAllBytes(MapBake.Borders));
+            Color At(float x, float z) => borders.GetPixelBilinear(x / 24f + 0.5f, z / 13.5f + 0.5f) * MapBake.BorderMax;   // red: to a border, green: to a coast
+            int between = 0, coast = 0;
+            float off = 0;
+            for (var z = -5f; z < 5f; z += 0.37f)                      // lines from west to east
+            for (var x = -10f; x < 11f; x += LandGrid.Cell)
+            {
+                string here = grid.LandAt(x, z), next = grid.LandAt(x + LandGrid.Cell, z);
+                if (here == next) continue;
+                if (here != null && next != null) {
+                    if (At(x, z).g < 0.2f) continue;                   // at the coast the cliff of one land leans over the other
+                    between++;
+                    off += At(x, z).r;
+                    Assert.That(At(x, z).r, Is.LessThan(0.05f), $"between {here} and {next}");
+                }
+                else { coast++; Assert.That(At(x, z).g, Is.LessThan(0.25f), $"the coast of {here ?? next}"); }   // the cliff leans out to sea
+            }
+            Assert.That(between, Is.GreaterThan(80));
+            Assert.That(coast, Is.GreaterThan(40));
+            Assert.That(off / between, Is.LessThan(0.02f), "how far the lines are from the borders, on average: under one cell of the grid");
+            Object.DestroyImmediate(borders);
+        }
+
+        [Test]
+        public void TheLandsUnderSnowAreMarkedForTheOwnersColours()
+        {
+            var data = File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "data", "fantasy", "governorates.json")));
+            var snowy = Regex.Matches(data, "\"id\":\\s*\"([a-z-]+)\"(?:(?!\"id\":)[\\s\\S])*?\"terrain\":\\s*\"snow\"").Select(m => m.Groups[1].Value).ToArray();
+            Assert.AreEqual(3, snowy.Length, "the snow lands of the map data");
+            var scene = EditorSceneManager.OpenScene(MapSetup.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                var dressing = scene.GetRootGameObjects().Select(o => o.GetComponentInChildren<MapDressing>()).First(d => d != null);
+                CollectionAssert.AreEquivalent(snowy, dressing.Snowy);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
         public void ThePicturesCanBeCompressedOnAPhone()
         {
             foreach (var path in MapSetup.Pictures)
