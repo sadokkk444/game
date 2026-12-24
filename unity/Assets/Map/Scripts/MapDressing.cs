@@ -24,7 +24,10 @@ namespace Game.Map
         [SerializeField] private Texture2D shade, noise, biomes, waves;
         [SerializeField] private Material treesMaterial;
         [SerializeField] private Material riverMaterial;
+        [SerializeField] private Material marksMaterial;
+        [SerializeField] private string[] snowy;                // the lands under snow: owners' colours need more paint there
         [SerializeField] private Renderer water;
+        [SerializeField] private Camera view;                    // the map's own: the scene may be loaded next to another one
 
         private static readonly int ShadeId = Shader.PropertyToID("_MapShade"), NoiseId = Shader.PropertyToID("_MapNoise");
         private static readonly int BiomesId = Shader.PropertyToID("_MapBiomes"), WavesId = Shader.PropertyToID("_MapWaves"), TerrainId = Shader.PropertyToID("_StrategyMapTerrain");
@@ -32,6 +35,8 @@ namespace Game.Map
         private sealed class Land
         {
             public MeshRenderer Near, Far;
+            public MeshFilter Marks;                             // on the shape that is shown
+            public Mesh NearShape, FarShape;
             public Bounds Bounds;
         }
 
@@ -42,6 +47,9 @@ namespace Game.Map
         private readonly Plane[] sides = new Plane[6];
 
         public LandGrid Grid { get; private set; }
+        /// <summary>The borders, the owners' colours and the chosen land; null until the map is built.</summary>
+        public LandMarks Marks { get; private set; }
+        public IReadOnlyList<string> Snowy => snowy;
         public int PropCount { get; private set; }
         public int BoulderCount { get; private set; }
         public float BuildSeconds { get; private set; }
@@ -65,13 +73,13 @@ namespace Game.Map
 
         private void Start()
         {
-            if (Application.isPlaying) MapQuality.Use(MapQuality.Suggested(), Camera.main);
+            if (Application.isPlaying) MapQuality.Use(MapQuality.Suggested(), view);
         }
 
         private void Update()
         {
             if (!Application.isPlaying || MapQuality.Now == MapQuality.Level.Light || !slow.Add(Time.unscaledDeltaTime)) return;
-            MapQuality.Use(MapQuality.Level.Light, Camera.main);
+            MapQuality.Use(MapQuality.Level.Light, view);
             if (Application.isMobilePlatform) MapQuality.Remember(MapQuality.Level.Light);
         }
 #endif
@@ -108,6 +116,7 @@ namespace Game.Map
             if (built != null) Kill(built);
             built = null;
             Grid = null;
+            Marks = null;
             PropCount = BoulderCount = 0;
             if (water != null) water.SetPropertyBlock(null);
         }
@@ -130,6 +139,8 @@ namespace Game.Map
                 var near = PropField.PixelsPerUnit(camera, pixelsHigh, land.Bounds) > level.NearLandPixels;
                 land.Near.forceRenderingOff = !near;
                 land.Far.forceRenderingOff = near;
+                var shape = near ? land.NearShape : land.FarShape;
+                if (land.Marks.sharedMesh != shape) land.Marks.sharedMesh = shape;
                 land.Near.shadowCastingMode = land.Far.shadowCastingMode = level.Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             }
         }
@@ -151,13 +162,25 @@ namespace Game.Map
         {
             var near = new Dictionary<string, MeshRenderer>();
             foreach (var filter in lands.GetComponentsInChildren<MeshFilter>()) near[filter.name] = filter.GetComponent<MeshRenderer>();
+            Marks = new LandMarks();
             foreach (var land in file.Lands)
             {
                 if (!near.TryGetValue(land.Id, out var renderer)) continue;
                 var far = Add(land.Id + " (far)", Keep(MapFile.ToMesh(land)), renderer.sharedMaterial, ShadowCastingMode.On);
                 far.sharedMaterials = renderer.sharedMaterials;
                 far.transform.SetPositionAndRotation(renderer.transform.position, renderer.transform.rotation);
-                landPairs.Add(new Land { Near = renderer, Far = far, Bounds = renderer.bounds });
+                // One material on a land with two parts draws the first part only: the ground, not the cliffs.
+                var own = Keep(new Material(marksMaterial));
+                var marks = Add(land.Id + " (marks)", far.GetComponent<MeshFilter>().sharedMesh, own, ShadowCastingMode.Off);
+                marks.sortingOrder = PropField.Rows + 1;         // over the trees
+                marks.transform.SetPositionAndRotation(renderer.transform.position, renderer.transform.rotation);
+                if (System.Array.IndexOf(snowy, land.Id) >= 0) own.SetFloat("_Snow", 1);
+                Marks.Add(land.Id, own);
+                landPairs.Add(new Land
+                {
+                    Near = renderer, Far = far, Marks = marks.GetComponent<MeshFilter>(), Bounds = renderer.bounds,
+                    NearShape = renderer.GetComponent<MeshFilter>().sharedMesh, FarShape = far.GetComponent<MeshFilter>().sharedMesh,
+                });
 #if !UNITY_EDITOR
                 renderer.GetComponent<MeshFilter>().sharedMesh.UploadMeshData(true);   // the grid is baked: no need for a copy in memory
 #endif

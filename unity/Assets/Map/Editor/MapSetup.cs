@@ -2,6 +2,7 @@
 // his test script did (art/map/fantasy/3d/unity-test/Editor/MapUrp.cs, as of #139). In batch mode:
 //   Unity.exe -batchmode -quit -projectPath unity -executeMethod Game.Map.EditorTools.MapSetup.Run
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -47,7 +48,7 @@ namespace Game.Map.EditorTools
 
         /// <summary>The map's pictures. In the editor the ones that hold numbers, not colours, stay uncompressed; on a phone all
         /// of them but the small noise are ASTC: 15 MB instead of 110.</summary>
-        public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, Noise, Biomes, Trees, Waves, Peaks };
+        public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, MapBake.Borders, Noise, Biomes, Trees, Waves, Peaks };
 
         private static void ImportSettings()
         {
@@ -55,6 +56,7 @@ namespace Game.Map.EditorTools
             Picture(GroundNormal, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_5x5);
             Picture(GroundKinds, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_6x6);
             Picture(MapBake.Shade, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_6x6);
+            Picture(MapBake.Borders, false, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_5x5, true);
             Picture(Noise, false, TextureWrapMode.Repeat, 1, TextureImporterFormat.RGBA32);
             Picture(Biomes, false, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_6x6);
             Picture(Trees, true, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_5x5, true);
@@ -164,9 +166,24 @@ namespace Game.Map.EditorTools
             EditorUtility.SetDirty(trees);
             so.FindProperty("treesMaterial").objectReferenceValue = trees;
             so.FindProperty("riverMaterial").objectReferenceValue = MapMaterial("River");
+            var marks = MapMaterial("Marks");
+            marks.SetTexture("_Borders", AssetDatabase.LoadAssetAtPath<Texture2D>(MapBake.Borders));
+            EditorUtility.SetDirty(marks);
+            so.FindProperty("marksMaterial").objectReferenceValue = marks;
+            var snowy = Snowy();
+            so.FindProperty("snowy").arraySize = snowy.Length;
+            for (var i = 0; i < snowy.Length; i++) so.FindProperty("snowy").GetArrayElementAtIndex(i).stringValue = snowy[i];
             so.FindProperty("water").objectReferenceValue = waterRenderer;
+            so.FindProperty("view").objectReferenceValue = cam;
             so.ApplyModifiedPropertiesWithoutUndo();
             dressing.Build();
+
+            // What the screens of a match talk to.
+            var mapView = new SerializedObject(new GameObject("View").AddComponent<MapView>());
+            mapView.FindProperty("view").objectReferenceValue = cam;
+            mapView.FindProperty("dressing").objectReferenceValue = dressing;
+            mapView.FindProperty("lands").objectReferenceValue = map.transform;
+            mapView.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
@@ -194,6 +211,25 @@ namespace Game.Map.EditorTools
                 }
                 r.sharedMaterials = materials;
             }
+        }
+
+        /// <summary>The lands that are mostly snow on ground-kinds.jpg.</summary>
+        private static string[] Snowy()
+        {
+            var grid = MapFile.Read(AssetDatabase.LoadAssetAtPath<TextAsset>(MapBake.File).bytes).Grid;
+            var kinds = new Texture2D(2, 2, TextureFormat.RGB24, false, true);
+            kinds.LoadImage(File.ReadAllBytes(GroundKinds));
+            var seen = new System.Collections.Generic.Dictionary<string, (float snow, int points)>();
+            for (var z = -6.7f; z < 6.7f; z += 0.05f)
+            for (var x = -11.9f; x < 11.9f; x += 0.05f)
+            {
+                var land = grid.LandAt(x, z);
+                if (land == null) continue;
+                var (snow, points) = seen.TryGetValue(land, out var before) ? before : default;
+                seen[land] = (snow + kinds.GetPixelBilinear(x / 24f + 0.5f, z / 13.5f + 0.5f).b, points + 1);
+            }
+            Object.DestroyImmediate(kinds);
+            return seen.Where(l => l.Value.snow > 0.5f * l.Value.points).Select(l => l.Key).OrderBy(l => l, System.StringComparer.Ordinal).ToArray();
         }
 
         /// <summary>One of the map's materials (Assets/Map/Materials), set back to its Map/... shader's own values

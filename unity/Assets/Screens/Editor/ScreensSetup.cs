@@ -19,6 +19,7 @@ namespace Game.Screens.EditorTools
         private const string ThemePath = Folder + "/Screens.tss";
         private const string LayoutPath = Folder + "/Screens.uxml";
         private const string ScenePath = Folder + "/Boot.unity";
+        private const string MapScenePath = "Assets/Map/Map.unity";
         private const string LatinFontPath = Folder + "/Fonts/NotoSans-Regular.ttf";
         private const string ArabicFontPath = Folder + "/Fonts/NotoSansArabic-Regular.ttf";
 
@@ -90,8 +91,16 @@ namespace Game.Screens.EditorTools
             so.FindProperty("latinFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Font>(LatinFontPath);
             so.FindProperty("arabicFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Font>(ArabicFontPath);
             so.ApplyModifiedPropertiesWithoutUndo();
+            // The 3D map has its own sun and camera (Assets/Map/Map.unity, loaded next to this scene). Here nothing is 3D: the
+            // camera only clears the screen.
+            var light = GameObject.Find("Directional Light");
+            if (light != null) UnityEngine.Object.DestroyImmediate(light);
+            var camera = Camera.main;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.cullingMask = 0;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+            EditorBuildSettings.scenes = new[] { ScenePath, MapScenePath }.Select(path => new EditorBuildSettingsScene(path, true)).ToArray();
         }
     }
 }

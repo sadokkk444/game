@@ -23,6 +23,12 @@ namespace Game.Screens
         /// <summary>True for the steps this screen shows (docs/game-client.md, "Steps").</summary>
         public abstract bool Shows(Step step);
 
+        /// <summary>True for a screen that lies on the 3D map: the map is drawn under it (ScreensController.Map).</summary>
+        public virtual bool OnMap => false;
+
+        /// <summary>The map has just been loaded, while this screen is shown.</summary>
+        public virtual void OnMapReady() { }
+
         /// <summary>Called when the screen appears.</summary>
         public virtual void OnShow() { }
 

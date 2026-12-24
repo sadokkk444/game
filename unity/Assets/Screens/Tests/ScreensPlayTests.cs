@@ -15,6 +15,7 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Threading;
 using Game.Client;
+using Game.Map;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -61,6 +62,26 @@ namespace Game.Screens.Tests
             button.SendEvent(e);
         }
 
+        /// <summary>Loads the 3D map now, as entering a room does, and waits for it.</summary>
+        public static IEnumerator MapReady()
+        {
+            ScreensController.Instance.Map.Load();
+            var end = Time.realtimeSinceStartup + 30;
+            while (MapView.Instance == null && Time.realtimeSinceStartup < end) yield return null;
+            Assert.IsNotNull(MapView.Instance, "the Map scene did not load");
+            yield return null;
+        }
+
+        /// <summary>A finger on the middle of a land, through the panel like a real one.</summary>
+        public static void TapLand(string land)
+        {
+            var touch = Screen("pick").Q("touch");
+            var place = MapStage.FromMap(touch, MapView.Instance.PointOf(land));
+            using var down = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, mousePosition = place, button = 0, clickCount = 1 });
+            down.target = touch;
+            touch.SendEvent(down);
+        }
+
         public static VisualElement Screen(string name) => ScreensController.Instance.Root.Q(name);
 
         public static void SaveShot(RenderTexture texture, string name)
@@ -99,6 +120,7 @@ namespace Game.Screens.Tests
     public sealed class RecordedMatchScreens
     {
         private RenderTexture texture;
+        private RenderTexture mapTexture;
         private int shots;
         private readonly List<string> errors = new();
 
@@ -115,6 +137,9 @@ namespace Game.Screens.Tests
                 if (Directory.Exists(Kit.ShotsFolder)) foreach (var old in Directory.GetFiles(Kit.ShotsFolder, "*.png")) File.Delete(old);
                 texture = new RenderTexture(1600, 720, 24, RenderTextureFormat.ARGB32);
                 ScreensController.Instance.RenderTo(texture);
+                yield return Kit.MapReady();
+                mapTexture = new RenderTexture(1600, 720, 24, RenderTextureFormat.ARGB32);
+                MapView.Instance.Camera.targetTexture = mapTexture;
 
                 yield return Shot("home");
                 var seen = new HashSet<string>();
@@ -127,7 +152,12 @@ namespace Game.Screens.Tests
                     if (client.Step == Step.SplitPick && client.View?.Pickable?.Length > 0) moment += "-my-turn";
                     if (client.Step == Step.Planning && client.Checked?.Options != null) moment += "-options";
                     if (client.Step == Step.Resolution && client.LastRound?.Battles?.Count > 0) moment += "-battles";
-                    if (seen.Add(moment)) yield return Shot(moment);
+                    if (seen.Add(moment))
+                    {
+                        yield return Shot(moment);
+                        if (moment == "SplitPick-my-turn") yield return TapALand(client, moment);
+                        if (moment == "Capital") yield return TapALand(client, moment);
+                    }
                     if (moment == "Planning-options" && !planned)
                     {
                         planned = true;
@@ -146,7 +176,22 @@ namespace Game.Screens.Tests
                 Texts.Set(lang);
                 if (ScreensController.Instance != null) ScreensController.Instance.RenderTo(null);
                 if (texture != null) texture.Release();
+                if (mapTexture != null) mapTexture.Release();
             }
+        }
+
+        /// <summary>Taps a land that may be picked: its name shows, and the button to confirm it.</summary>
+        private IEnumerator TapALand(GameClient client, string moment)
+        {
+            var pick = Kit.Screen("pick");
+            Assert.IsNotEmpty(client.View.Pickable, moment);
+            Assert.IsTrue(pick.Q<Button>("choose").ClassListContains("hidden"), "nothing is chosen yet");
+            Kit.TapLand(client.View.Pickable[0]);
+            yield return null;
+            Assert.AreEqual(client.View.Pickable[0], MapView.Instance.Chosen);
+            Assert.AreEqual(Words.Land(client.View.Pickable[0]), pick.Q<Label>("landName").text);
+            Assert.IsFalse(pick.Q<Button>("choose").ClassListContains("hidden"), "no button to confirm the land");
+            yield return Shot(moment + "-tapped");
         }
 
         /// <summary>Opens a governorate's moves and sends an army with the screen's own buttons (the recording is
@@ -171,6 +216,10 @@ namespace Game.Screens.Tests
         private IEnumerator Shot(string moment)
         {
             shots++;
+            // The map draws into its own picture, which lies behind the screens as it does on a phone.
+            var onMap = MapView.Instance != null && MapView.Instance.Camera.enabled;
+            ScreensController.Instance.Root.style.backgroundImage = onMap ? Background.FromRenderTexture(mapTexture) : new StyleBackground(StyleKeyword.None);
+            if (onMap) yield return new WaitForSecondsRealtime(0.8f);   // the colours come in slowly
             foreach (var lang in new[] { Lang.Ar, Lang.En })
             {
                 Texts.Set(lang);
@@ -264,6 +313,7 @@ namespace Game.Screens.Tests
                 var seenSteps = new HashSet<Step>();
                 var deadline = Time.realtimeSinceStartup + 240;
                 var recruited = false;
+                var picked = 0;
                 while (Time.realtimeSinceStartup < deadline)
                 {
                     seenSteps.Add(client.Step);
@@ -278,8 +328,15 @@ namespace Game.Screens.Tests
                     }
                     else if (client.Step == Step.SplitPick || client.Step == Step.Capital)
                     {
-                        var land = Kit.Screen("pick").Query<Button>(className: "land-card").ToList().FirstOrDefault(b => b.enabledInHierarchy);
-                        if (land != null) Kit.Click(land);
+                        var choose = Kit.Screen("pick").Q<Button>("choose");
+                        if (MapView.Instance != null && client.View?.Pickable?.Length > 0) Kit.TapLand(client.View.Pickable[0]);
+                        yield return null;
+                        if (choose.enabledInHierarchy && !choose.ClassListContains("hidden"))
+                        {
+                            Kit.Click(choose);
+                            picked++;
+                            Assert.IsTrue(!choose.enabledSelf || choose.ClassListContains("hidden"), "a second press would pick twice");
+                        }
                     }
                     else if (client.Step == Step.Planning && !client.Done)
                     {
@@ -301,6 +358,7 @@ namespace Game.Screens.Tests
                 foreach (var step in new[] { Step.SplitQuestion, Step.SplitPick, Step.Capital, Step.RoundQuestion, Step.Planning, Step.Resolution })
                     CollectionAssert.Contains(seenSteps, step, $"the match never showed {step}");
                 Assert.IsTrue(recruited, "no recruit button was pressed");
+                Assert.That(picked, Is.GreaterThanOrEqualTo(2), "the lands and the capital are chosen by tapping the map");
                 Assert.That(client.View.State.Round, Is.GreaterThanOrEqualTo(2), "the second round never came");
                 CollectionAssert.IsEmpty(errors, "errors were logged during the match");
             }

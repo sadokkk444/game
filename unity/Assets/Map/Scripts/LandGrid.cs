@@ -121,6 +121,20 @@ namespace Game.Map
         /// <summary>The id of the land at a world point, or null over the sea.</summary>
         public string LandAt(float x, float z) => Sample(x, z, out _, out var index) ? Lands[index] : null;
 
+        /// <summary>The first land that a ray from above meets, or null if it goes into the sea.</summary>
+        public string LandUnder(Ray ray)
+        {
+            if (ray.direction.y > -0.01f) return null;
+            const float highest = 2.5f, step = 0.01f;            // no peak is higher; half a cell
+            float from = Mathf.Max(0, (highest - ray.origin.y) / ray.direction.y), to = -ray.origin.y / ray.direction.y;
+            for (var far = from; far <= to; far += step)
+            {
+                var p = ray.GetPoint(far);
+                if (Sample(p.x, p.z, out var y, out var index) && p.y <= y) return Lands[index];
+            }
+            return null;
+        }
+
         private static Transform LandOf(Transform map, Transform t)
         {
             while (t != null && t.parent != map) t = t.parent;

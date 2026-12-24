@@ -2,6 +2,7 @@
 // saved in unity/Logs/Map/high and light (git ignores it). In batch mode, with graphics:
 //   Unity.exe -batchmode -quit -projectPath unity -executeMethod Game.Map.EditorTools.MapShots.Run
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -55,7 +56,19 @@ namespace Game.Map.EditorTools
             cam.transform.position = new Vector3(-4.6f, 0.3f, 0.6f) - cam.transform.forward * 14f;
             Shoot(cam, Path.Combine(folder, "zoomed.png"));
             Say("zoomed in");
+            // The same two views with a match on it: six players, one land chosen, and the lands next to it open.
+            Match(dressing, true);
+            Shoot(cam, Path.Combine(folder, "match-zoomed.png"));
             cam.orthographicSize = 6.0f;
+            cam.transform.position = pos;
+            Shoot(cam, Path.Combine(folder, "match.png"));
+            // Red and pink side by side on the snow: the two players' colours that are hardest to tell apart there.
+            foreach (var (land, player) in new[] { ("frosthold", 0), ("icewall", 5), ("whitefang", 1) }) dressing.Marks.Own(land, MapView.PlayerColours[player]);
+            dressing.Marks.Step(100);
+            Shoot(cam, Path.Combine(folder, "match-snow.png"));
+            Match(dressing, true, new[] { "midvale", "goldfield", "wheatmoor", "highmeadow", "greystone" }, "midvale");
+            Shoot(cam, Path.Combine(folder, "match-choose.png"));
+            Match(dressing, false);
             cam.orthographic = false;
             cam.fieldOfView = 35f;
             Close(cam, map, "icewall", new Vector3(0.6f, 2.6f, -4.2f), new Vector3(0f, 0f, -0.4f), Path.Combine(folder, "close-icewall.png"));
@@ -73,6 +86,23 @@ namespace Game.Map.EditorTools
             Shoot(cam, Path.Combine(folder, "sails.png"));
             cam.orthographic = true;
             cam.transform.SetPositionAndRotation(pos, rot);
+        }
+
+        /// <summary>Lands shared out between six players, the same every time; or nobody's again.</summary>
+        private static void Match(MapDressing dressing, bool on, string[] open = null, string chosen = null)
+        {
+            var lands = dressing.Grid.Lands.Skip(1).OrderBy(l => l, System.StringComparer.Ordinal).ToArray();
+            var middle = lands.ToDictionary(l => l, l => Find(GameObject.Find("Map").transform, l + "-label").position);
+            var capitals = new System.Collections.Generic.List<string> { "ravenwood" };   // then each time the land furthest from the others'
+            while (capitals.Count < MapView.PlayerColours.Length) capitals.Add(lands.OrderByDescending(l => capitals.Min(c => (middle[c] - middle[l]).sqrMagnitude)).First());
+            foreach (var land in lands)
+            {
+                var player = Enumerable.Range(0, capitals.Count).OrderBy(i => (middle[capitals[i]] - middle[land]).sqrMagnitude).First();
+                var free = open != null && System.Array.IndexOf(open, land) >= 0 || (middle[capitals[player]] - middle[land]).magnitude > 3.1f;
+                dressing.Marks.Own(land, on && !free ? MapView.PlayerColours[player] : null);
+                dressing.Marks.Look(land, open != null && System.Array.IndexOf(open, land) >= 0, land == chosen, open != null && System.Array.IndexOf(open, land) < 0);
+            }
+            dressing.Marks.Step(100);
         }
 
         private static void Close(Camera cam, Transform map, string land, Vector3 from, Vector3 lookOffset, string path)

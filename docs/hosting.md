@@ -12,7 +12,7 @@ The server (`server/`, #76) runs on **Render**, in its Frankfurt region. Why Ren
 
 - Sadok's Render account, service `game-server`, Frankfurt, free plan, Node 24 (`NODE_VERSION=24`), build `npm ci`, start `npm run server`, health check `/health`. The same settings are in `render.yaml`.
 - It was created as a plain web service from the **public repo URL**, without connecting GitHub to Render. So it **does not deploy by itself**: after a change, press **Manual Deploy** on the Render dashboard.
-- It deploys the **`feature/76-hosting`** branch until the server PRs are merged. Then change the branch to `main` in the service's **Settings**.
+- It deploys the **`main`** branch. **Press Manual Deploy → Deploy latest commit after every merge that changes `server/`, `prototype/engine/` or `data/`**: until 2026-12-24 the live server still played the old map of Tunisia, with which the Unity app cannot work. To check, start a match against bots: it must have 30 lands.
 - To get deploys on every merge instead, connect GitHub to Render and recreate it as a **Blueprint** from `render.yaml`.
 
 ## Things to know
