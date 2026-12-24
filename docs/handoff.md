@@ -13,13 +13,13 @@ Format:
 
 ---
 
-## 2026-12-24 — Sadok (@sadokkk444), the map in the painted style: new trees, sea, ships and mountains (after #138)
+## 2026-12-24 — Sadok (@sadokkk444), the map in the painted style: new trees, sea, ships and mountains (#141)
 - Sadok didn't like the trees and the sea, then asked for nicer mountains and more contrast. The aim is `art/map/fantasy/war-map-style.jpg`. Codex made the models in Blender, the sea, the river and the clouds; Claude finished the mountains and put it all in Unity.
 - **The camera must not turn any more:** trees, rocks, ships and mountains are detailed models drawn once from the game camera's angle, light included. That is why they can look rich and stay light: the whole map went from 188,000 to 84,000 triangles. How to make them again: `unity/README.md`, "The map", and `art/map/fantasy/3d/README.md` (new folders `props/` and `peaks/`).
 - In your area, Yusf, on Sadok's decision: your trees and stones made in code are gone (`PropMesh.cs`, `PropShapes.cs`, `MapBoats.cs`, `Props.shader`); `lands.glb`, `props.json` and the outlines are still yours, unchanged.
 - **Tried on the Galaxy A04s:** the light level runs at 52 to 60 frames a second, the high one at 14 to 22; the map picks the light one. All Unity tests pass, the whole match against bots included. Next: the match on the 3D map (outlines, owner colours, taps, armies).
 
-## 2026-12-24 — Sadok (@sadokkk444), the 3D map made lighter for weak phones, and better looking (after #138)
+## 2026-12-24 — Sadok (@sadokkk444), the 3D map made lighter for weak phones, and better looking (#141)
 - The order changed on Sadok's decision: the lighter, better map comes before the match on the map (the entry below says the opposite). Made with Codex: he did the shaders, colours and helper pictures; Claude did the meshes, the baking, the two levels and the tests.
 - Triangles for the whole map: 1,432,000 → 188,000; loading on a PC: 3.7 s → 0.3 s. Two drawing levels, light and high: the map picks one from the phone and steps down when it is slow. How it works: `unity/README.md`, "The map".
 - The ground's pictures took 110 MB on Android, because Unity leaves a picture with mipmaps uncompressed when its sides are not powers of two, without a warning. They are 4096 × 2048 there now: 15 MB. A test checks it.
