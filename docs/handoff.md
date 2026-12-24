@@ -13,6 +13,14 @@ Format:
 
 ---
 
+## 2026-12-24 — Sadok (@sadokkk444), the match starts on the 3D map: borders, owners' colours, choosing by touch (#143)
+- The split and the capital are now played on the map: clear borders for the 30 lands, each owner's colour over their land, the lands you may pick glow, a tap shows a land's name and value, a button confirms. How it works: `unity/README.md`, "On the map" and "The match on the map".
+- In your area, Yusf, on Sadok's decision: new `MapView.cs`, `LandMarks.cs`, `Marks.shader` and `Data/borders.png` in `Assets/Map/`, and new player colours (see `docs/decisions.md`).
+- All Unity tests pass, a whole start of a match against bots by tapping the map included. Planning is still a list.
+- **Tried on the Galaxy A04s** in a match against bots on the live server: it works. From its photos: red looked pink on the snow, the text was small and the panels pale over the clouds; all three are changed since, not tried on the phone again.
+- The live server was still on the old Tunisia map; Sadok deployed `main` on 2026-12-24 and it now plays the 30 lands (`docs/hosting.md`).
+- Next: armies and orders on the map.
+
 ## 2026-12-24 — Sadok (@sadokkk444), the map in the painted style: new trees, sea, ships and mountains (#141)
 - Sadok didn't like the trees and the sea, then asked for nicer mountains and more contrast. The aim is `art/map/fantasy/war-map-style.jpg`. Codex made the models in Blender, the sea, the river and the clouds; Claude finished the mountains and put it all in Unity.
 - **The camera must not turn any more:** trees, rocks, ships and mountains are detailed models drawn once from the game camera's angle, light included. That is why they can look rich and stay light: the whole map went from 188,000 to 84,000 triangles. How to make them again: `unity/README.md`, "The map", and `art/map/fantasy/3d/README.md` (new folders `props/` and `peaks/`).
