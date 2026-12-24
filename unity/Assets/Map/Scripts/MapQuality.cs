@@ -39,6 +39,7 @@ namespace Game.Map
             return weak ? Level.Light : Level.High;
         }
 
+        /// <summary>Keeps the level for the next times, on this phone.</summary>
         public static void Remember(Level level)
         {
             PlayerPrefs.SetInt(SavedKey, (int)level);
@@ -70,6 +71,28 @@ namespace Game.Map
             }
             if (Application.isPlaying) Application.targetFrameRate = Current.Frames;
             Changed?.Invoke();
+        }
+    }
+
+    /// <summary>Counts how fast the map is drawn, to notice a phone that is too weak for the high level.</summary>
+    public sealed class SlowFrames
+    {
+        public const float Settle = 3f, Window = 5f, Fewest = 26f;   // seconds left out at the start, seconds counted, frames a second
+        private const float Pause = 0.5f;                            // a longer frame is the phone doing something else (a call, another app)
+        private float settled, counted;
+        private int frames;
+
+        /// <summary>One more frame; true when the last whole window was too slow.</summary>
+        public bool Add(float seconds)
+        {
+            if (seconds > Pause) return false;
+            if (settled < Settle) { settled += seconds; return false; }
+            counted += seconds;
+            frames++;
+            if (counted < Window) return false;
+            var slow = frames / counted < Fewest;
+            (counted, frames) = (0, 0);
+            return slow;
         }
     }
 }

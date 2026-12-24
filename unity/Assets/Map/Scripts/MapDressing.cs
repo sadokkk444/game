@@ -61,6 +61,22 @@ namespace Game.Map
             Clear();
         }
 
+#if !MAP_TOUR   // the preview app goes through both levels itself
+        private readonly SlowFrames slow = new();
+
+        private void Start()
+        {
+            if (Application.isPlaying) MapQuality.Use(MapQuality.Suggested(), Camera.main);
+        }
+
+        private void Update()
+        {
+            if (!Application.isPlaying || MapQuality.Now == MapQuality.Level.Light || !slow.Add(Time.unscaledDeltaTime)) return;
+            MapQuality.Use(MapQuality.Level.Light, Camera.main);
+            if (Application.isMobilePlatform) MapQuality.Remember(MapQuality.Level.Light);
+        }
+#endif
+
         public void Build()
         {
             Clear();

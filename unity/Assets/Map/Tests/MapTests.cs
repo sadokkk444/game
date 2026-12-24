@@ -100,6 +100,47 @@ namespace Game.Map.Tests
         }
 
         [Test]
+        public void ASlowPhoneIsNoticedAndAFastOneIsNot()
+        {
+            // Seconds until the map says it is too slow, or -1 after a minute.
+            static float Noticed(System.Func<int, float> frame)
+            {
+                var slow = new SlowFrames();
+                var time = 0f;
+                for (var i = 0; time < 60f; i++)
+                {
+                    time += frame(i);
+                    if (slow.Add(frame(i))) return time;
+                }
+                return -1;
+            }
+            Assert.That(Noticed(_ => 1f / 20f), Is.InRange(SlowFrames.Settle, SlowFrames.Settle + SlowFrames.Window + 0.5f), "20 frames a second");
+            Assert.AreEqual(-1, Noticed(_ => 1f / 30f), "30 frames a second");
+            Assert.AreEqual(-1, Noticed(i => i < 20 ? 0.12f : 1f / 60f), "slow only while the map loads");
+            Assert.AreEqual(-1, Noticed(i => i % 100 == 99 ? 3f : 1f / 60f), "the app is left and opened again");
+        }
+
+        [Test]
+        public void BothLevelsAreInTheProjectAndTheLightOneTurnsItsShadersOn()
+        {
+            var before = QualitySettings.GetQualityLevel();
+            try
+            {
+                MapQuality.Use(MapQuality.Level.Light, null);
+                Assert.AreEqual("Mobile light", QualitySettings.names[QualitySettings.GetQualityLevel()]);
+                Assert.IsTrue(Shader.IsKeywordEnabled("_MAP_LIGHT"));
+                Assert.IsFalse(MapQuality.Current.Shadows);
+                MapQuality.Use(MapQuality.Level.High, null);
+                Assert.AreEqual("Mobile", QualitySettings.names[QualitySettings.GetQualityLevel()]);
+                Assert.IsFalse(Shader.IsKeywordEnabled("_MAP_LIGHT"));
+            }
+            finally
+            {
+                QualitySettings.SetQualityLevel(before, true);
+            }
+        }
+
+        [Test]
         public void TheMapSceneDressesItselfAndKnowsWhichLandIsWhere()
         {
             var scene = EditorSceneManager.OpenScene(MapSetup.ScenePath, OpenSceneMode.Additive);
