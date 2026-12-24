@@ -45,7 +45,7 @@ namespace Game.Map.EditorTools
         }
 
         /// <summary>The map's pictures. In the editor the ones that hold numbers, not colours, stay uncompressed; on a phone all
-        /// of them but the small noise are ASTC: 16 MB instead of 110.</summary>
+        /// of them but the small noise are ASTC: 15 MB instead of 110.</summary>
         public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, Noise, Biomes };
 
         private static void ImportSettings()

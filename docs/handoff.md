@@ -16,6 +16,7 @@ Format:
 ## 2026-12-24 — Sadok (@sadokkk444), the 3D map made lighter for weak phones, and better looking (after #138)
 - The order changed on Sadok's decision: the lighter, better map comes before the match on the map (the entry below says the opposite). Made with Codex: he did the shaders, colours and helper pictures; Claude did the meshes, the baking, the two levels and the tests.
 - Triangles for the whole map: 1,432,000 → 188,000; loading on a PC: 3.7 s → 0.3 s. Two drawing levels, light and high: the map picks one from the phone and steps down when it is slow. How it works: `unity/README.md`, "The map".
+- The ground's pictures took 110 MB on Android, because Unity leaves a picture with mipmaps uncompressed when its sides are not powers of two, without a warning. They are 4096 × 2048 there now: 15 MB. A test checks it.
 - Fixed from the review of #139: the three desert-looking coasts are green, both swamps have pools, the sea is calm. Also fixed: small holes in the lands where a tap would have missed.
 - In your area, Yusf, on Sadok's decision: the map's shaders are no longer copies of yours; `Assets/Settings` has a new `MobileLight_RPAsset`, and `Mobile_RPAsset`'s shadow map is back to 2048; new `art/map/fantasy/3d/map-textures.py`.
 - **Not tried on a phone yet:** the preview app now measures by itself and shows the result; Sadok runs it on his weakest phone. Next: the match on the 3D map (outlines, owner colours, taps, armies).
