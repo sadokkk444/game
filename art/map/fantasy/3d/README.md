@@ -41,6 +41,8 @@ The random parts use a fixed seed, so every run gives the same map.
 - **`props.json`:** where Unity puts trees and rocks, from the same fields as the ground colours: per kind (`pine`, `leafy`, `autumn`, `snowpine`, `bush`, `crag`, `snowcrag`, `sandcrag`, `rock`), a list of `[x, y, size]` in map units. About 13,300 spots.
 - **`river.json`:** the river's path in map units, with its water level and half-width, for Unity to build the water surface.
 - **`build-lands.py`:** builds `lands.glb`, the three pictures, `props.json` and `river.json`.
+- **`map-textures.py`:** run `python art/map/fantasy/3d/map-textures.py` to write `noise.png` and `biomes.png` into `unity/Assets/Map/Data/` with NumPy, Pillow and SciPy.
+  Import both with sRGB off and mipmaps on. Repeat the 256 × 256 noise tile and clamp the 1024 × 576 biome map with Non-Power of 2 set to None.
 - **`lands.glb`:** the 30 lands as 3D tiles whose tops follow the relief. Points inside a land are 2 map units apart, 1 on steep ground, with rows along the river's banks: about 255,000 triangles and 7.3 MB, cliffs included.
 - **`ground.jpg`:** the texture over the whole map, 3840 × 2160.
 

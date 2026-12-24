@@ -1,5 +1,4 @@
-// The coast cliffs (URP): the blocks are in the mesh (uv.x: 0 in the cracks between blocks, 1 on them; uv.y: the block).
-// Here: their own stone, layers, small cracks, and the dark wet foot.
+// The mesh encodes cliff blocks: uv.x marks the gaps and uv.y varies the block tint.
 Shader "Map/Cliff"
 {
     Properties
@@ -12,60 +11,124 @@ Shader "Map/Cliff"
     SubShader
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "MapNoise.hlsl"
+
+        CBUFFER_START(UnityPerMaterial)
+            half4 _Pale, _Brown, _Wet;
+            float _Sea;
+        CBUFFER_END
+        ENDHLSL
+
         Pass
         {
             Name "Cliff"
             Tags { "LightMode"="UniversalForward" }
+
             HLSLPROGRAM
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _MAP_LIGHT
+            #pragma multi_compile_fragment _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            #include "MapNoise.hlsl"
 
-            CBUFFER_START(UnityPerMaterial)
-                half4 _Pale, _Brown, _Wet;
-                float _Sea;
-            CBUFFER_END
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
-            struct Varyings { float4 positionCS : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float2 uv : TEXCOORD2; };
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+            };
 
-            Varyings vert (Attributes v)
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                half3 normalWS : TEXCOORD1;
+                float2 uv : TEXCOORD2;
+            };
+
+            Varyings vert(Attributes v)
             {
                 Varyings o;
-                o.p = TransformObjectToWorld(v.positionOS.xyz);
-                o.positionCS = TransformWorldToHClip(o.p);
-                o.n = TransformObjectToWorldNormal(v.normalOS);
-                o.uv = float2(v.uv.x, v.uv.y);
+                o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.normalWS = half3(TransformObjectToWorldNormal(v.normalOS));
+                o.uv = v.uv;
                 return o;
             }
 
-            half4 frag (Varyings i) : SV_Target
+            half4 frag(Varyings i) : SV_Target
             {
-                float3 p = i.p; float3 n = normalize(i.n);
-                float3 q = p + (fbm3(p * 9) - 0.5) * 0.05;
-                float layer = noise3(float3(q.x * 3, q.y * 42, q.z * 3)), cracks = crease(q * float3(15, 7, 15)), grain = fbm3(p * 55);
-                half3 col = lerp(_Brown.rgb, _Pale.rgb, saturate(0.25 + 0.5 * i.uv.y + 0.5 * (layer - 0.5) + 0.5 * (fbm3(p * 5) - 0.5)));
-                col *= lerp(0.55, 1.12, smoothstep(0.02, 0.30, cracks)) * lerp(0.80, 1.20, grain);
-                col *= lerp(0.38, 1, smoothstep(0.0, 0.55, i.uv.x));                            // dark between the blocks
-                col = lerp(col, half3(0.36, 0.38, 0.16) * lerp(0.7, 1.2, grain), smoothstep(0.62, 0.9, n.y + 0.35 * (grain - 0.5)) * 0.45);  // grass on the ledges
-                float foot = p.y - _Sea - 0.035 * noise3(p * 12);
-                col *= lerp(0.33, 1, smoothstep(0.0, 0.20, foot));
-                col = lerp(_Wet.rgb, col, smoothstep(-0.01, 0.02, foot));
-                float3 f = normalize(cross(ddy(p), ddx(p))); n = normalize(n + 1.1 * (dot(f, n) < 0 ? -f : f));   // the block's own flat faces
-                n = bump(n, p, cracks * 0.012 + layer * 0.004 + grain * 0.003);
-                half3 lit = col * mapLight(n, p, 0.08);
-                float wet = 1 - smoothstep(0, 0.15, foot);
-                lit += half3(0.014, 0.092, 0.116) * wet * (0.6 + layer);
-                lit *= lerp(half3(0.72, 0.76, 0.89), half3(1.08, 1.0, 0.91), smoothstep(0.01, 0.31, foot));
-                return half4(mapAir(lit, p), 1);
+                float3 p = i.positionWS;
+                half3 n = normalize(i.normalWS);
+                float2 stoneUV = float2(dot(p.xz, float2(1.23, 0.84)), p.y * 2.6 + 0.1 * (p.z - p.x));
+                half3 stone = MapNoise(stoneUV).rgb;
+                half seams = smoothstep(0.02h, 0.18h, abs(stone.g - 0.5h));
+                half strata = saturate(0.20h + 0.48h * half(i.uv.y) + 0.62h * (stone.r - 0.5h));
+                half3 col = lerp(_Brown.rgb, _Pale.rgb, strata);
+                col *= lerp(0.65h, 1.10h, seams) * lerp(0.38h, 1.0h, half(smoothstep(0.0, 0.55, i.uv.x)));
+                half moss = smoothstep(0.64h, 0.94h, n.y + 0.24h * (stone.b - 0.5h));
+                col = lerp(col, half3(0.16h, 0.20h, 0.060h), moss * 0.45h);
+
+                half foot = half(p.y - _Sea) - 0.035h * stone.b;
+                half dry = smoothstep(0.0h, 0.20h, foot);
+                col *= lerp(0.33h, 1.0h, dry);
+                col = lerp(_Wet.rgb, col, smoothstep(-0.01h, 0.02h, foot));
+
+                half2 shade = MapShade(MapGroundUV(p.xz));
+                #if defined(_MAP_LIGHT)
+                    half direct = shade.r;
+                #else
+                    half grain = MapNoise(stoneUV * float2(3.1, 3.8) + float2(0.26, 0.47)).b;
+                    col *= lerp(0.85h, 1.13h, grain);
+                    float3 face = normalize(cross(ddy(p), ddx(p)));
+                    face = dot(face, float3(n)) < 0.0 ? -face : face;
+                    n = normalize(n + half3(face) * 0.8h);
+                    n = MapBump(n, p, seams * 0.009h + grain * 0.004h);
+                    half direct = MapSunVisibility(p);
+                #endif
+
+                Light sun = GetMainLight();
+                direct *= MapCloudShadow(p, sun.direction);
+                half3 lit = col * MapLighting(n, sun, 0.08h, direct, shade.g);
+                lit += half3(0.014h, 0.075h, 0.105h) * (1.0h - dry) * (0.58h + 0.42h * shade.g);
+                return half4(MapAir(lit, p), 1);
             }
             ENDHLSL
         }
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex MapStaticShadowVertex
+            #pragma fragment MapDepthFragment
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On
+            ColorMask R
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex MapStaticDepthVertex
+            #pragma fragment MapDepthFragment
+            ENDHLSL
+        }
     }
 }
