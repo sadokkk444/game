@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-24 — Sadok (@sadokkk444), the 3D map made lighter for weak phones, and better looking (after #138)
+- The order changed on Sadok's decision: the lighter, better map comes before the match on the map (the entry below says the opposite). Made with Codex: he did the shaders, colours and helper pictures; Claude did the meshes, the baking, the two levels and the tests.
+- Triangles for the whole map: 1,432,000 → 188,000; loading on a PC: 3.7 s → 0.3 s. Two drawing levels, light and high: the map picks one from the phone and steps down when it is slow. How it works: `unity/README.md`, "The map".
+- Fixed from the review of #139: the three desert-looking coasts are green, both swamps have pools, the sea is calm. Also fixed: small holes in the lands where a tap would have missed.
+- In your area, Yusf, on Sadok's decision: the map's shaders are no longer copies of yours; `Assets/Settings` has a new `MobileLight_RPAsset`, and `Mobile_RPAsset`'s shadow map is back to 2048; new `art/map/fantasy/3d/map-textures.py`.
+- **Not tried on a phone yet:** the preview app now measures by itself and shows the result; Sadok runs it on his weakest phone. Next: the match on the 3D map (outlines, owner colours, taps, armies).
+
 ## 2026-12-24 — Sadok (@sadokkk444), #139, #137 and #140 merged while Yusf is on holiday
 - Reviewed and merged #139: the data is clean, and running `build-lands.py` again gives the same map. Then merged #137 (your 7 points are fixed) and #140 (the map in Unity, with the Codex pass) without your second review: Yusf, please look at them when you are back and say if anything should change.
 - In your area, on my decision: the Codex pass changed `Assets/Settings` (shadow map 4096, soft shadows). It will probably come down again after a test on a phone.
