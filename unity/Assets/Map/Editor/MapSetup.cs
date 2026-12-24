@@ -18,6 +18,7 @@ namespace Game.Map.EditorTools
         private const string Ground = Folder + "/Data/ground.jpg";
         private const string GroundNormal = Folder + "/Data/ground-normal.jpg";
         private const string GroundKinds = Folder + "/Data/ground-kinds.jpg";
+        private const string Noise = Folder + "/Data/noise.png", Biomes = Folder + "/Data/biomes.png";
         private const string Materials = Folder + "/Materials";
         private static readonly string[] DataFiles = { "lands.glb", "ground.jpg", "ground-normal.jpg", "ground-kinds.jpg", "props.json", "river.json" };
 
@@ -25,6 +26,7 @@ namespace Game.Map.EditorTools
         [MenuItem("Game/Map/Set Up Map Scene")]
         public static void Run()
         {
+            MapBake.Run();
             ImportSettings();
             BuildScene();
             Debug.Log("Map: Assets/Map/Map.unity is ready.");
@@ -42,28 +44,43 @@ namespace Game.Map.EditorTools
             ImportSettings();
         }
 
-        /// <summary>The ground's three pictures at their real size (3840 x 2160): Unity's defaults would squeeze them
-        /// to 2048. The normal map and the kinds hold numbers, not colours, so no sRGB.</summary>
+        /// <summary>The map's pictures. In the editor the ground's three stay at their real size (3840 x 2160) and the ones that hold
+        /// numbers, not colours, uncompressed; on a phone all of them are ASTC: 16 MB instead of 90.</summary>
         private static void ImportSettings()
         {
-            foreach (var (path, colour) in new[] { (Ground, true), (GroundNormal, false), (GroundKinds, false) })
-            {
-                var texture = (TextureImporter)AssetImporter.GetAtPath(path);
-                texture.sRGBTexture = colour;
-                texture.maxTextureSize = 4096;
-                texture.npotScale = TextureImporterNPOTScale.None;
-                texture.wrapMode = TextureWrapMode.Clamp;
-                texture.anisoLevel = 8;
-                // Preserve the world-space normal and snow masks on steep, magnified faces.
-                texture.textureCompression = colour ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
-                texture.filterMode = FilterMode.Trilinear;
-                texture.SaveAndReimport();
-            }
+            Picture(Ground, true, TextureWrapMode.Clamp, 8, TextureImporterFormat.ASTC_6x6);
+            Picture(GroundNormal, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_5x5);
+            Picture(GroundKinds, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_6x6);
+            Picture(MapBake.Shade, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_6x6);
+            Picture(Noise, false, TextureWrapMode.Repeat, 1, TextureImporterFormat.RGBA32);
+            Picture(Biomes, false, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_6x6);
             AssetDatabase.ImportAsset(Glb, ImportAssetOptions.ForceUpdate);
+        }
+
+        private static void Picture(string path, bool colour, TextureWrapMode wrap, int aniso, TextureImporterFormat onPhone)
+        {
+            AssetDatabase.ImportAsset(path);
+            if (AssetImporter.GetAtPath(path) is not TextureImporter texture) { Debug.LogWarning($"Map: {path} is missing"); return; }
+            texture.sRGBTexture = colour;
+            texture.maxTextureSize = 4096;
+            texture.npotScale = TextureImporterNPOTScale.None;
+            texture.wrapMode = wrap;
+            texture.anisoLevel = aniso;
+            texture.mipmapEnabled = true;
+            // Preserve the world-space normal and snow masks on steep, magnified faces.
+            texture.textureCompression = colour ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
+            texture.filterMode = aniso > 1 ? FilterMode.Trilinear : FilterMode.Bilinear;
+            texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "Android", overridden = true, maxTextureSize = 4096, format = onPhone, compressionQuality = 100,
+            });
+            texture.SaveAndReimport();
         }
 
         /// <summary>See the sun in BuildScene.</summary>
         public const float SunIntensity = 3.15f;
+        /// <summary>Where the sun stands. The light on the ground is baked with it (MapBake): bake again when it changes.</summary>
+        public static readonly Vector3 SunTurn = new(33f, 70f, 0f);
 
         public static void BuildScene()
         {
@@ -85,7 +102,7 @@ namespace Game.Map.EditorTools
             sun.intensity = SunIntensity;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.88f;
-            sun.transform.rotation = Quaternion.Euler(33f, 70f, 0f);
+            sun.transform.rotation = Quaternion.Euler(SunTurn);
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.45f, 0.58f, 0.79f);
@@ -124,12 +141,14 @@ namespace Game.Map.EditorTools
             cam.transform.rotation = Quaternion.Euler(51f, 0f, 0f);
             cam.transform.position = look - cam.transform.forward * 14f;
 
-            // The trees, rocks, river and foam, built at load.
+            // The trees, rocks, river and foam, read from the baked file at load.
             var dressing = new GameObject("Dressing").AddComponent<MapDressing>();
             var so = new SerializedObject(dressing);
             so.FindProperty("lands").objectReferenceValue = map.transform;
-            so.FindProperty("props").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "/Data/props.json");
-            so.FindProperty("river").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(Folder + "/Data/river.json");
+            so.FindProperty("baked").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(MapBake.File);
+            so.FindProperty("shade").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(MapBake.Shade);
+            so.FindProperty("noise").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Noise);
+            so.FindProperty("biomes").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(Biomes);
             so.FindProperty("propsMaterial").objectReferenceValue = MapMaterial("Props");
             so.FindProperty("riverMaterial").objectReferenceValue = MapMaterial("River");
             so.FindProperty("water").objectReferenceValue = waterRenderer;

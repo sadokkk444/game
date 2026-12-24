@@ -1,0 +1,138 @@
+// The map worked out ahead (#138): everything that used to be computed each time the map loaded (4 seconds on a PC) and
+// now is read from Data/map.bytes. Game > Map > Bake makes that file in the editor (Editor/MapBake.cs) from lands.glb, props.json
+// and river.json; a test checks that it is not older than they are.
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Game.Map
+{
+    public sealed class MapFile
+    {
+        private const int Version = 1;
+
+        /// <summary>A land seen from far away: the same outline to the last point, far fewer triangles inside.</summary>
+        public sealed class FarLand
+        {
+            public string Id;
+            public Vector3[] Corners;       // in the land's own space, as in lands.glb
+            public Vector3[] Normals;
+            public Vector2[] Uv;            // the cliffs' blocks
+            public ushort[][] Triangles;    // one list per material, in the order of the land's own materials
+        }
+
+        public string Source;               // fingerprint of the files it was made from
+        public LandGrid Grid;
+        public int CoastWidth, CoastDepth;
+        public ushort[] Coast;              // distance to the shore, half floats
+        public Vector3[] RiverCorners;
+        public Vector2[] RiverUv;
+        public Prop[] Props;
+        public int TreesAndRocks, Boulders; // how many of the props are the spots of props.json, and stones at the cliffs
+        public FarLand[] Lands;
+
+        public byte[] Write()
+        {
+            using var memory = new MemoryStream();
+            using (var packed = new DeflateStream(memory, System.IO.Compression.CompressionLevel.Optimal, true))
+            using (var w = new BinaryWriter(packed))
+            {
+                w.Write(Version);
+                w.Write(Source);
+                Grid.Write(w);
+                w.Write(CoastWidth); w.Write(CoastDepth); Write(w, Coast);
+                w.Write(RiverCorners.Length);
+                for (var i = 0; i < RiverCorners.Length; i++) { Write(w, RiverCorners[i]); w.Write(RiverUv[i].x); w.Write(RiverUv[i].y); }
+                w.Write(Props.Length); w.Write(TreesAndRocks); w.Write(Boulders);
+                foreach (var p in Props)
+                {
+                    w.Write(p.Shape); Write(w, p.At); w.Write(p.Yaw); w.Write(p.Wide); w.Write(p.Tall);
+                    w.Write(p.Tint.r); w.Write(p.Tint.g); w.Write(p.Tint.b);
+                }
+                w.Write(Lands.Length);
+                foreach (var land in Lands)
+                {
+                    w.Write(land.Id);
+                    w.Write(land.Corners.Length);
+                    for (var i = 0; i < land.Corners.Length; i++)
+                    {
+                        Write(w, land.Corners[i]); w.Write(PropMesh.Pack(land.Normals[i])); w.Write(land.Uv[i].x); w.Write(land.Uv[i].y);
+                    }
+                    w.Write(land.Triangles.Length);
+                    foreach (var part in land.Triangles) Write(w, part);
+                }
+            }
+            return memory.ToArray();
+        }
+
+        public static MapFile Read(byte[] bytes)
+        {
+            // Unpack it all first: many small reads through the unpacker are slow on a phone.
+            using var whole = new MemoryStream(bytes.Length * 5);
+            using (var packed = new DeflateStream(new MemoryStream(bytes), CompressionMode.Decompress)) packed.CopyTo(whole, 1 << 16);
+            whole.Position = 0;
+            using var r = new BinaryReader(whole);
+            var version = r.ReadInt32();
+            if (version != Version) throw new InvalidDataException($"Map: map.bytes is version {version}, the game reads {Version}: run Game > Map > Bake");
+            var file = new MapFile { Source = r.ReadString(), Grid = LandGrid.Read(r) };
+            file.CoastWidth = r.ReadInt32(); file.CoastDepth = r.ReadInt32(); file.Coast = ReadShorts(r);
+            file.RiverCorners = new Vector3[r.ReadInt32()];
+            file.RiverUv = new Vector2[file.RiverCorners.Length];
+            for (var i = 0; i < file.RiverCorners.Length; i++) { file.RiverCorners[i] = ReadPoint(r); file.RiverUv[i] = new Vector2(r.ReadSingle(), r.ReadSingle()); }
+            file.Props = new Prop[r.ReadInt32()];
+            file.TreesAndRocks = r.ReadInt32(); file.Boulders = r.ReadInt32();
+            for (var i = 0; i < file.Props.Length; i++)
+                file.Props[i] = new Prop { Shape = r.ReadByte(), At = ReadPoint(r), Yaw = r.ReadSingle(), Wide = r.ReadSingle(), Tall = r.ReadSingle(), Tint = new Color(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), 1) };
+            file.Lands = new FarLand[r.ReadInt32()];
+            for (var l = 0; l < file.Lands.Length; l++)
+            {
+                var land = file.Lands[l] = new FarLand { Id = r.ReadString() };
+                var count = r.ReadInt32();
+                (land.Corners, land.Normals, land.Uv) = (new Vector3[count], new Vector3[count], new Vector2[count]);
+                for (var i = 0; i < count; i++)
+                {
+                    land.Corners[i] = ReadPoint(r);
+                    var n = r.ReadUInt32();
+                    land.Normals[i] = new Vector3((sbyte)(n & 255), (sbyte)(n >> 8 & 255), (sbyte)(n >> 16 & 255)) / 127f;
+                    land.Uv[i] = new Vector2(r.ReadSingle(), r.ReadSingle());
+                }
+                land.Triangles = new ushort[r.ReadInt32()][];
+                for (var i = 0; i < land.Triangles.Length; i++) land.Triangles[i] = ReadShorts(r);
+            }
+            return file;
+        }
+
+        public static Mesh ToMesh(FarLand land)
+        {
+            var mesh = new Mesh { name = land.Id + " (far)", indexFormat = IndexFormat.UInt16 };
+            mesh.SetVertices(land.Corners);
+            mesh.SetNormals(land.Normals);
+            mesh.SetUVs(0, land.Uv);
+            mesh.subMeshCount = land.Triangles.Length;
+            for (var i = 0; i < land.Triangles.Length; i++) mesh.SetIndices(land.Triangles[i], MeshTopology.Triangles, i, false);
+            mesh.RecalculateBounds();
+            if (Application.isPlaying) mesh.UploadMeshData(true);
+            return mesh;
+        }
+
+        private static void Write(BinaryWriter w, Vector3 v) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }
+        private static Vector3 ReadPoint(BinaryReader r) => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+
+        internal static void Write(BinaryWriter w, ushort[] numbers)
+        {
+            w.Write(numbers.Length);
+            var bytes = new byte[numbers.Length * 2];
+            System.Buffer.BlockCopy(numbers, 0, bytes, 0, bytes.Length);
+            w.Write(bytes);
+        }
+
+        internal static ushort[] ReadShorts(BinaryReader r)
+        {
+            var numbers = new ushort[r.ReadInt32()];
+            System.Buffer.BlockCopy(r.ReadBytes(numbers.Length * 2), 0, numbers, 0, numbers.Length * 2);
+            return numbers;
+        }
+    }
+}

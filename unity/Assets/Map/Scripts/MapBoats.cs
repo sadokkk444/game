@@ -30,8 +30,8 @@ namespace Game.Map
             void Rod(Vector3 start, Vector3 end, float radius, Color tint)
             {
                 var axis = Quaternion.LookRotation(end - start);
-                Vector3 Edge(int i) => axis * (Quaternion.Euler(0, 0, i * 60) * Vector3.right) * (radius * scale);
-                for (int i = 0; i < 6; i++)
+                Vector3 Edge(int i) => axis * (Quaternion.Euler(0, 0, i * 120) * Vector3.right) * (radius * scale);
+                for (int i = 0; i < 3; i++)
                     Panel(start + Edge(i), end + Edge(i), end + Edge(i + 1), start + Edge(i + 1), tint);
             }
 
@@ -41,16 +41,16 @@ namespace Game.Map
                 float beam = (1 - u * u) * (0.095f - 0.022f * u);
                 return P(u * 0.34f, -0.017f + (0.092f + 0.045f * u * u) * height, side * beam * (0.56f + height * 0.44f));
             }
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 8; i++)
             {
-                float a = (i - 6) / 6f, b = (i - 5) / 6f;
+                float a = (i - 4) / 4f, b = (i - 3) / 4f;
                 Panel(Hull(a, -1, 1), Hull(a, 1, 1), Hull(b, 1, 1), Hull(b, -1, 1), Tone(wood, 1.42f));
                 for (int s = -1; s <= 1; s += 2)
                 {
                     Panel(Hull(a, s, 0), Hull(b, s, 0), Hull(b, s, 1), Hull(a, s, 1), wood);
                     Rod(Hull(a, s, 1), Hull(b, s, 1), 0.006f, gold);
                     Rod(Hull(a, s, 0.41f), Hull(b, s, 0.41f), 0.003f, Tone(gold, 0.84f));
-                    if (i >= 2 && i <= 9)
+                    if (i >= 1 && i <= 6)
                     {
                         float x0 = Mathf.Lerp(a, b, 0.34f), x1 = Mathf.Lerp(a, b, 0.68f);
                         Panel(Hull(x0, s * 1.03f, 0.62f), Hull(x1, s * 1.03f, 0.62f),
@@ -69,16 +69,16 @@ namespace Game.Map
             {
                 Vector3 Sail(int i, int j)
                 {
-                    float u = i / 9f, v = j / 9f;
+                    float u = i / 5f, v = j / 5f;
                     float width = s < 0 ? 0.25f : 0.285f;
                     float billow = Mathf.Sin(u * Mathf.PI) * Mathf.Sqrt(1 - v);
                     return P(s * (0.014f + width * u * (1 - v)), 0.15f + v * (s < 0 ? 0.315f : 0.271f)
                         + 0.018f * u * (1 - v) - 0.016f * billow, -0.085f * billow + s * u * (1 - v) * 0.036f);
                 }
-                for (int i = 0; i < 9; i++)
-                for (int j = 0; j < 9; j++)
+                for (int i = 0; i < 5; i++)
+                for (int j = 0; j < 5; j++)
                     Panel(Sail(i, j), Sail(i + 1, j), Sail(i + 1, j + 1), Sail(i, j + 1),
-                        j == 0 ? Tone(gold, 1.12f) : Tone(canvas, i % 3 == 0 ? 0.94f : 1f));
+                        j == 0 ? Tone(gold, 1.12f) : Tone(canvas, i % 2 == 0 ? 0.94f : 1f));
             }
         }
     }

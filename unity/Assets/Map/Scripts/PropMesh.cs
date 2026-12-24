@@ -19,88 +19,70 @@ namespace Game.Map
 
         public int VertexCount => v.Count;
 
-        public Mesh ToMesh(string name)
+        /// <summary>One corner on the graphics card: 20 bytes.</summary>
+        public struct Corner
         {
-            var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
-            mesh.SetVertices(v);
-            mesh.SetNormals(n);
-            mesh.SetColors(c);
-            var index = new int[v.Count];
-            for (var i = 0; i < index.Length; i++) index[i] = i;
-            mesh.SetTriangles(index, 0);
-            // Render-only generated chunks never need a CPU mesh copy on the phone.
+            public Vector3 At;
+            public uint Normal;      // four signed bytes
+            public Color32 Tint;
+        }
+
+        public static readonly VertexAttributeDescriptor[] Layout =
+        {
+            new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4),
+            new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
+        };
+
+        public static uint Pack(Vector3 normal)
+        {
+            uint B(float f) => (uint)(byte)(sbyte)Mathf.RoundToInt(Mathf.Clamp(f, -1, 1) * 127);
+            return B(normal.x) | B(normal.y) << 8 | B(normal.z) << 16;
+        }
+
+        /// <summary>The corners and triangles made so far, with equal corners shared.</summary>
+        public (Corner[] corners, ushort[] triangles) Shared()
+        {
+            var corners = new List<Corner>();
+            var known = new Dictionary<Corner, ushort>();
+            var triangles = new ushort[v.Count];
+            for (var i = 0; i < v.Count; i++)
+            {
+                var corner = new Corner { At = v[i], Normal = Pack(n[i]), Tint = c[i] };
+                if (!known.TryGetValue(corner, out var at))
+                {
+                    known[corner] = at = checked((ushort)corners.Count);
+                    corners.Add(corner);
+                }
+                triangles[i] = at;
+            }
+            return (corners.ToArray(), triangles);
+        }
+
+        /// <summary>A mesh for drawing only: no copy of it stays in the phone's memory.</summary>
+        public static Mesh ToMesh(string name, Corner[] corners, int cornerCount, ushort[] triangles, int indexCount, Bounds bounds)
+        {
+            const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds;
+            var mesh = new Mesh { name = name };
+            mesh.SetVertexBufferParams(cornerCount, Layout);
+            mesh.SetVertexBufferData(corners, 0, 0, cornerCount, 0, quiet);
+            mesh.SetIndexBufferParams(indexCount, IndexFormat.UInt16);
+            mesh.SetIndexBufferData(triangles, 0, 0, indexCount, quiet);
+            mesh.SetSubMesh(0, new SubMeshDescriptor(0, indexCount), quiet);
+            mesh.bounds = bounds;
             if (Application.isPlaying) mesh.UploadMeshData(true);
             return mesh;
         }
 
-        // ------------------------------------------------------------ the kinds of props.json
-
-        /// <summary>One tree or rock of a kind of props.json, standing at <paramref name="at"/>. Small, to the scale of
-        /// the reference picture: trees about 2 map units across.</summary>
-        public void Natural(string kind, Vector3 at, float s, System.Random r)
+        public Mesh ToMesh(string name)
         {
-            var yaw = Rand(r, 0, 360);
-            var lean = Quaternion.Euler(Rand(r, -5, 5), yaw, Rand(r, -5, 5));
-            var trunk = new Color(0.20f, 0.13f, 0.08f, 0.5f);
-            switch (kind)
-            {
-                case "pine":
-                case "snowpine":
-                    Fir(at, lean, 0.035f * s * Rand(r, 0.85f, 1.15f), 0.113f * s * Rand(r, 0.85f, 1.2f), Vary(Random3(r, new Color(0.10f, 0.285f, 0.135f), new Color(0.195f, 0.355f, 0.102f), new Color(0.075f, 0.22f, 0.128f)), r, 0.15f), trunk, kind == "snowpine" ? 0.55f : 0f, r);
-                    break;
-                case "leafy":
-                    Broadleaf(at, lean, 0.044f * s, Vary(Random3(r, new Color(0.23f, 0.37f, 0.065f), new Color(0.32f, 0.42f, 0.085f), new Color(0.17f, 0.30f, 0.06f)), r, 0.15f), trunk, r);
-                    break;
-                case "autumn":
-                    Broadleaf(at, lean, 0.040f * s, Vary(Random3(r, new Color(0.66f, 0.285f, 0.046f), new Color(0.62f, 0.414f, 0.045f), new Color(0.47f, 0.137f, 0.039f)), r, 0.15f), trunk, r);
-                    break;
-                case "bush":
-                    Clump(at + Vector3.up * 0.004f * s, lean, new Vector3(0.018f, 0.014f, 0.017f) * s, Vary(Random3(r, new Color(0.20f, 0.27f, 0.08f), new Color(0.29f, 0.30f, 0.11f), new Color(0.14f, 0.20f, 0.06f)), r, 0.2f), r);
-                    break;
-                case "crag":
-                case "snowcrag":
-                case "sandcrag":
-                {
-                    // Two or three slabs broken from one another, leaning the same way.
-                    var slabs = s > 0.9f ? 3 : 2;
-                    var col = StoneColour(r, kind == "sandcrag");
-                    for (var k = 0; k < slabs; k++)
-                    {
-                        var z = s * (k == 0 ? 1f : Rand(r, 0.45f, 0.8f));
-                        var off = k == 0 ? Vector3.zero : Quaternion.Euler(0, Rand(r, 0, 360), 0) * new Vector3(0.036f * s, 0, 0);
-                        Stone(at + off + Vector3.up * 0.012f * z, Quaternion.Euler(Rand(r, -14, 14), yaw + Rand(r, -30, 30), Rand(r, -14, 14)),
-                              new Vector3(Rand(r, 0.034f, 0.050f), Rand(r, 0.062f, 0.107f), Rand(r, 0.026f, 0.040f)) * z, col * Rand(r, 0.85f, 1.12f), r, kind == "snowcrag" ? 1f : 0f);
-                    }
-                    break;
-                }
-                case "rock":
-                    Stone(at, Quaternion.Euler(Rand(r, -20, 20), yaw, Rand(r, -20, 20)), new Vector3(0.019f, 0.013f, 0.015f) * s, StoneColour(r, false), r, 0f);
-                    break;
-            }
-        }
-
-        public static Color StoneColour(System.Random r, bool sandy)
-        {
-            var c = sandy ? Random3(r, new Color(0.66f, 0.46f, 0.29f), new Color(0.70f, 0.53f, 0.36f), new Color(0.58f, 0.39f, 0.25f))
-                          : Random3(r, new Color(0.60f, 0.49f, 0.37f), new Color(0.54f, 0.49f, 0.43f), new Color(0.48f, 0.37f, 0.28f));
-            c = Vary(c, r, 0.12f);
-            c.a = 0;
-            return c;
+            var (corners, triangles) = Shared();
+            var bounds = new Bounds(corners[0].At, Vector3.zero);
+            foreach (var corner in corners) bounds.Encapsulate(corner.At);
+            return ToMesh(name, corners, corners.Length, triangles, triangles.Length, bounds);
         }
 
         public static float Rand(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
-
-        private static Color Vary(Color c, System.Random r, float amount)
-        {
-            var k = 1f + Rand(r, -amount, amount);
-            return new Color(c.r * k * (1 + Rand(r, -0.06f, 0.06f)), c.g * k, c.b * k * (1 + Rand(r, -0.06f, 0.06f)), c.a);
-        }
-
-        private static Color Random3(System.Random r, Color a, Color b, Color c)
-        {
-            var k = r.Next(3);
-            return k == 0 ? a : k == 1 ? b : c;
-        }
 
         private static Color Tone(Color col, float k) => new(col.r * k, col.g * k, col.b * k, col.a);
 
@@ -137,22 +119,6 @@ namespace Game.Map
 
         // ------------------------------------------------------------ shapes
 
-        // Each branch used to construct a seeded Random three times for the same
-        // two values. Cache the finite seed range once, preserving the exact silhouettes.
-        private static readonly Vector2[] BranchSamples = MakeBranchSamples();
-
-        private static Vector2[] MakeBranchSamples()
-        {
-            // Seeds combine a yaw in hundredths of a degree, a tier and a point.
-            var samples = new Vector2[36001 + 3 * 977 + 6 * 31];
-            for (int i = 0; i < samples.Length; i++)
-            {
-                var rng = new System.Random(i);
-                samples[i] = new Vector2((float)rng.NextDouble(), (float)rng.NextDouble());
-            }
-            return samples;
-        }
-
         /// <summary>A fir: ragged skirts of drooping branches, one above the other, dark inside and lighter at the tips.</summary>
         public void Fir(Vector3 at, Quaternion rot, float radius, float height, Color col, Color trunk, float snow, System.Random r)
         {
@@ -166,9 +132,11 @@ namespace Game.Map
                 float k = t / (float)tiers, wide = radius * Mathf.Pow(1 - k, 0.85f) * Rand(r, 0.85f, 1.12f);
                 var top = at + rot * Vector3.up * height * Mathf.Min(1f, 0.40f + k * 0.82f);
                 float low = height * (0.13f + k * 0.72f), turn = Rand(r, 0, 360);
+                var samples = new Vector2[2 * points];
+                for (var i = 0; i < samples.Length; i++) samples[i] = new Vector2((float)r.NextDouble(), (float)r.NextDouble());
                 Vector3 Tip(int i, bool outer)
                 {
-                    var sample = BranchSamples[i * 31 + t * 977 + (int)(turn * 100)];
+                    var sample = samples[outer ? i : points + i];
                     var reach = outer ? Mathf.Lerp(0.78f, 1.22f, sample.x) : Mathf.Lerp(0.42f, 0.62f, sample.x);
                     return at + rot * (Quaternion.Euler(0, turn + (i + (outer ? 0 : 0.5f)) * 360f / points, 0) * new Vector3(wide * reach, low + (outer ? -0.035f : 0.02f) * height * Mathf.Lerp(0.4f, 1.4f, sample.y), 0));
                 }
@@ -270,7 +238,7 @@ namespace Game.Map
 
         /// <summary>A stone as it breaks: a lump cut by random flat planes, so it has faces, edges and corners,
         /// never a ball or a cone.</summary>
-        public void Stone(Vector3 at, Quaternion rot, Vector3 size, Color col, System.Random r, float snow)
+        public void Stone(Vector3 at, Quaternion rot, Vector3 size, Color col, System.Random r, float snow, bool fine)
         {
             var cuts = 9 + r.Next(5);
             var dir = new Vector3[cuts];
@@ -281,16 +249,18 @@ namespace Game.Map
                 dir[i] = new Vector3(q * Mathf.Cos(a), z, q * Mathf.Sin(a));
                 far[i] = Rand(r, 0.55f, 0.95f);
             }
-            var p = new Vector3[Fine.Length];
+            Vector3[] ball = fine ? Fine : Ico;
+            int[] faces = fine ? FineFaces : IcoFaces;
+            var p = new Vector3[ball.Length];
             for (var i = 0; i < p.Length; i++)
             {
                 var reach = 1.25f;
-                for (var k = 0; k < cuts; k++) { var d = Vector3.Dot(Fine[i], dir[k]); if (d > 0.05f) reach = Mathf.Min(reach, far[k] / d); }
-                p[i] = at + rot * Vector3.Scale(Fine[i] * reach, size);
+                for (var k = 0; k < cuts; k++) { var d = Vector3.Dot(ball[i], dir[k]); if (d > 0.05f) reach = Mathf.Min(reach, far[k] / d); }
+                p[i] = at + rot * Vector3.Scale(ball[i] * reach, size);
             }
-            for (var i = 0; i < FineFaces.Length; i += 3)
+            for (var i = 0; i < faces.Length; i += 3)
             {
-                Vector3 a = p[FineFaces[i]], b = p[FineFaces[i + 1]], d = p[FineFaces[i + 2]];
+                Vector3 a = p[faces[i]], b = p[faces[i + 1]], d = p[faces[i + 2]];
                 var mid = (a + b + d) / 3f;
                 var nn = Vector3.Cross(b - a, d - a);
                 if (nn.sqrMagnitude < 1e-16f) continue;

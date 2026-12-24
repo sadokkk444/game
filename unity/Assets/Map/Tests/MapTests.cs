@@ -45,12 +45,58 @@ namespace Game.Map.Tests
         }
 
         [Test]
-        public void TheLandMeshesCanBeReadWhenTheMapLoads()
+        public void TheBakedMapIsNotOlderThanTheFilesItWasMadeFrom()
         {
+            var file = MapFile.Read(AssetDatabase.LoadAssetAtPath<TextAsset>(MapBake.File).bytes);
+            Assert.AreEqual(MapBake.Source(), file.Source, "lands.glb, props.json or river.json changed: run Game > Map > Bake");
+        }
+
+        [Test]
+        public void TheFarLandsKeepTheirOutlinesAndAreLight()
+        {
+            var file = MapFile.Read(AssetDatabase.LoadAssetAtPath<TextAsset>(MapBake.File).bytes);
+            CollectionAssert.AreEquivalent(LandIds(), file.Lands.Select(l => l.Id));
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(MapSetup.Glb);
-            var meshes = model.GetComponentsInChildren<MeshFilter>().Select(f => f.sharedMesh).ToList();
-            Assert.That(meshes.Count, Is.GreaterThanOrEqualTo(30));
-            foreach (var mesh in meshes) Assert.IsTrue(mesh.isReadable, $"{mesh.name} is not readable");
+            var triangles = 0;
+            foreach (var land in file.Lands)
+            {
+                var near = model.GetComponentsInChildren<MeshFilter>().First(f => f.name == land.Id).sharedMesh;
+                var (p, far) = (near.vertices, new System.Collections.Generic.HashSet<Vector3>(land.Corners));
+                for (var part = 0; part < near.subMeshCount; part++)
+                {
+                    triangles += land.Triangles[part].Length / 3;
+                    foreach (var corner in Edge(near.GetTriangles(part)))
+                        Assert.IsTrue(far.Contains(p[corner]), $"{land.Id} lost a point of its outline: a crack would open");
+                }
+            }
+            Assert.That(triangles, Is.LessThan(60000), "the lands seen from far away");
+        }
+
+        // The corners on an edge that only one triangle has.
+        private static System.Collections.Generic.IEnumerable<int> Edge(int[] triangles)
+        {
+            var edges = new System.Collections.Generic.Dictionary<(int, int), int>();
+            for (var i = 0; i < triangles.Length; i++)
+            {
+                int a = triangles[i], b = triangles[i % 3 == 2 ? i - 2 : i + 1];
+                var key = a < b ? (a, b) : (b, a);
+                edges[key] = edges.TryGetValue(key, out var many) ? many + 1 : 1;
+            }
+            return edges.Where(e => e.Value == 1).SelectMany(e => new[] { e.Key.Item1, e.Key.Item2 }).Distinct();
+        }
+
+        [Test]
+        public void NoLandHasLittleHolesOfSea()
+        {
+            var grid = MapFile.Read(AssetDatabase.LoadAssetAtPath<TextAsset>(MapBake.File).bytes).Grid;
+            var holes = 0;
+            for (var z = 1; z < grid.Depth - 1; z++)
+            for (var x = 1; x < grid.Width - 1; x++)
+            {
+                bool Land(int dx, int dz) => grid.Sample(LandGrid.Area.xMin + (x + dx + 0.5f) * LandGrid.Cell, LandGrid.Area.yMin + (z + dz + 0.5f) * LandGrid.Cell, out _, out _);
+                if (!Land(0, 0) && Land(1, 0) && Land(-1, 0) && Land(0, 1) && Land(0, -1)) holes++;
+            }
+            Assert.AreEqual(0, holes, "cells of sea with land on all four sides");
         }
 
         [Test]

@@ -5,7 +5,8 @@ using UnityEngine;
 
 namespace Game.Map.EditorTools
 {
-    // Inspect the actual map on a device without changing the scenes in the game's build settings.
+    // Inspect the actual map on a device without changing the scenes in the game's build settings. The app goes round the map by
+    // itself and shows how fast the phone drew it (Scripts/MapTour.cs).
     public static class MapPreview
     {
         [MenuItem("Game/Map/Build Android Map Preview")]
@@ -17,7 +18,8 @@ namespace Game.Map.EditorTools
                 scenes = new[] { MapSetup.ScenePath },
                 locationPathName = path,
                 target = BuildTarget.Android,
-                options = BuildOptions.None
+                options = BuildOptions.None,
+                extraScriptingDefines = new[] { "MAP_TOUR" }
             });
             var result = report.summary;
             Debug.Log($"Map: preview build {result.result}, {path}, {result.totalSize} bytes, {result.totalTime}");
