@@ -13,6 +13,13 @@ namespace Game.Map.EditorTools
         public static void Apk()
         {
             const string path = "Builds/map-preview.apk";
+            foreach (var picture in MapSetup.Pictures)
+            {
+                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(picture);
+                Debug.Log($"Map: {picture} is {texture.width} x {texture.height}, {texture.format}");
+                if (texture.width > 256 && EditorUserBuildSettings.activeBuildTarget == BuildTarget.Android && !texture.format.ToString().StartsWith("ASTC"))
+                    throw new BuildFailedException($"Map: {picture} would be uncompressed on a phone; run Game > Map > Set Up Map Scene");
+            }
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { MapSetup.ScenePath },

@@ -42,7 +42,7 @@ The random parts use a fixed seed, so every run gives the same map.
 - **`river.json`:** the river's path in map units, with its water level and half-width, for Unity to build the water surface.
 - **`build-lands.py`:** builds `lands.glb`, the three pictures, `props.json` and `river.json`.
 - **`map-textures.py`:** run `python art/map/fantasy/3d/map-textures.py` to write `noise.png` and `biomes.png` into `unity/Assets/Map/Data/` with NumPy, Pillow and SciPy.
-  Import both with sRGB off and mipmaps on. Repeat the 256 × 256 noise tile and clamp the 1024 × 576 biome map with Non-Power of 2 set to None.
+  Import both with sRGB off and mipmaps on. Repeat the 256 × 256 noise tile and clamp the 1024 × 576 biome map with Non-Power of 2 set to ToNearest.
 - **`lands.glb`:** the 30 lands as 3D tiles whose tops follow the relief. Points inside a land are 2 map units apart, 1 on steep ground, with rows along the river's banks: about 255,000 triangles and 7.3 MB, cliffs included.
 - **`ground.jpg`:** the texture over the whole map, 3840 × 2160.
 
@@ -68,7 +68,7 @@ It was opened in a test Unity 6.3 project (URP, glTFast 6.22): it imports withou
 
 ## Importing into Unity
 
-- **`ground.jpg`:** in its import settings, set **Max Size to 4096** and **Non-Power of 2 to None**. With Unity's defaults, the 3840 × 2160 texture is squeezed to 2048 × 2048.
+- **`ground.jpg`:** in its import settings, set **Max Size to 4096** and leave **Non-Power of 2 on ToNearest** (it becomes 4096 × 2048). With a max size of 2048 it is squeezed to 2048 × 1024; with Non-Power of 2 on None, Android gets it uncompressed (42 MB instead of 5).
 - **`ground-normal.jpg`, `ground-kinds.jpg`:** the same, and **sRGB off** (they hold numbers, not colours).
 - **`lands.glb`:** it is stored in Git LFS, so run `git lfs install` once before cloning or pulling.
 - **Which way is north:** tested in Unity 6.3 with glTFast 6.22. The map comes in turned 180° (north to −Z), not mirrored. Turn the map's root object 180° about Y: then north is +Z and east is +X.

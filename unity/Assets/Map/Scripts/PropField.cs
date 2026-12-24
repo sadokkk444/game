@@ -115,6 +115,7 @@ namespace Game.Map
         /// <summary>Before a camera draws: the cells near enough get the real shapes, the others the far ones.</summary>
         public void Show(Camera camera, float pixelsHigh, float nearPixels, Plane[] sides, bool shadows)
         {
+            if (!SystemInfo.supportsInstancing) nearPixels = float.MaxValue;   // a very old phone: far shapes only
             wanted.Clear();
             FarTriangles = 0;
             for (var i = 0; i < cells.Count; i++)

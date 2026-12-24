@@ -44,8 +44,10 @@ namespace Game.Map.EditorTools
             ImportSettings();
         }
 
-        /// <summary>The map's pictures. In the editor the ground's three stay at their real size (3840 x 2160) and the ones that hold
-        /// numbers, not colours, uncompressed; on a phone all of them are ASTC: 16 MB instead of 90.</summary>
+        /// <summary>The map's pictures. In the editor the ones that hold numbers, not colours, stay uncompressed; on a phone all
+        /// of them but the small noise are ASTC: 16 MB instead of 110.</summary>
+        public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, Noise, Biomes };
+
         private static void ImportSettings()
         {
             Picture(Ground, true, TextureWrapMode.Clamp, 8, TextureImporterFormat.ASTC_6x6);
@@ -63,7 +65,9 @@ namespace Game.Map.EditorTools
             if (AssetImporter.GetAtPath(path) is not TextureImporter texture) { Debug.LogWarning($"Map: {path} is missing"); return; }
             texture.sRGBTexture = colour;
             texture.maxTextureSize = 4096;
-            texture.npotScale = TextureImporterNPOTScale.None;
+            // 4096 x 2048 for the 3840 x 2160 pictures: on Android, Unity leaves a picture with mipmaps uncompressed, and says
+            // nothing, when its sides are not powers of two. The shaders read them by share of the map, so the shape doesn't matter.
+            texture.npotScale = TextureImporterNPOTScale.ToNearest;
             texture.wrapMode = wrap;
             texture.anisoLevel = aniso;
             texture.mipmapEnabled = true;
@@ -72,7 +76,7 @@ namespace Game.Map.EditorTools
             texture.filterMode = aniso > 1 ? FilterMode.Trilinear : FilterMode.Bilinear;
             texture.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
-                name = "Android", overridden = true, maxTextureSize = 4096, format = onPhone, compressionQuality = 100,
+                name = "Android", overridden = true, maxTextureSize = 4096, format = onPhone, compressionQuality = 50,
             });
             texture.SaveAndReimport();
         }

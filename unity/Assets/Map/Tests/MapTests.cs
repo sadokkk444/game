@@ -100,6 +100,19 @@ namespace Game.Map.Tests
         }
 
         [Test]
+        public void ThePicturesCanBeCompressedOnAPhone()
+        {
+            foreach (var path in MapSetup.Pictures)
+            {
+                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                Assert.IsTrue(Mathf.IsPowerOfTwo(texture.width) && Mathf.IsPowerOfTwo(texture.height),
+                    $"{path} is {texture.width} x {texture.height}: Android leaves it uncompressed unless both are powers of two");
+                var phone = ((TextureImporter)AssetImporter.GetAtPath(path)).GetPlatformTextureSettings("Android");
+                Assert.IsTrue(phone.overridden && (texture.width <= 256 || phone.format.ToString().StartsWith("ASTC")), $"{path} has no ASTC format for Android");
+            }
+        }
+
+        [Test]
         public void ASlowPhoneIsNoticedAndAFastOneIsNot()
         {
             // Seconds until the map says it is too slow, or -1 after a minute.
