@@ -65,12 +65,21 @@ Shader "Map/Cliff"
             {
                 float3 p = i.positionWS;
                 half3 n = normalize(i.normalWS);
-                float2 stoneUV = float2(dot(p.xz, float2(1.23, 0.84)), p.y * 2.6 + 0.1 * (p.z - p.x));
-                half3 stone = MapNoise(stoneUV).rgb;
-                half seams = smoothstep(0.02h, 0.18h, abs(stone.g - 0.5h));
-                half strata = saturate(0.20h + 0.48h * half(i.uv.y) + 0.62h * (stone.r - 0.5h));
+                #if defined(_MAP_LIGHT)
+                    float2 stoneUV = float2(dot(p.xz, float2(0.72, 0.49)), p.y * 3.4 + 0.025 * (p.z - p.x));
+                    half3 stone = MapNoise(stoneUV).rgb;
+                    half seam = 1.0h - smoothstep(0.035h, 0.14h, abs(stone.g - 0.5h));
+                    half layers = 1.0h - 0.16h * seam * smoothstep(0.30h, 0.64h, stone.b);
+                    half strata = saturate(0.20h + 0.48h * half(i.uv.y) + 0.36h * (stone.r - 0.5h));
+                #else
+                    float2 stoneUV = float2(dot(p.xz, float2(1.23, 0.84)), p.y * 2.6 + 0.1 * (p.z - p.x));
+                    half3 stone = MapNoise(stoneUV).rgb;
+                    half seams = smoothstep(0.02h, 0.18h, abs(stone.g - 0.5h));
+                    half layers = lerp(0.65h, 1.10h, seams);
+                    half strata = saturate(0.20h + 0.48h * half(i.uv.y) + 0.62h * (stone.r - 0.5h));
+                #endif
                 half3 col = lerp(_Brown.rgb, _Pale.rgb, strata);
-                col *= lerp(0.65h, 1.10h, seams) * lerp(0.38h, 1.0h, half(smoothstep(0.0, 0.55, i.uv.x)));
+                col *= layers * lerp(0.38h, 1.0h, half(smoothstep(0.0, 0.55, i.uv.x)));
                 half moss = smoothstep(0.64h, 0.94h, n.y + 0.24h * (stone.b - 0.5h));
                 col = lerp(col, half3(0.16h, 0.20h, 0.060h), moss * 0.45h);
 
@@ -88,7 +97,7 @@ Shader "Map/Cliff"
                     float3 face = normalize(cross(ddy(p), ddx(p)));
                     face = dot(face, float3(n)) < 0.0 ? -face : face;
                     n = normalize(n + half3(face) * 0.8h);
-                    n = MapBump(n, p, seams * 0.009h + grain * 0.004h);
+                    n = MapBump(n, p, seams * 0.006h + grain * 0.00267h);
                     half direct = MapSunVisibility(p);
                 #endif
 

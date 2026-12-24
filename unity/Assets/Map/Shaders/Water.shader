@@ -77,8 +77,8 @@ Shader "Map/Water"
                 half d = half(_MaxDistance) * (any(coastUV < 0.0) || any(coastUV > 1.0) ? 1.0h : coast);
 
                 float2 swellUV = p * (_WaveScale * float2(0.038, 0.055)) + t * float2(0.007, -0.004);
-                float2 windUV = float2(p.x + 0.24 * p.y, p.y - 0.33 * p.x);
-                windUV = windUV * (_WaveScale * float2(0.083, 0.21)) - t * float2(0.017, 0.013);
+                float2 acrossWind = float2(p.x + 0.24 * p.y, p.y - 0.33 * p.x);
+                float2 windUV = acrossWind * (_WaveScale * float2(0.083, 0.21)) - t * float2(0.017, 0.013);
                 half2 swell = MapNoise(swellUV).rg - 0.5h;
                 half3 wind = MapNoise(windUV).rgb;
                 half2 shade = MapShade(MapGroundUV(p));
@@ -86,7 +86,7 @@ Shader "Map/Water"
                 half depth = d * (1.0h + 0.34h * swell.x);
                 half3 col = lerp(_Shallow.rgb, _Mid.rgb, smoothstep(0.025h, 0.48h, depth));
                 col = lerp(col, _Deep.rgb, smoothstep(0.25h, 1.65h, depth));
-                col *= 0.97h + 0.29h * swell.x + 0.12h * swell.y;
+                col *= 0.97h + 0.34h * swell.x + 0.08h * swell.y;
                 col *= lerp(0.67h, 1.0h, smoothstep(0.004h, 0.095h, d));
 
                 half3 n = normalize(half3(swell.y * _WaveStrength * 0.34h, 1.0h, swell.x * _WaveStrength * 0.51h));
@@ -95,19 +95,22 @@ Shader "Map/Water"
                 half reflection = grazing * grazing;
                 col = lerp(col, _Sky.rgb, reflection * reflection * (0.16h + 0.14h * shade.g));
 
-                // A few long, low-contrast crests well beyond the shelf.
-                half crest = smoothstep(0.72h, 0.94h, wind.g) * smoothstep(0.03h, 0.30h, swell.x);
-                col += half3(0.076h, 0.135h, 0.158h) * (crest * smoothstep(0.85h, 1.75h, d));
+                // The phase sets a narrow crest width. Fine grain breaks each crest into short glints.
+                float phase = acrossWind.y * 5.6 - t * 0.29 + float(wind.r) * 0.26;
+                float footprint = fwidth(phase);
+                float profile = 1.0 - smoothstep(0.012, 0.042 + min(0.09, 0.5 * footprint),
+                                                  abs(frac(phase) - 0.5));
+                half glint = half(profile * (1.0 - smoothstep(0.065, 0.27, footprint)));
+                glint *= smoothstep(0.78h, 0.96h, wind.b) * smoothstep(0.55h, 0.77h, wind.r);
+                glint *= smoothstep(0.85h, 1.75h, d);
+                col += half3(0.025h, 0.052h, 0.068h) * glint;
 
                 #if defined(_MAP_LIGHT)
                     half direct = shade.r;
                 #else
                     half direct = MapSunVisibility(positionWS);
-                    Light sun = GetMainLight();
-                    half3 sunView = normalize(sun.direction + view);
-                    half glint = smoothstep(0.988h, 0.999h, dot(n, sunView));
-                    col += sun.color * (glint * glint * 0.105h);
                 #endif
+                direct = lerp(direct, 1.0h, smoothstep(0.10h, 0.64h, d));
                 half shadow = lerp(0.57h, 1.0h, direct);
                 col *= shadow;
 
@@ -133,7 +136,7 @@ Shader "Map/Water"
                     }
                 #endif
 
-                col = MapAir(col, positionWS);
+                col = lerp(col, half3(0.33h, 0.59h, 0.92h), MapMist(positionWS) * 0.29h);
                 float2 edgeUV = (p - float2(1.3, 0.50)) / float2(10.67, 7.72);
                 half frame = half(smoothstep(1.02, 2.01, dot(edgeUV, edgeUV)));
                 half cover = frame * half(unity_OrthoParams.w * smoothstep(4.0, 5.8, unity_OrthoParams.y));
@@ -144,8 +147,9 @@ Shader "Map/Water"
                     half cloud = half(SAMPLE_TEXTURE2D_LOD(_MapNoise, sampler_MapNoise, cloudUV, 1).a);
                     cover *= smoothstep(0.84h, 2.04h, d);
                     half veil = smoothstep(0.29h, 0.84h, cloud + cover * 0.13h);
-                    half3 vapor = lerp(half3(0.25h, 0.36h, 0.48h), half3(0.72h, 0.76h, 0.80h), cloud);
-                    col = lerp(col, vapor, cover * veil * 0.60h);
+                    half sunshine = smoothstep(0.31h, 0.77h, cloud);
+                    half3 vapor = lerp(half3(0.54h, 0.67h, 0.87h), half3(1.0h, 0.95h, 0.85h), sunshine);
+                    col = lerp(col, vapor, cover * veil * 0.52h);
                 }
                 return half4(col, 1);
             }

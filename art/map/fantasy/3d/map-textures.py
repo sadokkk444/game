@@ -5,7 +5,8 @@ B fine brush grain, A soft cloud density baked from several scales. The tile
 wraps in both directions.
 
 biomes.png: R soft-edged swamp coverage (the high end marks pools),
-G coastal grass, B narrow beach sand on low shores. North is the top row.
+G coastal grass (the high end marks fresh grass), B beach sand on low shores.
+North is the top row.
 """
 
 import sys
@@ -53,7 +54,7 @@ def make_noise(rng):
 def make_biomes(rng):
     # Reuse the land builder's outline raster and relief. These already follow
     # the shared map-shapes/governorates data and the river opening at the shore.
-    from ground import Ground, SCALE, SEED as LAND_SEED, VW
+    from ground import Ground, IDS, SCALE, SEED as LAND_SEED, VW
 
     land = Ground.__new__(Ground)
     land.R = BIOME_WIDTH / VW
@@ -84,12 +85,17 @@ def make_biomes(rng):
     slope = np.hypot(dx, dz)
     breakup = field(rng, shape, 5.6)
 
-    basins = 0.72 * field(rng, shape, (3.2, 6.0)) + 0.28 * field(rng, shape, (8.0, 13.0))
-    pools = smoothstep(0.34, 1.32, basins) * (1.0 - smoothstep(0.34, 0.75, slope))
+    basins = 0.72 * field(rng, shape, (5.2, 8.6)) + 0.28 * field(rng, shape, (10.0, 16.0))
+    mirefen = ndimage.gaussian_filter((land.lab == IDS.index("mirefen")).astype(float), 7.0)
+    basins += 0.18 * mirefen
+    pools = smoothstep(-0.10, 1.10, basins) * (1.0 - smoothstep(0.37, 0.80, slope))
     swamp = wetland * (0.72 + 0.28 * pools)
 
-    width = 3.65 + 1.45 * np.clip(breakup, -1, 1)
-    strip = 1.0 - smoothstep(width - 1.65, width, land.shore)
+    moisture = 0.76 * field(rng, shape, 9.0) + 0.24 * field(rng, shape, 4.5)
+    coast *= 0.66 + 0.34 * smoothstep(-0.95, 0.68, moisture)
+
+    width = 4.85 + 1.65 * np.clip(breakup, -1, 1)
+    strip = 1.0 - smoothstep(width - 1.85, width, land.shore)
     low_shore = 1.0 - smoothstep(0.382, 0.443, elevation)
     gentle = 1.0 - smoothstep(0.33, 0.93, slope)
     beach = strip * low_shore * gentle * (1.0 - 0.82 * wetland) * land.land

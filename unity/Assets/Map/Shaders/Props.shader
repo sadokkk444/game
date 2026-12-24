@@ -116,7 +116,9 @@ Shader "Map/Props"
                     half cover = half(SAMPLE_TEXTURE2D_LOD(_MapNoise, sampler_MapNoise, MapCloudUV(p, sun.direction), 1).a);
                     half direct = lerp(0.5h, 1.0h, shade.r) * MapCloudTransmittance(cover);
                     half leaf = smoothstep(0.75h, 1.0h, v.color.a);
-                    o.lit = col * CrownTint(n.y, leaf) * MapLighting(n, sun, 0.24h * leaf, direct, shade.g);
+                    half3 light = MapLightingWithSkyFloor(n, sun, 0.24h * leaf, direct, shade.g, half3(0.75h, 0.75h, 0.75h));
+                    half crownSun = leaf * saturate(dot(n, sun.direction)) * direct;
+                    o.lit = col * CrownTint(n.y, leaf) * light * (1.0h + 0.18h * crownSun);
                 #else
                     o.normalWS = n;
                     o.color = half4(col, v.color.a);
@@ -147,7 +149,7 @@ Shader "Map/Props"
                     Light sun = GetMainLight();
                     half sky = MapShade(MapGroundUV(p.xz)).g;
                     half direct = MapSunVisibility(p) * MapCloudShadow(p, sun.direction);
-                    half3 lit = col * MapLighting(n, sun, 0.24h * leaf, direct, sky);
+                    half3 lit = col * MapLightingWithSkyFloor(n, sun, 0.24h * leaf, direct, sky, half3(0.75h, 0.75h, 0.75h));
                     half rim = 1.0h - saturate(dot(n, half3(GetWorldSpaceNormalizeViewDir(p))));
                     lit += half3(0.10h, 0.10h, 0.023h) * (leaf * rim * rim * direct * saturate(dot(n, sun.direction) + 0.15h));
                 #endif
