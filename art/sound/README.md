@@ -1,0 +1,138 @@
+# The game's sounds
+
+Every music track and sound the game needs (#106), written from `docs/design-v0.5.md`, the screens and the server's messages in `docs/data-format.md`. Nothing is made yet.
+
+**Style:** epic orchestral medieval fantasy: drums, horns, strings, real wood, metal and stone. Not cartoon, no electronic beeps. No voices and no words, so the same files work in Arabic and English.
+
+**First version** = needed for the friends' test (around 8 January 2027). **Later** = nice to have, or for parts that don't exist yet.
+
+## Music
+
+Every track is a loop with no audible join, except the two endings. The name is the file's name.
+
+| Name | Where | How it feels | Length | When |
+|---|---|---|---|---|
+| `music-home` | Home screen and waiting room | Proud and calm: strings, a slow horn | 90 s | First version |
+| `music-question` | The split's questions, the round question, the tie-break | Quiet and tense: low strings, a soft pulse. Must not disturb reading | 30 s | First version |
+| `music-planning` | Picking lands, choosing the capital, planning, orders revealed | Thinking before a battle: soft drums, low strings | 80 s | First version |
+| `music-battle` | The round's battles | Strong drums and brass | 40 s | First version |
+| `music-great-war` | The last 3 minutes. Replaces the planning and battle music | Bigger and faster, full orchestra, choir without words | 90 s | First version |
+| `music-victory` | You won | Triumph: brass and bells. Plays once | 8 s | First version |
+| `music-defeat` | Someone else won | Sad but noble: a low horn, strings. Plays once | 8 s | First version |
+| `music-city` | The player's city (Stage 7) | Warm and peaceful: lute, flute | 90 s | Later |
+
+## Sounds
+
+### Buttons
+
+| Name | When it plays | What we hear | Length | When |
+|---|---|---|---|---|
+| `ui-tap` | Any normal button | Soft wooden click | 0.1 s | First version |
+| `ui-confirm` | A big choice: start the match, take a land, make it my capital, I'm done | Heavy metal seal pressed | 0.4 s | First version |
+| `ui-back` | Back, cancel, remove an order | Softer, lower click | 0.1 s | First version |
+| `ui-error` | An order or an action is refused | Short dull thud, not aggressive | 0.3 s | First version |
+| `ui-notice` | Connection lost or back, a player is away or back | Small low bell | 0.5 s | First version |
+
+### Room
+
+| Name | When it plays | What we hear | Length | When |
+|---|---|---|---|---|
+| `room-join` | A player comes in | Wooden door opens, a step | 0.7 s | First version |
+| `room-leave` | A player leaves | Door closes | 0.6 s | Later |
+| `hero-pick` | You pick a hero | Sword half drawn, a short glow | 0.8 s | First version |
+| `chat` | A quick-chat message arrives | Small parchment flick | 0.3 s | First version |
+| `match-start` | The match starts | War horn and one big drum | 2.5 s | First version |
+
+### Questions
+
+| Name | When it plays | What we hear | Length | When |
+|---|---|---|---|---|
+| `question-show` | A question appears | Parchment unrolls | 0.6 s | First version |
+| `answer-lock` | You send your answer | Wax seal stamp | 0.3 s | First version |
+| `timer-tick` | Each of the last 5 seconds of a question, and of planning | Wooden clock tick | 0.1 s | First version |
+| `time-up` | The time is over and you sent nothing | One low gong | 0.8 s | First version |
+| `answer-right` | Your answer was right | Bright bells going up | 0.8 s | First version |
+| `answer-wrong` | Your answer was wrong | Two low notes going down, soft | 0.6 s | First version |
+
+### Lands and capital
+
+| Name | When it plays | What we hear | Length | When |
+|---|---|---|---|---|
+| `your-turn` | It's your turn to pick a land | Short friendly horn | 0.8 s | First version |
+| `land-tap` | You tap a land on the map | Soft touch on stone | 0.15 s | First version |
+| `land-taken` | A land gets an owner in the split | Flag planted in the ground, cloth in the wind | 0.8 s | First version |
+| `capital-reveal` | All capitals are shown | Castle gate opens, a drum roll | 2 s | First version |
+
+### Planning
+
+| Name | When it plays | What we hear | Length | When |
+|---|---|---|---|---|
+| `planning-start` | Planning begins | Map spread on a table, soft horn | 1.2 s | First version |
+| `order-army` | You order an army, or a phantom army, to go to a land | Short march, armour | 0.6 s | First version |
+| `order-recruit` | You recruit a unit | Sword on shield | 0.4 s | First version |
+| `order-build` | You build a fort, a depot or a watchtower | Two hammer hits on stone | 0.6 s | First version |
+| `order-spell` | You choose to cast your hero's spell | Magic gathers, quiet | 0.7 s | First version |
+| `pact-offer` | A player offers you a pact | Letter and quill | 0.7 s | Later |
+
+### The round's battles
+
+| Name | When it plays | What we hear | Length | When |
+|---|---|---|---|---|
+| `orders-reveal` | The orders are shown | Big drum, war horn far away | 1.5 s | First version |
+| `march` | Armies move on the map | Many feet, drums. A loop | 3 s | First version |
+| `battle` | Two armies fight | Swords, shields, shouts without words | 2.5 s | First version |
+| `battle-arrows` | A battle with archers, on top of `battle` | Bows, arrows flying | 1 s | Later |
+| `battle-cavalry` | A battle with cavalry, on top of `battle` | Horses galloping, a neigh | 1.5 s | Later |
+| `battle-won` | You won a battle | Short proud brass | 1 s | First version |
+| `battle-lost` | You lost a battle | Short falling horn | 1 s | First version |
+| `land-captured` | A land changes owner | Stone cracks, a flag goes up | 1.2 s | First version |
+| `capital-fell` | A capital falls | A tower falls down, a deep bell | 2.5 s | First version |
+| `region-done` | Someone owns a whole region | Short choir and bells | 1.5 s | First version |
+| `hero-wounded` | A hero is wounded | Metal falls on stone | 1 s | First version |
+| `traitor` | A player betrays a pact | Knife drawn, one dark low note | 1.2 s | First version |
+| `pact-signed` | Two players sign a pact | Two seals stamped, a warm chord | 1 s | First version |
+| `rebel` | A player loses every land and becomes a rebel | Torn flag, a lonely drum | 1.5 s | First version |
+| `coins` | You receive your income, or the spoils of a defence | A few heavy coins | 0.6 s | First version |
+| `units-leave` | You can't pay upkeep and lose units | Weapons dropped, steps going away | 1 s | Later |
+| `great-war` | The last 3 minutes begin | Three war horns, thunder | 4 s | First version |
+
+### The six spells
+
+Played when everyone sees the spell in the round's results.
+
+| Name | Spell | What we hear | Length | When |
+|---|---|---|---|---|
+| `spell-veyra` | Sees two lands' secret orders | A whisper of glass, an airy shimmer | 1.5 s | First version |
+| `spell-korrik` | 3 free infantry | War drum, soldiers land together | 1.5 s | First version |
+| `spell-draxen` | Changes an order after the reveal | Heavy chess piece slides and hits the board | 1.5 s | First version |
+| `spell-brakka` | A land can't be captured | Deep warm hum, a shield closes | 1.5 s | First version |
+| `spell-tivor` | Destroys a fort level | Machine charges, a punch breaks stone | 1.5 s | First version |
+| `spell-mirell` | Half of the fallen units come back | Sand flows backwards, soft bells | 1.5 s | First version |
+
+### Background, later
+
+| Name | Where | What we hear | Length | When |
+|---|---|---|---|---|
+| `ambience-map` | Under the map | Sea, light wind, far birds. A loop | 30 s | Later |
+
+## Events that share a sound
+
+- `rebel-returned` plays `land-captured`; `spoils` plays `coins`; `upkeep-removed` is silent until `units-leave` exists.
+- "I'm done" plays `ui-confirm`; changing orders again plays `ui-back`.
+- A new capital after losing one plays `ui-confirm`.
+- A room or matchmaking countdown plays `timer-tick` in its last 5 seconds.
+
+## Rules
+
+- **A sound never gives away a secret.** Until the round's results, a player only hears their own orders. A phantom army sounds exactly like a real one, for its owner's neighbours too.
+- **Not everything at once.** At most 4 sounds together, and the same sound at most once every 0.1 s: ten battles must not become noise. `capital-fell`, `great-war` and the endings come first.
+- **Your own battles are louder;** other players' battles play at half volume.
+- **Music goes down** by about half while a question is on screen, and for a moment under `capital-fell` and `great-war`.
+- **Two switches in the settings:** music and sounds. The game must be fully playable without sound: every sound goes with something visible.
+
+## Files
+
+- In Unity: `unity/Assets/Art/Sound/<name>.ogg`, 44.1 kHz, sounds in mono, music in stereo. The originals (WAV) stay with Yusf.
+- No silence at the start of a file, so a tap is heard at once. All sounds are brought to the same loudness.
+- All together under about 12 MB in the app.
+- For each file we write here where it comes from and its licence. Only sounds we made, or whose licence allows a commercial game.
