@@ -6,7 +6,8 @@
         "UnityEditor.TestRunner",
         "Game.Net",
         "Game.Client",
-        "Game.Screens"
+        "Game.Screens",
+        "Game.Map"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

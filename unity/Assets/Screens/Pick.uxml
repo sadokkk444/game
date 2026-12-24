@@ -1,21 +1,24 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="Screens.uss" />
-    <ui:VisualElement class="screen">
-        <ui:VisualElement class="row top-bar">
-            <ui:Label name="title" class="subtitle grow" />
-            <ui:Label name="timer" class="timer" />
+    <ui:VisualElement name="touch" class="map-touch" />
+    <ui:VisualElement class="map-layout" picking-mode="Ignore">
+        <ui:VisualElement class="map-top" picking-mode="Ignore">
+            <ui:Label name="title" class="map-panel map-title" />
+            <ui:Label name="timer" class="map-panel map-title timer" />
         </ui:VisualElement>
-        <ui:VisualElement class="columns">
-            <ui:VisualElement class="column">
-                <ui:Label name="result" class="card item" />
-                <ui:Label name="status" class="status" />
-                <ui:Label name="myLandsTitle" class="label" />
-                <ui:Label name="myLands" class="item" />
-                <ui:Label text="mapLater" class="t muted" />
+        <ui:VisualElement class="map-middle" picking-mode="Ignore">
+            <ui:VisualElement name="free" class="grow" picking-mode="Ignore" />
+            <ui:VisualElement name="players" class="map-panel map-players" />
+            <ui:Label name="result" class="map-panel map-result" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="map-panel map-bottom">
+            <ui:VisualElement class="grow">
+                <ui:Label name="status" class="map-status" />
+                <ui:Label name="landName" class="map-land" />
+                <ui:Label name="landInfo" class="map-land-info" />
             </ui:VisualElement>
-            <ui:ScrollView class="column wide" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
-                <ui:VisualElement name="lands" class="lands" />
-            </ui:ScrollView>
+            <ui:Button name="choose" class="map-choose" />
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:Label name="tag" class="map-tag" picking-mode="Ignore" />
 </ui:UXML>

@@ -1,5 +1,5 @@
-// The app's 2D screens (#136): home, room, questions, results, and for now plain screens for the map steps
-// (the split, the capital, planning) until Yusf's map and HUD take them over. One UI Toolkit document in the
+// The app's 2D screens (#136): home, room, questions, results, the split and the capital on the 3D map (MapStage), and for now
+// a plain screen for planning until the map takes it over. One UI Toolkit document in the
 // Boot scene; GameClient.Step says which screen is shown (docs/game-client.md).
 //
 // Arabic: Unity 6's Advanced Text Generator joins the letters and lays them out right to left (Project
@@ -33,6 +33,7 @@ namespace Game.Screens
         public PanelSettings Panel { get; private set; }
         public VisualElement Root { get; private set; }
         public GameScreen Current { get; private set; }
+        public MapStage Map { get; private set; }
 
         /// <summary>The player chose "Play against bots": the room is theirs alone, with no code to share.</summary>
         public bool AgainstBots { get; set; }
@@ -57,6 +58,7 @@ namespace Game.Screens
         private void Awake()
         {
             Instance = this;
+            Map = new MapStage(OnMapReady);
             Panel = Instantiate(panelSettings);
             latin = latinFont != null ? FontAsset.CreateFontAsset(latinFont) : null;
             arabic = arabicFont != null ? FontAsset.CreateFontAsset(arabicFont) : null;
@@ -241,13 +243,24 @@ namespace Game.Screens
         {
             var next = screens.FirstOrDefault(s => s.Shows(step)) ?? screens[0];
             if (step == Step.Home) AgainstBots = false;
+            else Map.Load();   // from the waiting room on, so that it is ready for the first pick
             if (next != Current)
             {
                 if (Current != null) UI.Show(Current.Root, false);
                 Current = next;
                 UI.Show(Current.Root, true);
+                Map.Show(Current.OnMap, Panel, Root);
                 Current.OnShow();
             }
+            Current.Refresh();
+        }
+
+        private void OnMapReady()
+        {
+            if (this == null || Current == null) return;
+            Map.Show(Current.OnMap, Panel, Root);
+            if (!Current.OnMap) return;
+            Current.OnMapReady();
             Current.Refresh();
         }
 

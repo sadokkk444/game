@@ -3,7 +3,8 @@
     "rootNamespace": "Game.Screens",
     "references": [
         "Game.Net",
-        "Game.Client"
+        "Game.Client",
+        "Game.Map"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

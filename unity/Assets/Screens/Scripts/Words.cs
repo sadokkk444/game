@@ -23,7 +23,7 @@ namespace Game.Screens
 
         public static string Players(IEnumerable<string> ids)
         {
-            var names = (ids ?? Enumerable.Empty<string>()).Select(Player).ToList();
+            var names = (ids ?? Enumerable.Empty<string>()).Select(id => id == Client?.MyId ? Texts.Get("you") : Player(id)).ToList();
             return names.Count == 0 ? Texts.Get("nobody") : Texts.List(names);
         }
 
