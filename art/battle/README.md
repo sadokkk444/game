@@ -1,6 +1,6 @@
 # The battle close-up (#106)
 
-First version, 2026-12-25, following `art/mockups/7-battle-close-up.jpg`. See six moments of it in `preview.jpg`. In Unity: `unity/Assets/Battle/`, scene `Battle.unity`.
+First version, 2026-12-25, following `art/mockups/7-battle-close-up.jpg`. See six moments of it in `preview.jpg`, and all of it in `film.webp`. In Unity: `unity/Assets/Battle/`, scene `Battle.unity`.
 
 ## How it works
 - **The place is a painting**, thrown onto a simple ground and a far wall from the point it was painted from (`Field.shader`), so the camera can come down and move forward in it. Six triangles.

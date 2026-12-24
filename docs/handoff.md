@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-25 — Yusf (@Yusf-afk), the battle close-up, first version (#106)
+- Done: `unity/Assets/Battle/` (scene `Battle.unity`): a 6-second fight on a painted battlefield, with a moving camera, dust, arrows and the players' colours. See `art/battle/preview.jpg` and `film.webp`; how it works and how screens will call it: `art/battle/README.md`.
+- Temporary: the battlefield picture (Yusf makes the real one) and the flat soldiers, which don't move their arms and legs, until Sadok's 3D soldiers are ready.
+- Its 8 tests pass in Yusf's test project. Not opened in `unity/` itself nor on a phone.
+- Next for Yusf: the real battlefield picture, then the names, the strength bar, Skip (Arabic and English) and the sounds.
+- To decide together: how the close-ups fit in the 20 seconds of the round's results (only the player's own battles, or about 3 seconds each).
+
 ## 2026-12-24 — Sadok (@sadokkk444), the match starts on the 3D map: borders, owners' colours, choosing by touch (#143)
 - The split and the capital are now played on the map: clear borders for the 30 lands, each owner's colour over their land, the lands you may pick glow, a tap shows a land's name and value, a button confirms. How it works: `unity/README.md`, "On the map" and "The match on the map".
 - In your area, Yusf, on Sadok's decision: new `MapView.cs`, `LandMarks.cs`, `Marks.shader` and `Data/borders.png` in `Assets/Map/`, and new player colours (see `docs/decisions.md`).
