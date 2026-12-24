@@ -147,3 +147,39 @@ Yusf listened to 3 test sounds made with ElevenLabs Sound Effects v3 (a right an
 - **Music:** the [music terms](https://elevenlabs.io/music-terms) leave "Studio Games" out of the normal plans, but a small game is an "Indie Game" (under $500,000 earned by the game in all, and under $1,000,000 a year for its developer) and isn't one. We read this as allowed on Starter; the page doesn't say it in those exact words. If the game ever earns more, the music needs a bigger plan within 60 days.
 
 Our repository is public, so the sound files in it can be downloaded one by one. Ask ElevenLabs if that is fine, or keep them out of it, before adding any.
+
+## Where the sounds come from: free CC0 packs
+
+Yusf chose free sounds instead of a paid plan (2026-12-25), so the prompts above are only a fallback. We take only **CC0** files: commercial games are allowed, no credit is needed, and they may be in our public repository. Each page below said CC0 when checked on 2026-12-25; that is the word of the person who uploaded it. **Chosen from the descriptions only: nobody has listened to them yet.**
+
+| Pack (opengameart.org/content/...) | By | Size | For |
+| --- | --- | --- | --- |
+| `50-rpg-sound-effects` | Kenney | 0.7 MB | Steps, cloth, metal, coins, doors, book |
+| `interface-sounds` | Kenney | 0.8 MB | Buttons, notices, right and wrong answer |
+| `85-short-music-jingles` | Kenney | 1.1 MB | Battle won and lost, your turn |
+| `rpg-sound-pack` | artisticdude | 12.5 MB | Swords drawn, coins, magic, battle |
+| `80-cc0-rpg-sfx` | rubberduck | 1.8 MB | Blades, chains, stones, spells |
+| `100-cc0-sfx` | rubberduck | 2.9 MB | Bells, gong, metal |
+| `100-cc0-sfx-2` | rubberduck | 2.4 MB | Steps, stones |
+| `75-cc0-breaking-falling-hit-sfx` | rubberduck | 1.6 MB | Walls and towers falling |
+| `100-cc0-metal-and-wood-sfx` | rubberduck | 2.0 MB | Hammers, wood, gates |
+| `20-sword-sound-effects-attacks-and-clashes` | StarNinjas | 0.2 MB | Battle |
+| `crowd-shoutingspeaking-ambience` | StarNinjas | 0.3 MB | Shouts in the battle |
+| `10-book-page-flips` | StarNinjas | 0.1 MB | Parchment, chat |
+| `magic-spell-sfx` | JaggedStone | 0.3 MB | Spells |
+| `horde-war-drums-loop` | William Hector | 3.9 MB | Drums: march, orders revealed, Great War |
+| `their-coming-generic-horn-sound` | StumpyStrust | 0.2 MB | Horns: match start, Great War |
+| `clock-tick-0`, `pleasing-bell-sound-effect`, `hammer-on-anvil`, `iron-door` | IgnasD, Spring Spring, themightyglider (the last two) | 0.2 MB | Timer, bell, building, castle gate |
+
+| Music | Track | By | Size |
+| --- | --- | --- | --- |
+| `music-home` | `fantasy-orchestral-theme` | Joth | 3.8 MB |
+| `music-planning` | `war-theme` (version 2) | Spring Spring | 6.9 MB |
+| `music-battle` | `battle-theme-a` | cynicmusic | 3.3 MB |
+| `music-great-war` | `determined-pursuit-epic-orchestra-loop` | Emma_MA | 19.1 MB |
+| `music-victory`, `music-defeat` | `medieval-victory-theme`, `medieval-defeat-theme` | RandomMind | 1.2 MB |
+| `music-question` | No good match yet. To try: a quiet part of `node/153572` (War Horns) | Eldritch Grim | 2.0 MB |
+
+**Weak spots:** no single file fits `region-done` (no choir), `march` (to build from steps and drums), `capital-fell` (falling stones and a gong) and `spell-mirell` (a sound played backwards).
+
+**Not used:** anything CC-BY or CC-BY-SA, `church-bell` (CC-BY-SA), the remix of Determined Pursuit (`node/192064`, GPL), and Freesound files whose licence we didn't see.
