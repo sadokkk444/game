@@ -52,7 +52,7 @@ Material:
     m_Floats: []
     m_Colors:
     - _Beach: {r: 0.75, g: 0.62, b: 0.39, a: 1}
-    - _CoastGrass: {r: 0.36, g: 0.55, b: 0.19, a: 1}
+    - _CoastGrass: {r: 0.405, g: 0.535, b: 0.235, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &6843701929791355632

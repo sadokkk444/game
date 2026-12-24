@@ -6,7 +6,7 @@ Shader "Map/Ground"
         _Ground ("Painted ground", 2D) = "white" {}
         _Relief ("Normal map, in the world's axes", 2D) = "white" {}
         _Kinds ("Rock, plants, snow", 2D) = "black" {}
-        _CoastGrass ("Coastal grass", Color) = (0.36, 0.55, 0.19, 1)
+        _CoastGrass ("Coastal grass", Color) = (0.405, 0.535, 0.235, 1)
         _Beach ("Beach sand", Color) = (0.75, 0.62, 0.39, 1)
     }
     SubShader
@@ -80,18 +80,20 @@ Shader "Map/Ground"
                 half paintedTone = dot(col, half3(0.32h, 0.57h, 0.11h));
 
                 // Take tonal marks from the painted ground into the new grass and sand.
-                half3 coast = _CoastGrass.rgb * (0.55h + 1.48h * paintedTone);
-                half turf = biome.g * (1.0h - max(snow, smoothstep(0.33h, 0.80h, crag)));
+                half dryTurf = 1.0h - smoothstep(0.64h, 0.88h, biome.g);
+                half3 grassTint = lerp(_CoastGrass.rgb, half3(0.232h, 0.209h, 0.073h), dryTurf * 0.60h);
+                half3 coast = grassTint * (0.47h + 1.56h * paintedTone);
+                half turf = smoothstep(0.025h, 0.66h, biome.g) * (1.0h - max(snow, smoothstep(0.33h, 0.80h, crag)));
                 col = lerp(col, coast, turf);
                 half beach = biome.b * (1.0h - snow) * smoothstep(0.78h, 0.97h, landNormal.y);
                 col = lerp(col, _Beach.rgb * (0.67h + 0.69h * paintedTone), beach);
 
                 // The high end of swamp R marks still pools inside the wetland.
                 half wetland = smoothstep(0.05h, 0.64h, biome.r) * (1.0h - snow);
-                half flat = smoothstep(0.90h, 0.99h, landNormal.y);
-                half pool = smoothstep(0.81h, 0.94h, biome.r) * flat * wetland;
+                half flat = smoothstep(0.86h, 0.97h, landNormal.y);
+                half pool = smoothstep(0.78h, 0.91h, biome.r) * flat * wetland;
                 half moss = smoothstep(0.11h, 0.27h, paintedTone) * (1.0h - pool);
-                half3 mire = lerp(half3(0.040h, 0.037h, 0.015h), half3(0.084h, 0.115h, 0.025h), moss);
+                half3 mire = lerp(half3(0.047h, 0.051h, 0.018h), half3(0.082h, 0.124h, 0.034h), moss);
                 col = lerp(col, mire, wetland * (1.0h - 0.70h * crag));
 
                 Light sun = GetMainLight();
@@ -99,28 +101,44 @@ Shader "Map/Ground"
                 #if defined(_MAP_LIGHT)
                     half direct = shade.r;
                 #else
-                    // The baked relief carries the ridges. A finer wash picks out close stone faces.
-                    float2 detailUV = p.xz * float2(0.83, 1.19) + p.y * float2(0.37, 0.76);
-                    half3 brush = MapNoise(detailUV).rgb;
-                    half crease = smoothstep(0.04h, 0.35h, abs(brush.r - 0.5h));
-                    half coverage = half(1.0 - smoothstep(0.007, 0.032, length(fwidth(p))));
-                    n = MapBump(n, p, (crag * crease * 0.018h + brush.b * 0.006h) * coverage);
-                    col *= 1.0h + (crease - 0.55h) * 0.18h * crag + (brush.g - 0.5h) * 0.13h;
+                    half3 snowNormal = n;
+                    float pixel = length(fwidth(p));
+                    float2 rockUV = p.xz * float2(0.83, 1.19) + p.y * float2(0.37, 0.76);
+                    half crease = smoothstep(0.04h, 0.35h, abs(MapNoise(rockUV).r - 0.5h));
+                    half rockFade = half(1.0 - smoothstep(0.007, 0.032, pixel));
+                    half rockHeight = crag * crease * 0.018h * rockFade * (1.0h - 0.72h * snow);
+
+                    // Fine isotropic grain resolves underfoot and fades before it aliases.
+                    half grain = MapNoise(p.xz * 4.7).b - 0.5h;
+                    half grainFade = half(1.0 - smoothstep(0.0035, 0.012, pixel));
+                    grain *= grainFade * (1.0h - snow) * (1.0h - 0.78h * crag);
+                    half grass = saturate(max(kind.g, turf)) * (1.0h - beach);
+                    n = MapBump(n, p, rockHeight + grain * lerp(0.00022h, 0.00038h, grass));
+                    col *= 1.0h + (crease - 0.55h) * 0.18h * crag + grain * lerp(0.19h, 0.31h, grass);
                     half direct = MapSunVisibility(p);
                 #endif
 
                 half3 lit = col * MapLighting(n, sun, 0.05h + 0.25h * kind.b, direct * cloud, shade.g);
-                half sunFacing = saturate(dot(n, sun.direction) * 0.9h + 0.14h);
-                half3 ice = half3(0.044h, 0.135h, 0.34h) + lit * half3(0.22h, 0.42h, 0.79h);
-                half3 snowColor = lerp(ice, lit * half3(0.64h, 0.77h, 0.97h), smoothstep(0.15h, 0.74h, sunFacing));
+                #if defined(_MAP_LIGHT)
+                    half sunFacing = saturate(dot(n, sun.direction) * 0.9h + 0.14h);
+                    half3 ice = half3(0.044h, 0.135h, 0.34h) + lit * half3(0.22h, 0.42h, 0.79h);
+                    half3 snowColor = lerp(ice, lit * half3(0.64h, 0.77h, 0.97h), smoothstep(0.15h, 0.74h, sunFacing));
+                #else
+                    half sunFacing = saturate(dot(snowNormal, sun.direction) * 0.9h + 0.14h);
+                    half peak = max(lit.r, max(lit.g, lit.b));
+                    half3 snowLit = lit / (1.0h + 0.55h * max(0.0h, peak - 0.38h));
+                    half3 ice = half3(0.045h, 0.103h, 0.212h) + snowLit * half3(0.28h, 0.46h, 0.72h);
+                    half sunlitSnow = smoothstep(0.23h, 0.77h, sunFacing) * lerp(0.66h, 1.0h, direct);
+                    half3 snowColor = lerp(ice, snowLit * half3(0.73h, 0.84h, 0.99h), sunlitSnow);
+                #endif
                 lit = lerp(lit, snowColor, snow) * lerp(0.76h, 1.0h, shade.g);
 
                 if (pool > 0.0h)
                 {
                     half viewY = half(GetWorldSpaceNormalizeViewDir(p).y);
-                    half skyReflection = (1.0h - saturate(viewY)) * (0.025h + 0.15h * shade.g);
-                    half3 stillWater = half3(0.013h, 0.030h, 0.029h) * (0.74h + 0.26h * direct);
-                    stillWater += half3(0.13h, 0.22h, 0.26h) * skyReflection;
+                    half skyReflection = 0.13h + 0.22h * shade.g + 0.18h * (1.0h - saturate(viewY));
+                    half3 stillWater = half3(0.012h, 0.029h, 0.031h) * (0.81h + 0.19h * direct);
+                    stillWater += half3(0.08h, 0.17h, 0.245h) * skyReflection;
                     lit = lerp(lit, stillWater, pool);
                 }
                 return half4(MapAir(lit, p), 1);

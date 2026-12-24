@@ -65,19 +65,28 @@ half MapCloudShadow(float3 positionWS, half3 sunDirection)
     return MapCloudTransmittance(MapNoise(MapCloudUV(positionWS, sunDirection)).a);
 }
 
-half3 MapLighting(half3 normalWS, Light sun, half wrap, half direct, half sky)
+half3 MapLightingWithSkyFloor(half3 normalWS, Light sun, half wrap, half direct, half sky, half3 skyFloor)
 {
     half diffuse = saturate((dot(normalWS, sun.direction) + wrap) / (1.0h + wrap));
     half3 ambient = SampleSH(normalWS) + half3(0.025h, 0.047h, 0.088h) * (1.0h - diffuse);
-    ambient *= lerp(half3(0.48h, 0.55h, 0.68h), half3(1, 1, 1), sky);
+    ambient *= lerp(skyFloor, half3(1, 1, 1), sky);
     return ambient + sun.color * (diffuse * direct);
+}
+
+half3 MapLighting(half3 normalWS, Light sun, half wrap, half direct, half sky)
+{
+    return MapLightingWithSkyFloor(normalWS, sun, wrap, direct, sky, half3(0.48h, 0.55h, 0.68h));
+}
+
+half MapMist(float3 positionWS)
+{
+    float fade = smoothstep(3.3, 10.5, distance(_WorldSpaceCameraPos, positionWS));
+    return half(fade * (1.0 - unity_OrthoParams.w));
 }
 
 half3 MapAir(half3 color, float3 positionWS)
 {
-    float fade = smoothstep(3.3, 10.5, distance(_WorldSpaceCameraPos, positionWS));
-    half mist = half(fade * (1.0 - unity_OrthoParams.w));
-    return lerp(color, half3(0.44h, 0.63h, 0.90h), mist * 0.44h);
+    return lerp(color, half3(0.44h, 0.63h, 0.90h), MapMist(positionWS) * 0.44h);
 }
 
 float4 MapShadowPosition(float3 positionWS, float3 normalWS, float3 lightDirection)
