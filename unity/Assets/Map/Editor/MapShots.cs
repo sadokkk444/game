@@ -31,6 +31,13 @@ namespace Game.Map.EditorTools
             QualitySettings.SetQualityLevel(before, true);
         }
 
+        /// <summary>The scene made again and seen at once, in one start of Unity.</summary>
+        public static void SetupAndRun()
+        {
+            MapSetup.Run();
+            Run();
+        }
+
         private static void Take(MapDressing dressing, MapQuality.Level level, string folder)
         {
             var cam = Camera.main;

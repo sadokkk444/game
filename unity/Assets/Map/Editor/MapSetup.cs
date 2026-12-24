@@ -188,7 +188,7 @@ namespace Game.Map.EditorTools
         {
             var path = $"{Materials}/{name}.mat";
             var shader = AssetDatabase.LoadAssetAtPath<Shader>($"{Folder}/Shaders/{name}.shader") ?? throw new System.InvalidOperationException($"Map/{name} shader missing");
-            var fresh = new Material(shader) { name = name };
+            var fresh = new Material(shader) { name = name, enableInstancing = name == "Props" };   // the shared shapes are drawn many at a time
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
@@ -226,10 +226,10 @@ namespace Game.Map.EditorTools
             Effect<Tonemapping>().mode.Override(TonemappingMode.Neutral);
             var bloom = Effect<Bloom>();
             bloom.active = true;
-            bloom.threshold.Override(0.94f);
-            bloom.intensity.Override(0.21f);
-            bloom.scatter.Override(0.63f);
-            bloom.highQualityFiltering.Override(true);
+            bloom.threshold.Override(1.12f);
+            bloom.intensity.Override(0.075f);
+            bloom.scatter.Override(0.52f);
+            bloom.highQualityFiltering.Override(false);
             var colour = Effect<ColorAdjustments>();
             colour.saturation.Override(4f);
             colour.contrast.Override(8f);

@@ -20,7 +20,7 @@ namespace Game.Map.EditorTools
         public const string File = MapSetup.Folder + "/Data/map.bytes";
         public const string Shade = MapSetup.Folder + "/Data/shade.png";
         private const string PropsJson = MapSetup.Folder + "/Data/props.json", RiverJson = MapSetup.Folder + "/Data/river.json";
-        private const int BakeVersion = 1;                   // one more when this file changes what it makes
+        private const int BakeVersion = 2;                   // one more when this file changes what it makes
         private const float FarGround = 0.17f, FarCliff = 0.30f;   // how much of the triangles is left far away
 
         /// <summary>A fingerprint of everything the bake starts from.</summary>
@@ -254,15 +254,15 @@ namespace Game.Map.EditorTools
                     for (var k = 0; k < tri.Length; k += 3)
                     {
                         Vector3 a = toWorld.MultiplyPoint3x4(v[tri[k]]), b = toWorld.MultiplyPoint3x4(v[tri[k + 1]]), c = toWorld.MultiplyPoint3x4(v[tri[k + 2]]);
-                        if (Mathf.Min(a.y, Mathf.Min(b.y, c.y)) > 0.01f || r.NextDouble() > 0.17) continue;   // the lowest row of the face
+                        if (Mathf.Min(a.y, Mathf.Min(b.y, c.y)) > 0.01f || r.NextDouble() > 0.13) continue;   // the lowest row of the face
                         var side = toWorld.MultiplyVector(normals[tri[k]]);
                         side.y = 0;
                         side.Normalize();
                         for (int q = 0, many = 1 + r.Next(3); q < many; q++)
                         {
                             var s = Mathf.Pow(Rand(r, 0.45f, 1.15f), 2f) * 1.25f;
-                            var at = new Vector3(a.x, 0.07f, a.z) + side * (Rand(r, 0f, 0.07f) + 0.05f * q) + new Vector3(Rand(r, -0.04f, 0.04f), 0, Rand(r, -0.04f, 0.04f));
-                            props.Add(Make(shapes, "rock", r, at, 2.7f * s, 3.2f * s, Tint(Stone(r, false) * 0.62f)));
+                            var at = new Vector3(a.x, 0.07f, a.z) + side * (Rand(r, -0.01f, 0.035f) + 0.035f * q) + new Vector3(Rand(r, -0.04f, 0.04f), 0, Rand(r, -0.04f, 0.04f));
+                            props.Add(Make(shapes, "rock", r, at, 2.7f * s, 3.2f * s, Tint(Stone(r, false) * 0.80f)));
                         }
                         places++;
                     }

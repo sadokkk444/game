@@ -20,6 +20,19 @@ namespace Game.Map
             Face(a, d, e);
         }
 
+        /// <summary>Two strips of foam that open behind a boat, lying on the water.</summary>
+        public void Wake(float x, float z, float heading, float scale)
+        {
+            var rotation = Quaternion.Euler(0, heading, 0);
+            var foam = new Color(0.62f, 0.86f, 0.92f, 0.5f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector3 P(float back, float side) => new Vector3(x, MapDressing.SeaLevel + 0.004f, z) + rotation * new Vector3(0.30f - back, 0, side * s) * scale;
+                Tri(P(0, 0.02f), P(0.42f, 0.085f), P(0.38f, 0.125f), Vector3.up, Vector3.up, Vector3.up, foam, foam, foam, Vector3.up);
+                Tri(P(0.42f, 0.085f), P(0.38f, 0.125f), P(0.95f, 0.24f), Vector3.up, Vector3.up, Vector3.up, foam, foam, foam, Vector3.up);
+            }
+        }
+
         public void Boat(float x, float z, float heading, float scale)
         {
             Color wood = new(0.39f, 0.184f, 0.093f, 0.5f), gold = new(0.92f, 0.58f, 0.22f, 0.5f);

@@ -33,11 +33,11 @@ Material:
     - _WaveScale: 2.2
     - _WaveStrength: 0.35
     m_Colors:
-    - _Deep: {r: 0.075, g: 0.257, b: 0.405, a: 1}
+    - _Deep: {r: 0.07499998, g: 0.25699997, b: 0.40499994, a: 1}
     - _Foam: {r: 0.86, g: 0.94, b: 0.91, a: 1}
     - _MapRect: {r: -16, g: -10, b: 32, a: 20}
-    - _Mid: {r: 0.067, g: 0.397, b: 0.544, a: 1}
-    - _Shallow: {r: 0.104, g: 0.651, b: 0.626, a: 1}
+    - _Mid: {r: 0.06699998, g: 0.39699998, b: 0.54399997, a: 1}
+    - _Shallow: {r: 0.103999965, g: 0.651, b: 0.626, a: 1}
     - _Sky: {r: 0.62, g: 0.78, b: 0.92, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

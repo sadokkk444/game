@@ -37,6 +37,7 @@ namespace Game.Map
 
         private GameObject built;
         private PropField field;
+        private MeshRenderer simpleWakes;
         private readonly List<Land> landPairs = new();
         private readonly List<Object> made = new();
         private readonly Plane[] sides = new Plane[6];
@@ -116,15 +117,17 @@ namespace Game.Map
                 land.Far.forceRenderingOff = near;
                 land.Near.shadowCastingMode = land.Far.shadowCastingMode = level.Shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             }
+            simpleWakes.forceRenderingOff = level.Shadows;
             field.Show(camera, pixelsHigh, level.NearPropPixels, sides, level.Shadows);
         }
 
-        /// <summary>Triangles in the present view before culling: the far lands and stones, and what is drawn close up.</summary>
+        /// <summary>Triangles in view for the camera that drew last, without the shadows.</summary>
         public (int lands, int props) Triangles()
         {
             var count = 0;
             foreach (var land in landPairs)
             {
+                if (!GeometryUtility.TestPlanesAABB(sides, land.Bounds)) continue;
                 var mesh = (land.Near.forceRenderingOff ? land.Far : land.Near).GetComponent<MeshFilter>().sharedMesh;
                 for (var i = 0; i < mesh.subMeshCount; i++) count += (int)mesh.GetIndexCount(i) / 3;
             }
@@ -186,16 +189,18 @@ namespace Game.Map
 
         private void Sea(MapFile file)
         {
-            var ships = new PropMesh();
+            PropMesh ships = new(), foam = new();
             var wakes = new Vector4[Boats.Length];   // each boat's inverse planar transform, for the foam in Water.shader
             for (var i = 0; i < Boats.Length; i++)
             {
                 var (x, z, heading, scale) = Boats[i];
                 ships.Boat(x, z, heading, scale);
+                foam.Wake(x, z, heading, scale);
                 var yaw = heading * Mathf.Deg2Rad;
                 wakes[i] = new Vector4(x, z, Mathf.Cos(yaw) / scale, -Mathf.Sin(yaw) / scale);
             }
             Add("Trading sails", Keep(ships.ToMesh("Trading sails")), propsMaterial, ShadowCastingMode.On);
+            simpleWakes = Add("Wakes", Keep(foam.ToMesh("Wakes")), propsMaterial, ShadowCastingMode.Off);   // the high level's water draws its own
 
             if (water == null) return;
             var shore = Keep(new Texture2D(file.CoastWidth, file.CoastDepth, TextureFormat.RHalf, false, true) { wrapMode = TextureWrapMode.Clamp, name = "Distance to the shore" });

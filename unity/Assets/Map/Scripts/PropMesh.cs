@@ -154,17 +154,20 @@ namespace Game.Map
             }
         }
 
-        /// <summary>A broad-leaved tree: several uneven clumps of leaves round a trunk, no two alike.</summary>
+        /// <summary>A broad-leaved tree: a crown of six or seven uneven clumps round a trunk, no two alike.</summary>
         public void Broadleaf(Vector3 at, Quaternion rot, float size, Color col, Color trunk, System.Random r)
         {
-            Trunk(at - Vector3.up * 0.003f, rot, size * 0.13f, size * 1.1f, trunk);
-            var clumps = 3 + r.Next(2);
-            for (var k = 0; k < clumps; k++)
+            Trunk(at - Vector3.up * 0.003f, rot, size * 0.12f, size * 1.0f, trunk);
+            var middle = Vector3.up * size * 1.12f;
+            Clump(at + rot * middle, rot, new Vector3(0.66f, 0.58f, 0.64f) * size, col, r);
+            int around = 5 + r.Next(2);
+            for (var k = 0; k < around; k++)
             {
-                var s = size * (k == 0 ? Rand(r, 0.62f, 0.78f) : Rand(r, 0.36f, 0.60f));
-                var off = k == 0 ? new Vector3(0, size * 1.10f, 0)
-                    : Quaternion.Euler(0, k * 360f / (clumps - 1) + Rand(r, -40, 40), 0) * new Vector3(size * Rand(r, 0.35f, 0.62f), size * Rand(r, 0.70f, 1.35f), 0);
-                Clump(at + rot * off, rot, new Vector3(s, s * Rand(r, 0.72f, 0.95f), s * Rand(r, 0.8f, 1.1f)), Tone(col, Rand(r, 0.82f, 1.15f)), r);
+                var s = size * Rand(r, 0.36f, 0.50f);
+                var turn = Quaternion.Euler(0, k * 360f / around + Rand(r, -20, 20), 0);
+                var off = turn * new Vector3(size * Rand(r, 0.46f, 0.62f), size * Rand(r, 0.78f, 1.36f), 0);
+                // Clumps low on the crown are in the shade of the others.
+                Clump(at + rot * off, rot * turn, new Vector3(s, s * Rand(r, 0.78f, 0.95f), s * Rand(r, 0.9f, 1.1f)), Tone(col, Mathf.Lerp(0.86f, 1.12f, Mathf.InverseLerp(0.78f, 1.36f, off.y / size))), r);
             }
         }
 
@@ -232,7 +235,10 @@ namespace Game.Map
             for (var i = 0; i < IcoFaces.Length; i += 3)
             {
                 int a = IcoFaces[i], b = IcoFaces[i + 1], d = IcoFaces[i + 2];
-                Tri(p[a], p[b], p[d], nn[a], nn[b], nn[d], cc[a], cc[b], cc[d], nn[a] + nn[b] + nn[d]);
+                // Half round, half faceted: a crown catches the light in patches, not like a balloon.
+                var face = (nn[a] + nn[b] + nn[d]).normalized;
+                Vector3 N(int corner) => (nn[corner] * 0.45f + face * 0.55f).normalized;
+                Tri(p[a], p[b], p[d], N(a), N(b), N(d), cc[a], cc[b], cc[d], face);
             }
         }
 

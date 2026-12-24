@@ -52,7 +52,7 @@ namespace Game.Map
             for (var i = 0; i < 2; i++)
                 Add("snowcrag", i, (m, r) => m.Crag(snowyStone, 1, r), (m, r) => m.FarCrag(snowyStone, 1, r));
             for (var i = 0; i < 5; i++)
-                Add("rock", i, (m, r) => m.Stone(Vector3.zero, Lean(r, 20), new Vector3(0.019f, 0.013f, 0.015f), stone, r, 0, false), (m, r) => m.FarRock(new Vector3(0.019f, 0.012f, 0.015f), stone));
+                Add("rock", i, (m, r) => m.Stone(Vector3.zero, Lean(r, 20), new Vector3(0.019f, 0.013f, 0.015f), stone, r, 0, true), (m, r) => m.FarRock(new Vector3(0.019f, 0.012f, 0.015f), stone));
             for (var i = 0; i < 4; i++)
                 Add("tuft", i, (m, r) => m.Tuft(Vector3.zero, 0.03f, r), null);
         }
@@ -102,29 +102,36 @@ namespace Game.Map
             Cone(Vector3.zero, radius * 0.66f, height * 0.46f, height * 1.02f, 5, 36, Color.Lerp(Tone(col, 1.06f), Snow, snow * 0.8f), Color.Lerp(Tone(col, 1.60f), Snow, snow));
         }
 
-        // An eight-sided lump, light on top and dark below; without its underside when it lies on the ground.
-        private void Lump(Vector3 at, Vector3 size, Color col, bool under)
+        // A lump with a few sides, light on top and dark below; without its underside when it lies on something.
+        private void Lump(Vector3 at, Vector3 size, Color col, bool under, int sides, float turn)
         {
-            for (var i = 0; i < 4; i++)
+            Color top = Tone(col, 1.36f), edge = Tone(col, 0.70f), foot = Tone(col, 0.36f);
+            for (var i = 0; i < sides; i++)
             {
-                Vector3 d0 = Quaternion.Euler(0, 45 + i * 90, 0) * Vector3.right, d1 = Quaternion.Euler(0, 135 + i * 90, 0) * Vector3.right;
+                Vector3 d0 = Quaternion.Euler(0, turn + i * 360f / sides, 0) * Vector3.right, d1 = Quaternion.Euler(0, turn + (i + 1) * 360f / sides, 0) * Vector3.right;
                 Vector3 a = at + Vector3.Scale(d0, size), b = at + Vector3.Scale(d1, size);
-                Tri(a, at + Vector3.up * size.y, b, d0, Vector3.up, d1, Tone(col, 0.80f), Tone(col, 1.22f), Tone(col, 0.80f), d0 + d1 + Vector3.up);
-                if (under) Tri(a, at - Vector3.up * size.y, b, d0, Vector3.down, d1, Tone(col, 0.80f), Tone(col, 0.40f), Tone(col, 0.80f), d0 + d1 + Vector3.down);
+                Vector3 n0 = (d0 + Vector3.up * 0.25f).normalized, n1 = (d1 + Vector3.up * 0.25f).normalized;
+                Tri(a, at + Vector3.up * size.y, b, n0, Vector3.up, n1, edge, top, edge, d0 + d1 + Vector3.up);
+                if (under) Tri(a, at - Vector3.up * size.y, b, d0, Vector3.down, d1, edge, foot, edge, d0 + d1 + Vector3.down);
             }
         }
 
         public void FarBroadleaf(float size, Color col, System.Random r)
         {
-            Lump(Vector3.up * size * 1.12f, new Vector3(0.98f, 0.84f, 0.92f) * size, col, true);
-            var side = Quaternion.Euler(0, Rand(r, 0, 360), 0) * new Vector3(size * 0.62f, size * 0.86f, 0);
-            Lump(side, new Vector3(0.62f, 0.56f, 0.62f) * size, Tone(col, 0.95f), false);
+            var turn = Rand(r, 0, 360);
+            Lump(Vector3.up * size * 1.10f, new Vector3(0.86f, 0.86f, 0.82f) * size, col, true, 5, turn);
+            for (var k = 0; k < 2; k++)
+            {
+                var side = Quaternion.Euler(0, turn + 60 + k * Rand(r, 130, 210), 0) * new Vector3(size * 0.56f, size * (0.92f + 0.22f * k), 0);
+                var s = size * Rand(r, 0.50f, 0.62f);
+                Lump(side, new Vector3(s, s * 0.95f, s), Tone(col, k == 0 ? 0.90f : 1.08f), false, 5, turn + 36);
+            }
         }
 
         public void FarBush(Vector3 size, Color col)
         {
             col.a = 1;
-            Lump(Vector3.zero, size * 1.15f, col, false);
+            Lump(Vector3.zero, size * 1.15f, col, false, 5, 0);
         }
 
         public void FarRock(Vector3 size, Color col)
@@ -134,16 +141,15 @@ namespace Game.Map
             for (var i = 0; i < 4; i++)
             {
                 Vector3 a = Vector3.Scale(Quaternion.Euler(0, 20 + i * 90, 0) * Vector3.right, size) - Vector3.up * size.y * 0.35f, b = Vector3.Scale(Quaternion.Euler(0, 110 + i * 90, 0) * Vector3.right, size) - Vector3.up * size.y * 0.35f;
-                Flat(a, peak, b, Tone(col, 0.95f), 0);
+                Flat(Vector3.down * size.y, a, peak, b, Tone(col, 1.12f), 0);
             }
         }
 
-        // One flat face, turned away from the shape's middle axis; snow lies on it when it looks up.
-        private void Flat(Vector3 a, Vector3 b, Vector3 d, Color col, float snow)
+        // One flat face, turned away from a point inside the stone; snow lies on it when it looks up.
+        private void Flat(Vector3 inside, Vector3 a, Vector3 b, Vector3 d, Color col, float snow)
         {
             var normal = Vector3.Cross(b - a, d - a).normalized;
-            var mid = (a + b + d) / 3f;
-            if (Vector3.Dot(normal, new Vector3(mid.x, 0.02f, mid.z)) < 0) normal = -normal;
+            if (Vector3.Dot(normal, (a + b + d) / 3f - inside) < 0) normal = -normal;
             if (snow > 0 && normal.y > 0.45f) { col = Snow; col.a = 0.5f; }
             Tri(a, b, d, normal, normal, normal, col, col, col, normal);
         }
@@ -166,10 +172,10 @@ namespace Game.Map
                 }
                 for (var i = 0; i < 4; i++)
                 {
-                    Flat(P(i, false), P(i, true), P(i + 1, true), Tone(col, tone * 0.92f), snow);
-                    Flat(P(i, false), P(i + 1, true), P(i + 1, false), Tone(col, tone * 0.80f), snow);
+                    Flat(at, P(i, false), P(i, true), P(i + 1, true), Tone(col, tone * 1.05f), snow);
+                    Flat(at, P(i, false), P(i + 1, true), P(i + 1, false), Tone(col, tone * 0.92f), snow);
                 }
-                var top = snow > 0 ? new Color(Snow.r, Snow.g, Snow.b, 0.5f) : Tone(col, tone * 1.15f);
+                var top = snow > 0 ? new Color(Snow.r, Snow.g, Snow.b, 0.5f) : Tone(col, tone * 1.28f);
                 var up = Vector3.Cross(P(1, true) - P(0, true), P(2, true) - P(0, true)).normalized;
                 if (up.y < 0) up = -up;
                 Tri(P(0, true), P(1, true), P(2, true), up, up, up, top, top, top, up);

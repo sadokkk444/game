@@ -8,7 +8,7 @@ namespace Game.Map
 {
     public sealed class PropField
     {
-        public const int Columns = 10, Rows = 6;
+        public const int Columns = 16, Rows = 10;
         private const int PerDraw = 250;                       // what one draw may hold on phones with 16 KB constant buffers
         private static readonly int TintId = Shader.PropertyToID("_Tint");
 
@@ -16,6 +16,7 @@ namespace Game.Map
         {
             public Bounds Bounds;
             public MeshRenderer Far;
+            public int FarTriangles;
             public List<int>[] ByShape;
         }
 
@@ -34,8 +35,8 @@ namespace Game.Map
         private readonly HashSet<int> shown = new(), wanted = new();
         private Bounds shownBounds;
 
-        public int FarTriangles { get; private set; }
-        public int NearTriangles { get; private set; }         // of the shapes drawn close up at the moment
+        public int FarTriangles { get; private set; }          // in view for the camera that drew last
+        public int NearTriangles { get; private set; }
 
         public PropField(Prop[] props, PropShapes shapes, Material material, System.Func<string, Mesh, MeshRenderer> add, System.Func<Mesh, Mesh> keep)
         {
@@ -104,7 +105,7 @@ namespace Game.Map
                     }
                 }
             }
-            FarTriangles += indexCount / 3;
+            cell.FarTriangles = indexCount / 3;
             return PropMesh.ToMesh("Far trees and stones " + number, corners, cornerCount, triangles, indexCount, cell.Bounds);
         }
 
@@ -115,6 +116,7 @@ namespace Game.Map
         public void Show(Camera camera, float pixelsHigh, float nearPixels, Plane[] sides, bool shadows)
         {
             wanted.Clear();
+            FarTriangles = 0;
             for (var i = 0; i < cells.Count; i++)
             {
                 var near = PixelsPerUnit(camera, pixelsHigh, cells[i].Bounds) > nearPixels;
@@ -123,7 +125,8 @@ namespace Game.Map
                     cells[i].Far.forceRenderingOff = near;
                     cells[i].Far.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 }
-                if (near && GeometryUtility.TestPlanesAABB(sides, cells[i].Bounds)) wanted.Add(i);
+                if (!GeometryUtility.TestPlanesAABB(sides, cells[i].Bounds)) continue;
+                if (near) wanted.Add(i); else FarTriangles += cells[i].FarTriangles;
             }
             if (!wanted.SetEquals(shown)) Gather();
             foreach (var draw in draws)

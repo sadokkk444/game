@@ -20,7 +20,7 @@ namespace Game.Map
             public Settings(float nearLand, float nearProp, bool shadows, int frames) => (NearLandPixels, NearPropPixels, Shadows, Frames) = (nearLand, nearProp, shadows, frames);
         }
 
-        private static readonly Settings Light = new(230, 260, false, 30), High = new(150, 170, true, 60);
+        private static readonly Settings Light = new(300, 330, false, 30), High = new(150, 170, true, 60);
         private const string SavedKey = "map.quality";
         private const string Keyword = "_MAP_LIGHT";
 
