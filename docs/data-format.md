@@ -304,6 +304,7 @@ A `move` into a governorate the player does not own is an attack.
 interface BattleSide {
   player: string | null;      // null for a neutral garrison
   strength: number;
+  units: Units;               // (#106) the units that fought, before the losses, without the hero
 }
 
 interface Battle {
@@ -345,13 +346,17 @@ interface RoundResult {
 interface RoundResultView {
   round: number;
   revealedOrders: SeenOrders[];   // phantoms shown as large moves, as in SeenMove
-  battles: Battle[];              // public: strengths and losses of armies that fought are shown to everyone
+  battles: Battle[];              // public: strengths, units and losses of armies that fought are shown to everyone
   events: MatchEvent[];
   view: PlayerView;               // viewFor(newState, playerId)
 }
 ```
 
-Battles are public: the armies that fought are seen by everyone at resolution, so their strengths and losses are not secret. Armies that did not fight stay hidden.
+Battles are public: the armies that fought are seen by everyone at resolution, so their strengths, units and losses are not secret. Armies that did not fight stay hidden.
+
+- What is left of a side after the battle is its `units` less its `losses`; the loser loses them all. A neutral garrison is not in `losses`: when it wins, the share of its units that fell is about the attacker's strength divided by its own.
+- When two attackers fight each other first, the winner comes to the second battle with what it had left.
+- A hero is not one of the `units`: a hero fighting alone has 0 of each and a strength above 0. An empty governorate has 0 of each and strength 0.
 
 ## Engine functions
 
