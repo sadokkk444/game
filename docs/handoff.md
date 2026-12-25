@@ -19,6 +19,12 @@ Format:
 - Next for Yusf: the Arabic voices. Until then the English one is heard in both languages.
 - It is on top of the sound player (#153), which is on top of the sounds (#146).
 
+## 2026-12-25 — Yusf (@Yusf-afk), how to play (#106)
+- Done: `docs/how-to-play.md`, eight short pages in Arabic and English for new players and the testers. Every rule was checked against the engine.
+- For Sadok: please add a "How to play" button that shows them. Where to tap to give an order is still missing: Yusf adds it when orders by touch are finished.
+- Question for Sadok: a phantom army is seen by the others only after planning ends (sooner only with Draxen's or Veyra's spell), so it can't scare anybody. Should enemies see it, and real moves, earlier? It is left out of the pages for now.
+- Question for both: "land" / «أرض» everywhere in the app, instead of "governorate" / «ولاية»? These pages and the store page (#150) already say "land".
+
 ## 2026-12-25 — Yusf (@Yusf-afk), the sound player (#106)
 - Done: `unity/Assets/UI/Sound/` plays the 44 sounds and 7 music tracks. `GameSound.Play(Sfx.UiTap)`, `GameSound.Music(Track.Planning)`, and two switches, `MusicOn` and `SoundsOn`. It keeps the rules by itself: at most four sounds at once, great moments first, the music changes softly.
 - Tested in Unity with no window: rules, music, switches, and all the older tests. Not tried on a phone yet.
