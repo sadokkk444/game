@@ -10,6 +10,7 @@ export type Units = Record<UnitType, number>;
 export interface BattleSide {
   player: string | null;      // null for a neutral garrison
   strength: number;
+  units: Units;               // the units that fought, before the losses, without the hero (0 of each: a hero alone, or an empty governorate)
 }
 
 export interface Battle {

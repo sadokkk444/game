@@ -68,13 +68,15 @@ namespace Game.Client.Tests
             Assert.AreEqual(steps.First(), Step.Room);
             CollectionAssert.IsSubsetOf(new[] { Step.SplitQuestion, Step.SplitPick, Step.Capital, Step.RoundQuestion, Step.Planning,
                                                 Step.Reveal, Step.Resolution, Step.RoundEnd, Step.MatchOver }, steps.Distinct());
-            Assert.AreEqual(TestKit.Received.Count(m => (string)m["type"] == "round-result"), resolved);
+            int InTheRecording(string type) => TestKit.Received.Count(m => (string)m["type"] == type);
+            Assert.AreEqual(InTheRecording("round-result"), resolved);
             Assert.AreEqual(resolved, ended);
-            Assert.AreEqual(2, reveals);
+            Assert.Greater(reveals, 0);
+            Assert.AreEqual(InTheRecording("reveal"), reveals);
             Assert.AreEqual(2, chats);
             Assert.AreEqual(2, session.Chat.Count);
             Assert.AreEqual("lets-go", session.Chat[0].Phrase, "newest first");
-            Assert.AreEqual(50, questions);
+            Assert.AreEqual(InTheRecording("question"), questions);
             Assert.AreEqual(session.Result.Ranking[0].Player, session.Result.Winner);
             Assert.AreEqual(ConnectionState.Online, session.Connection);
         }
