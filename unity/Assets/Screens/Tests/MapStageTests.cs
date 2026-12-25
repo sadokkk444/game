@@ -49,6 +49,54 @@ namespace Game.Screens.Tests
             Assert.AreEqual(-1, map.OwnerOf("goldfield"));
         }
 
+        [UnityTest]
+        public IEnumerator AfterTheSplitTheCameraStaysOverThePlayersLands()
+        {
+            Kit.FreshClient();
+            yield return Kit.LoadBoot();
+            yield return Kit.MapReady();
+            var map = MapView.Instance;
+            map.Show(true);
+            var free = new Rect(0.28f, 0.16f, 0.42f, 0.74f);
+            foreach (var (aspect, home, mine) in new[]
+            {
+                (20f / 9, "ravenwood", new[] { "ravenwood", "sunscar", "ironcrag", "goldfield" }),
+                (4f / 3, "icewall", new[] { "icewall", "redsand" }),
+            })
+            {
+                map.Camera.aspect = aspect;
+                foreach (var land in map.Lands) map.Own(land, mine.Contains(land) ? 0 : 1);
+                map.Settled = true;
+                foreach (var land in map.Lands) map.Stand(land, mine.Contains(land) ? new LandLife(MapView.PlayerColours[0], land == home, 3) : null);
+                map.Stay(mine, home, free);
+                Assert.AreEqual(home, map.Current, "it comes down on the capital");
+                CollectionAssert.AreEquivalent(mine, map.Small.Lands);
+                foreach (var land in mine.Append(home))
+                {
+                    Assert.AreEqual(land, map.Small.LandAt(map.Small.PointOf(land), 0.077f), "a tap on a town of the small map");
+                    map.FlyTo(land);
+                    yield return Kit.MapRests();
+                    Assert.AreEqual(land, map.Current);
+                    foreach (var (what, place) in new[] { ("name", map.NameOf(land)), ("number", map.NumberOf(land)) })
+                        Assert.IsTrue(free.Contains(place), $"the {what} of {land} is at {place} at {aspect:0.00}, not in the free part");
+                    Assert.IsTrue(map.SeenOnSmall.Contains(map.Small.PointOf(land)), "the frame on the small map is around the town");
+                }
+
+                // A lost land is left; the others stay as they were seen.
+                var kept = mine.Where(land => land != home).ToArray();
+                map.Stay(kept, null, free);
+                CollectionAssert.Contains(kept, map.Current);
+                yield return Kit.MapRests();
+
+                // With no land left the player sees the whole island.
+                map.Stay(new string[0], null, free);
+                Assert.IsNull(map.Current);
+                foreach (var land in map.Lands) Assert.IsTrue(free.Contains(map.PointOf(land)), $"{land} is outside the free part");
+                map.Settled = false;
+            }
+            map.Camera.ResetAspect();
+        }
+
         [Test]
         public void ThePlayersHaveTheSameColoursInTheListsAndOnTheMap()
         {

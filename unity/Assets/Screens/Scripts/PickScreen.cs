@@ -131,8 +131,7 @@ namespace Game.Screens
         {
             var map = Screens.Map.View;
             if (map == null) return;
-            foreach (var land in map.Lands)
-                map.Own(land, state.Governorates != null && state.Governorates.TryGetValue(land, out var g) && g.Owner != null ? Words.Colour(g.Owner) : -1);
+            Screens.Map.ShowMatch(state, false);
             map.Open(pickable);
             map.Chosen = capitalSent ?? chosen;
         }

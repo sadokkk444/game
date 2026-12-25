@@ -1,7 +1,9 @@
 // The 3D map behind the 2D screens: loads the Map scene next to the Boot scene as soon as the player is in a room, so that it is
 // ready for the first pick, and draws it only while a screen that lies on the map is shown.
 using System;
+using System.Linq;
 using Game.Map;
+using Game.Net;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -44,6 +46,36 @@ namespace Game.Screens
             panel.clearColor = !shown;
             root.EnableInClassList("on-map", shown);
         }
+
+        /// <summary>Shows a match: who owns each land and, once the lands are shared out, the towns and the armies. The player sees them where
+        /// the server gives them the exact units: on their own lands, their team mates', and those next to their Watchtower. Everywhere else
+        /// the map shows only the ground (#148).</summary>
+        public void ShowMatch(MatchStateView state, bool sharedOut)
+        {
+            var map = View;
+            if (map == null) return;
+            map.Settled = sharedOut;
+            foreach (var land in map.Lands)
+            {
+                GovernorateView now = null;
+                state.Governorates?.TryGetValue(land, out now);
+                map.Own(land, now?.Owner != null ? Words.Colour(now.Owner) : -1);
+                map.Stand(land, sharedOut && IsSeen(now)
+                    ? new LandLife(ColourOf(now.Owner), IsCapital(state, land), Army(now.Units.Total), state.Players?.FirstOrDefault(p => p.HeroAt == land)?.Hero)
+                    : null);
+            }
+        }
+
+        internal static Color ColourOf(string player) => MapView.PlayerColours[Mathf.Max(0, Words.Colour(player)) % MapView.PlayerColours.Length];
+
+        /// <summary>A land whose town and army the player sees.</summary>
+        internal static bool IsSeen(GovernorateView land) => land is { Owner: not null, Units: not null };
+
+        internal static bool IsCapital(MatchStateView state, string land) =>
+            state.Governorates != null && state.Governorates.TryGetValue(land, out var now) && now.Owner != null && state.Players?.FirstOrDefault(p => p.Id == now.Owner)?.Capital == land;
+
+        // Small, medium, large: ArmySize in docs/data-format.md.
+        private static int Army(int units) => units == 0 ? 0 : units <= 3 ? 1 : units <= 6 ? 2 : 3;
 
         /// <summary>A place on the panel (from the top left) as a share of the whole screen from the bottom left, as the map counts.</summary>
         public static Vector2 ToMap(VisualElement on, Vector2 place)

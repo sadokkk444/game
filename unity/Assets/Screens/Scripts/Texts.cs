@@ -161,10 +161,10 @@ namespace Game.Screens
             ["freeLand"] = new[] { "حرّة", "free" },
             ["ownedBy"] = new[] { "صاحبها: {name}", "owner: {name}" },
             ["landInfo"] = new[] { "{terrain} · القيمة {value} · {region}", "{terrain} · value {value} · {region}" },
-            ["mapLater"] = new[] { "شاشة مؤقتة: الخريطة ثلاثية الأبعاد تأخذ مكانها لاحقًا.", "A temporary screen: the 3D map takes its place later." },
 
             // Planning
             ["planningTitle"] = new[] { "التخطيط السري، الجولة {n}", "Secret planning, round {n}" },
+            ["ownLandsHint"] = new[] { "المس مدينة في الخريطة الصغيرة لتنزل إليها. اسحب لتتحرّك، وقرّب بإصبعين.", "Tap a town on the small map to go down to it. Drag to move, and pinch to zoom." },
             ["resourcesLeft"] = new[] { "متبقٍّ: هجوم {a} · دفاع {d}", "Left: attack {a} · defence {d}" },
             ["recruitUnit"] = new[] { "+ {unit}", "+ {unit}" },
             ["moves"] = new[] { "التحركات", "Moves" },
@@ -174,7 +174,6 @@ namespace Game.Screens
             ["training"] = new[] { "يتدرّب: {units}", "Training: {units}" },
             ["orders"] = new[] { "أوامرك", "Your orders" },
             ["noOrders"] = new[] { "لا أوامر: جيوشك تبقى في مكانها وتدافع.", "No orders: your armies stay and defend." },
-            ["remove"] = new[] { "حذف", "Remove" },
             ["winChance"] = new[] { "فرصة الفوز: {p}%", "Win chance: {p}%" },
             ["done"] = new[] { "انتهيت", "I'm done" },
             ["changeOrders"] = new[] { "تعديل أوامري", "Change my orders" },

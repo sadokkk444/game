@@ -669,6 +669,295 @@
     margin-bottom: 138px;
 }
 
+.map-panel .muted {
+    color: #b9ae95;
+}
+
+.map-panel .error-text {
+    color: #ff9c8f;
+}
+
+.map-panel .btn-small {
+    background-color: rgba(214, 173, 98, 0.14);
+    color: #f5ecd6;
+    border-width: 2px;
+    border-color: rgba(214, 173, 98, 0.75);
+    border-radius: 10px;
+}
+
+.map-panel .btn-small:hover,
+.map-panel .btn-small:active,
+.map-panel .btn-small.selected {
+    background-color: rgba(214, 173, 98, 0.42);
+}
+
+.map-panel .btn-small.btn-attack {
+    background-color: #a3202a;
+    border-color: #d9b060;
+    color: #fff3d8;
+}
+
+.map-panel .btn-small.btn-attack:hover,
+.map-panel .btn-small.btn-attack:active {
+    background-color: #c02c37;
+}
+
+/* ---------------------------------------------------------------- planning, on the 3D map */
+
+/* The small map in the left corner, the round and the time beside it, the orders on the right, and at the bottom the land the player looks
+   at. The same in both languages: a map has no direction. */
+.plan-columns {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.plan-corner {
+    width: 33.7%;
+    max-width: 412px;
+    flex-shrink: 0;
+    margin-right: 14px;
+    align-items: flex-start;
+}
+
+.plan-side {
+    width: 326px;
+    max-width: 26%;
+    flex-shrink: 0;
+    margin-left: 14px;
+    justify-content: space-between;
+}
+
+.plan-note,
+.rtl .plan-note {
+    align-self: center;
+    margin-top: 8px;
+    max-width: 760px;
+    padding: 4px 16px;
+    font-size: 20px;
+    -unity-text-align: middle-center;
+}
+
+/* The messages come up beside the town, not over it. */
+.planning .toasts {
+    align-items: flex-start;
+    padding-left: 18px;
+}
+
+.planning .toast,
+.planning.rtl .toast {
+    max-width: 412px;
+}
+
+/* What the panels leave to the map: it stays the same when the panel at the bottom grows. */
+.plan-free {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 60px;
+    bottom: 104px;
+}
+
+.plan-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-items: flex-end;
+}
+
+.plan-land {
+    max-width: 100%;
+    min-height: 92px;
+    padding: 6px 16px;
+    justify-content: center;
+}
+
+.plan-land-words {
+    min-width: 230px;
+    margin: 0 10px;
+}
+
+.plan-orders {
+    flex-shrink: 1;
+    margin-bottom: 14px;
+    padding: 8px 12px;
+}
+
+.plan-list {
+    flex-shrink: 1;
+}
+
+.plan-finish {
+    flex-shrink: 0;
+    padding: 6px 12px 8px 12px;
+}
+
+.plan-heading {
+    font-size: 26px;
+    -unity-font-style: bold;
+}
+
+.plan-resources {
+    font-size: 21px;
+    color: #e6c27a;
+    margin-bottom: 4px;
+}
+
+.map-panel .order-row {
+    border-color: rgba(205, 165, 88, 0.35);
+}
+
+.map-panel .order-remove {
+    min-width: 46px;
+    padding: 0;
+    background-color: rgba(163, 32, 42, 0.55);
+    border-color: rgba(214, 173, 98, 0.45);
+    font-size: 27px;
+}
+
+.plan-done {
+    min-width: 0;
+    margin: 6px 0 0 0;
+}
+
+.plan-done.again {
+    background-color: rgba(214, 173, 98, 0.2);
+}
+
+/* The towns' names and armies come when the camera is near enough. */
+.map-signs {
+    transition-property: opacity;
+    transition-duration: 0.3s;
+}
+
+.map-signs.away {
+    opacity: 0;
+    transition-duration: 0s;
+}
+
+/* The small map, and the towns' names and armies (Scripts/OwnLands.cs). */
+.small-map {
+    padding: 8px;
+}
+
+.small-map-picture {
+    overflow: hidden;
+}
+
+.small-map-dots {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.small-map-frame {
+    position: absolute;
+    border-width: 4px;
+    border-color: rgba(0, 0, 0, 0.5);
+    border-radius: 3px;
+}
+
+.small-map-frame-line {
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    right: -3px;
+    bottom: -3px;
+    border-width: 2px;
+    border-color: #ffffff;
+    border-radius: 3px;
+}
+
+.town-dot {
+    position: absolute;
+    translate: -50% -50%;
+    width: 38px;
+    height: 38px;
+    border-radius: 19px;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.85);
+    background-color: #cf2230;
+    align-items: center;
+    justify-content: center;
+}
+
+.town-dot.here {
+    width: 48px;
+    height: 48px;
+    border-radius: 24px;
+    border-width: 3px;
+    border-color: #ffd977;
+}
+
+.town-dot-units,
+.rtl .town-dot-units,
+.army-units,
+.rtl .army-units {
+    font-size: 21px;
+    -unity-font-style: bold;
+    color: #ffffff;
+    -unity-text-align: middle-center;
+}
+
+.town-dot .crown {
+    position: absolute;
+    left: 50%;
+    bottom: 86%;
+    width: 32px;
+    height: 26px;
+    translate: -50% 0;
+}
+
+.town-name {
+    position: absolute;
+    left: 0;
+    top: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 18px 2px 18px;
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: rgba(214, 173, 98, 0.55);
+    background-color: rgba(17, 20, 27, 0.8);
+}
+
+.rtl .town-name {
+    flex-direction: row-reverse;
+}
+
+.town-name .crown {
+    width: 28px;
+    height: 22px;
+    margin: 0 8px 0 0;
+}
+
+.rtl .town-name .crown {
+    margin: 0 0 0 8px;
+}
+
+.town-name-text {
+    font-size: 23px;
+    -unity-font-style: bold;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.army-units {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 50px;
+    height: 50px;
+    border-radius: 25px;
+    border-width: 3px;
+    border-color: #d6ad62;
+    background-color: #cf2230;
+    font-size: 26px;
+}
+
 /* ---------------------------------------------------------------- the end of the match */
 
 .winner {
