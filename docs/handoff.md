@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-25 — Yusf (@Yusf-afk), the heroes' voices (#106)
+- Done: each hero says a short line in English when picked, for example Korrik: "Iron does not apologize." Yusf made the six voices with ElevenLabs, on a paid plan. Tested in Unity with no window, not on a phone.
+- For Sadok: when you tap a hero, call `GameSound.Play(Sfx.HeroPick)` and `GameSound.PlayHero(id)`. If you show the line as text too, both languages are in `art/sound/README.md`, "The heroes' voices".
+- Next for Yusf: the Arabic voices. Until then the English one is heard in both languages.
+- It is on top of the sound player (#153), which is on top of the sounds (#146).
+
 ## 2026-12-25 — Yusf (@Yusf-afk), the sound player (#106)
 - Done: `unity/Assets/UI/Sound/` plays the 44 sounds and 7 music tracks. `GameSound.Play(Sfx.UiTap)`, `GameSound.Music(Track.Planning)`, and two switches, `MusicOn` and `SoundsOn`. It keeps the rules by itself: at most four sounds at once, great moments first, the music changes softly.
 - Tested in Unity with no window: rules, music, switches, and all the older tests. Not tried on a phone yet.
