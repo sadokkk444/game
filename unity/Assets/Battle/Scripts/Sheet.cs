@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game.Battle
 {
-    public enum Pose { Run, Step, Hit, Down }
+    public enum Pose { Run, Step, Hit, Down, Aim, Shot }
 
     public sealed class Sheet
     {
@@ -13,19 +13,22 @@ namespace Game.Battle
         [Serializable] private class File { public Part[] parts; }
 
         private readonly Part[] parts;
-        public readonly int[,] Men = new int[3, 3];             // [kind, view]: front, side, back; archers and cavalry only
-        public readonly int[,] Infantry = new int[2, 4];        // [0 goes right, seen from behind; 1 goes left, seen from the front, Pose]
-        public readonly bool[,] LooksRight = { { true, true, true }, { true, true, true }, { false, false, true } };
+        public readonly int[] Cavalry = new int[3];             // seen from the front, the side, the back
+        public readonly bool[] CavalryLooksRight = { false, false, true };
+        private readonly int[,,] foot = new int[2, 2, 6];       // [infantry, archer; goes right and seen from behind, goes left and seen from the front; Pose]
         public readonly int Banner, Arrow, Shadow;
         public readonly int[] Dust;
 
         public Sheet(string json)
         {
             parts = JsonUtility.FromJson<File>(json).parts;
-            string[] kinds = { "infantry", "archer", "cavalry" }, views = { "front", "side", "back" };
-            for (var k = 1; k < 3; k++) for (var v = 0; v < 3; v++) Men[k, v] = Find($"{kinds[k]}-{views[v]}");
-            string[] ways = { "far", "near" }, poses = { "run", "step", "hit", "down" };
-            for (var w = 0; w < 2; w++) for (var p = 0; p < 4; p++) Infantry[w, p] = Find($"infantry-{ways[w]}-{poses[p]}");
+            string[] kinds = { "infantry", "archer" }, views = { "front", "side", "back" };
+            for (var v = 0; v < 3; v++) Cavalry[v] = Find($"cavalry-{views[v]}");
+            string[] ways = { "far", "near" }, poses = { "run", "step", "hit", "down", "aim", "shot" };
+            for (var k = 0; k < 2; k++)
+                for (var w = 0; w < 2; w++)
+                    for (var p = 0; p < 6; p++)
+                        foot[k, w, p] = p < 2 || p < 4 == (k == 0) ? Find($"{kinds[k]}-{ways[w]}-{poses[p]}") : -1;
             (Banner, Arrow, Shadow) = (Find("banner"), Find("arrow"), Find("shadow"));
             Dust = new[] { Find("dust-0"), Find("dust-1"), Find("dust-2") };
         }
@@ -36,6 +39,7 @@ namespace Game.Battle
             return i >= 0 ? i : throw new ArgumentException($"soldiers.json has no {name}: {string.Join(", ", parts.Select(p => p.name))}");
         }
 
+        public int Foot(Kind kind, bool right, Pose pose) => foot[(int)kind, right ? 0 : 1, (int)pose];
         public float Metres(int part) => parts[part].metres;
         public float WidthPerHeight(int part) => parts[part].wide / parts[part].metres;
         /// <summary>Where the feet are, from the left (0) to the right (1) of the picture.</summary>

@@ -1,5 +1,5 @@
-"""Makes the soldiers of the battle close-up: the infantry from Yusf's infantry.webp, and stand-in archers and cavalry cut out of
-art/concept/units.jpg.
+"""Makes the soldiers of the battle close-up: the infantry and the archers from Yusf's infantry.webp and archer.webp, and stand-in cavalry cut
+out of art/concept/units.jpg.
 
     python art/battle/soldiers.py <output folder>
 
@@ -10,14 +10,11 @@ import json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage as nd
-from greenscreen import key, other_legs
+from greenscreen import area, key, other_legs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # name: box in units.jpg (left, top, right, bottom), height in metres, turned to face right?
 CUTS = {
-    'archer-front': ((580, 252, 688, 414), 1.85, False),
-    'archer-side': ((690, 258, 764, 414), 1.85, False),
-    'archer-back': ((778, 254, 852, 414), 1.85, False),
     'cavalry-front': ((906, 240, 1040, 420), 3.0, False),
     'cavalry-side': ((1052, 248, 1170, 420), 2.6, False),
     'cavalry-back': ((1194, 248, 1282, 420), 2.6, False),
@@ -25,7 +22,7 @@ CUTS = {
 }
 SCALE = 2
 
-# infantry.webp: 'far' is seen from behind and goes right, 'near' is seen from the front and goes left.
+# infantry.webp and archer.webp: 'far' is seen from behind and goes right, 'near' is seen from the front and goes left.
 # name: box (left, top, right, bottom), and where he stands, from left to right
 PIXELS_PER_METRE, SHRINK = 200, .72
 INFANTRY = {
@@ -43,8 +40,24 @@ STEPS = {
 }
 
 
-def infantry():
-    a = key(os.path.join(HERE, 'infantry.webp')); out = {}
+ARCHER = {
+    'archer-far-aim': ((60, 2, 330, 450), 200), 'archer-far-run': ((890, 55, 1212, 428), 1030),
+    'archer-near-aim': ((16, 462, 364, 914), 222), 'archer-near-shot': ((496, 472, 796, 919), 655), 'archer-near-run': ((902, 522, 1214, 914), 1050),
+}
+ARCHER_STEPS = {
+    'archer-far-step': ('archer-far-run', [(980, 300), (998, 270), (1022, 272), (1036, 308), (1048, 292), (1060, 285), (1072, 290), (1082, 282), (1097, 262), (1125, 262), (1150, 425), (890, 425), (890, 345), (950, 305)],
+                        [(1140, 190), (1150, 200), (1108, 262), (1096, 258)],
+                        [(128, 328), (136, 300), (175, 288), (205, 280), (250, 284), (262, 340), (262, 395), (298, 412), (298, 436), (240, 436), (222, 360), (212, 338), (170, 340), (150, 375), (136, 445), (100, 445), (100, 425), (122, 350)], (856, -34)),
+    'archer-near-step': ('archer-near-run', [(990, 762), (1010, 752), (1030, 762), (1048, 768), (1060, 762), (1080, 758), (1100, 752), (1125, 762), (1212, 762), (1212, 912), (950, 912)],
+                         [(960, 690), (975, 690), (1030, 756), (1020, 762)],
+                         [(156, 742), (170, 722), (198, 722), (215, 722), (240, 722), (262, 735), (277, 745), (288, 780), (303, 812), (312, 850), (326, 875), (326, 900), (285, 900), (285, 850), (245, 806), (190, 800), (180, 910), (90, 910), (95, 880), (130, 780)], (840, -6)),
+}
+# in Yusf's picture the bow floats beside the far archer who has just shot, so he is the aiming one, without the arrow
+ARROW = [[(194, 99), (277, 57), (281, 62), (200, 107)], [(296, 60), (296, 50), (318, 36), (328, 44), (306, 58)]]
+
+
+def sheet_of(file, figures, steps):
+    a = key(os.path.join(HERE, file)); out = {}
     def add(name, im, left, stands):
         # a neighbour's boot or spear that reaches into the box
         parts, n = nd.label(np.asarray(im)[..., 3] > 8, np.ones((3, 3)))
@@ -54,10 +67,14 @@ def infantry():
         box = im.getchannel('A').point(lambda v: 255 * (v > 60)).getbbox(); im = im.crop(box)
         small = im.convert('RGBa').resize((round(im.width * SHRINK), round(im.height * SHRINK)), Image.LANCZOS).convert('RGBA')
         out[name] = (small, im.height / PIXELS_PER_METRE, (stands - left - box[0]) / im.width)
-    for name, ((x0, y0, x1, y1), stands) in INFANTRY.items():
+    for name, ((x0, y0, x1, y1), stands) in figures.items():
         add(name, Image.fromarray(a[y0:y1, x0:x1].astype('uint8')), x0, stands)
-    for name, (of, legs, keep, legs2, move) in STEPS.items():
-        add(name, other_legs(a, INFANTRY[of][0], legs, keep, legs2, move), INFANTRY[of][0][0], INFANTRY[of][1])
+        if name == 'archer-far-aim':
+            b = a.copy()
+            for part in ARROW: b[..., 3] *= 1 - area(a.shape, part)
+            add('archer-far-shot', Image.fromarray(b[y0:y1, x0:x1].astype('uint8')), x0, stands)
+    for name, (of, legs, keep, legs2, move) in steps.items():
+        add(name, other_legs(a, figures[of][0], legs, keep, legs2, move), figures[of][0][0], figures[of][1])
     return out
 
 
@@ -124,7 +141,7 @@ def main():
     img = Image.open(os.path.join(HERE, '..', 'concept', 'units.jpg'))
     parts = {k: (cut(img, b), m) for k, (b, m, f) in CUTS.items()}
     parts.update(soft_things())
-    parts = {k: (*v, .5) for k, v in parts.items()} | infantry()
+    parts = {k: (*v, .5) for k, v in parts.items()} | sheet_of('infantry.webp', INFANTRY, STEPS) | sheet_of('archer.webp', ARCHER, ARCHER_STEPS)
     W = 2048; x = y = row = 0; place = {}
     for k, (im, m, _) in sorted(parts.items(), key=lambda p: -p[1][0].height):
         if x + im.width + 8 > W: x, y, row = 0, y + row + 8, 0

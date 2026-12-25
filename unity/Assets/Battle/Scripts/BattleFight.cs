@@ -24,6 +24,8 @@ namespace Game.Battle
     {
         public const float Seconds = 6f, Meet = 2.2f, Turn = 4.1f;     // the whole scene; the lines meet; one side gives way
 
+        private const int Volleys = 4;
+        private const float VolleyEvery = .85f;
         private const int FiguresPerUnit = 8, MostFigures = 72;
         private static readonly Vector3 Middle = new(2.4f, 0, 25f);
         private static readonly Vector3 Ahead = new Vector3(.80f, 0, .60f);          // from the near side to the far side
@@ -33,7 +35,7 @@ namespace Game.Battle
         {
             public Kind Kind; public int Side;
             public Vector3 Start, Front;
-            public float Phase, Pace, Arrive, Falls, Size;
+            public float Phase, Arrive, Falls, Size, Shoots;
             public bool Banner;
         }
 
@@ -75,8 +77,9 @@ namespace Game.Battle
                     {
                         var k = i - foot;
                         man.Kind = Kind.Archer;
-                        man.Front = man.Start = Middle + Along * ((k - (bows - 1) / 2f) * 1.6f + (side == 0 ? 1.5f : -1.5f)) - forward * (12.2f + (k % 2) * 1.3f + R(-.3f, .3f));
+                        man.Front = man.Start = Middle + Along * ((k - (bows - 1) / 2f) * 1.6f + (side == 0 ? 1.5f : -1.5f)) - forward * (9.6f + (k % 2) * 1.4f + R(-.3f, .3f));
                         man.Arrive = 0;
+                        man.Shoots = .35f + R(0, .35f);
                     }
                     else
                     {
@@ -91,10 +94,10 @@ namespace Game.Battle
                     if (!archer && !man.Banner && random.NextDouble() < army.Lost * (foot + bows + horses) / Mathf.Max(1f, foot + horses)) man.Falls = R(Meet + .25f, Turn + .3f);
                     men.Add(man);
                     if (archer)
-                        for (var volley = 0; volley < 4; volley++)
+                        for (var volley = 0; volley < Volleys; volley++)
                         {
                             var hit = Middle + Along * R(-6, 6) + forward * R(1.5f, 6f);
-                            arrows.Add((man.Start + Vector3.up * 1.5f, hit, .35f + volley * .8f + R(0, .3f), 1.1f + R(-.1f, .15f)));
+                            arrows.Add((man.Start + new Vector3(side == 0 ? .6f : -.8f, 1.8f, 0), hit, man.Shoots + volley * VolleyEvery, 1.1f + R(-.1f, .15f)));
                         }
                     if (man.Kind == Kind.Cavalry)
                         for (var p = 0; p < 14; p++)
@@ -146,7 +149,7 @@ namespace Game.Battle
             var heading = forward;
             float lean = 0, alpha = 1, up = 0, bright = 1;
             var falling = t - man.Falls;
-            var foot = man.Kind == Kind.Infantry;
+            var foot = man.Kind != Kind.Cavalry;
             var pose = Mathf.Sin(t * 9 + man.Phase) > 0 ? Pose.Run : Pose.Step;  // two steps, one after the other
             if (falling > 0 && foot)                                            // leans over, then lies where he fell
             {
@@ -171,7 +174,14 @@ namespace Game.Battle
                 if (foot) (up, lean) = (Mathf.Abs(Mathf.Sin(step)) * .06f, Mathf.Sin(step) * 1.5f);
                 else (up, lean) = (Mathf.Abs(Mathf.Sin(step)) * (man.Kind == Kind.Cavalry ? .2f : .07f), Mathf.Sin(step) * (man.Kind == Kind.Cavalry ? 5 : 2.5f) + (man.Side == 0 ? 4 : -4));
             }
-            else if (man.Kind != Kind.Archer && t < Turn)                       // the fight: short pushes forward
+            else if (man.Kind == Kind.Archer)                                   // aims, shoots, takes the next arrow
+            {
+                var since = t - man.Shoots;
+                var last = since > (Volleys - 1) * VolleyEvery;
+                pose = since >= 0 && (last || since % VolleyEvery < .38f) ? Pose.Shot : Pose.Aim;
+                lean = (man.Side == 0 ? 0 : 7) + (pose == Pose.Shot ? 0 : Mathf.Sin(t * 5 + man.Phase) * .7f);
+            }
+            else if (t < Turn)                                                                        // the fight: short pushes forward
             {
                 var beat = Mathf.Sin((t - man.Arrive) * 7.5f + man.Phase);
                 at += forward * (Mathf.Max(0, beat) * .55f - .15f);
@@ -182,11 +192,12 @@ namespace Game.Battle
             if (falling <= 0 && after > 0)
             {
                 var step = t * 10 + man.Phase;
-                if (won) at += forward * (Mathf.Min(after, 1.6f) * (man.Kind == Kind.Archer ? .3f : 1.3f));
-                else { at -= forward * (after * after * 1.1f + after * 1.6f); heading = -forward; }
+                if (won && man.Kind == Kind.Archer) after = 1.6f;                // the archers stay where they are
+                else if (won) at += forward * (Mathf.Min(after, 1.6f) * 1.3f);
+                if (!won) { at -= forward * (after * after * 1.1f + after * 1.6f); heading = -forward; pose = Mathf.Sin(step) > 0 ? Pose.Run : Pose.Step; }
                 if (!won || after < 1.6f) { up = Mathf.Abs(Mathf.Sin(step)) * .1f; lean = Mathf.Sin(step) * 3; }
                 else up = Mathf.Abs(Mathf.Sin(t * 6 + man.Phase)) * .16f;       // the winners cheer
-                if (won && after >= 1.6f) pose = Pose.Step;
+                if (won && after >= 1.6f && man.Kind == Kind.Infantry) pose = Pose.Step;
             }
             // which of the three pictures: how the man is turned, seen from the camera
             var look = at - eye; look.y = 0;
@@ -194,8 +205,8 @@ namespace Game.Battle
             var side = Mathf.Abs(turn);
             var view = side < 48 ? 2 : side > 128 ? 0 : 1;
             var right = turn > 0;
-            var part = foot ? sheet.Infantry[heading.x > 0 ? 0 : 1, (int)pose] : sheet.Men[(int)man.Kind, view];
-            var flip = !foot && sheet.LooksRight[(int)man.Kind, view] != right;
+            var part = foot ? sheet.Foot(man.Kind, heading.x > 0, pose) : sheet.Cavalry[view];
+            var flip = !foot && sheet.CavalryLooksRight[view] != right;
             var shadow = man.Kind == Kind.Cavalry ? 4.2f : 2.6f;
             into.Add(new Figure { Part = sheet.Shadow, At = at + new Vector3(-.25f, .02f, -.05f), Size = shadow, Alpha = alpha * .95f, Bright = 1, Flat = true, Side = -1 });
             into.Add(new Figure { Part = part, At = at + Vector3.up * up, Size = sheet.Metres(part) * man.Size, Lean = lean, Alpha = alpha, Bright = bright, Flip = flip, Down = falling > 0, Side = man.Side });
