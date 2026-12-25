@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-25 — Sadok (@sadokkk444), after the split a player plans on the map, over their own lands (#148)
+- Done: planning is on the 3D map. The camera comes down on the capital and stays over the player's lands, a small map of their towns goes from one to another, towns and companies of soldiers stand on the lands, and the ground is natural again with the owner's colour only around their lands. How it works: `unity/README.md`, "Planning on the map" and "After the split". The rules, the server and the data format are unchanged.
+- Tested in Unity with the recorded match and with bots on the local server, also together with #145, #146 and #147. The speed on a phone is not measured yet.
+- Answers for Yusf: yes to the sound player in `Assets/UI/`; yes to the units of each type in a battle's result (next, in its own PR); battle close-ups: the player chooses, by tapping a battle on the map. `MapView.FlyTo(land)` goes down to any land. Sadok wants to see and hear #145, #146 and #147 himself before they are merged.
+- Next: the units in a battle's result, then orders by touch on the map, then figures for archers and cavalry (every army is infantry for now).
+
 ## 2026-12-24 — Sadok (@sadokkk444), the match starts on the 3D map: borders, owners' colours, choosing by touch (#143)
 - The split and the capital are now played on the map: clear borders for the 30 lands, each owner's colour over their land, the lands you may pick glow, a tap shows a land's name and value, a button confirms. How it works: `unity/README.md`, "On the map" and "The match on the map".
 - In your area, Yusf, on Sadok's decision: new `MapView.cs`, `LandMarks.cs`, `Marks.shader` and `Data/borders.png` in `Assets/Map/`, and new player colours (see `docs/decisions.md`).
