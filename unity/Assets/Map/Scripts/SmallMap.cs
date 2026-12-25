@@ -18,7 +18,7 @@ namespace Game.Map
         private static readonly int PhotoId = Shader.PropertyToID("_Photo"), MaskId = Shader.PropertyToID("_Mask"), AreaId = Shader.PropertyToID("_Area"), OwnerId = Shader.PropertyToID("_Owner");
 
         private readonly SeenLands seen;
-        private readonly Material material;
+        private Material material;                                  // a copy: the small map's own colour and area don't belong into the project's file
         private readonly Camera camera;
         private readonly byte[] pixels = new byte[SeenLands.Width * SeenLands.Height * 2];
         private readonly bool[] mine;
@@ -32,7 +32,7 @@ namespace Game.Map
 
         internal SmallMap(SeenLands seen, Material material, Camera camera)
         {
-            (this.seen, this.material, this.camera) = (seen, material, camera);
+            (this.seen, this.material, this.camera) = (seen, new Material(material), camera);
             mine = new bool[seen.Many];
             camera.enabled = false;
         }
@@ -189,15 +189,16 @@ namespace Game.Map
             Forget(ref photo);
             Forget(ref shown);
             Forget(ref mask);
+            Forget(ref material);
         }
 
-        private static void Forget<T>(ref T picture) where T : Texture
+        private static void Forget<T>(ref T thing) where T : UnityEngine.Object
         {
-            if (picture == null) return;
-            if (picture is RenderTexture target) target.Release();
-            if (Application.isPlaying) UnityEngine.Object.Destroy(picture);
-            else UnityEngine.Object.DestroyImmediate(picture);
-            picture = null;
+            if (thing == null) return;
+            if (thing is RenderTexture target) target.Release();
+            if (Application.isPlaying) UnityEngine.Object.Destroy(thing);
+            else UnityEngine.Object.DestroyImmediate(thing);
+            thing = null;
         }
     }
 }

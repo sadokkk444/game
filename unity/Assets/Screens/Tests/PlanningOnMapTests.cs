@@ -55,9 +55,20 @@ namespace Game.Screens.Tests
                 // Towns and armies stand where the server gives the exact army, and nowhere else.
                 var dressing = Object.FindFirstObjectByType<MapDressing>();
                 foreach (var (land, now) in State.Governorates)
-                    Assert.AreEqual(now.Owner != null && now.Units != null, dressing.LifeOf(land) != null, $"a town on {land}");
+                    Assert.AreEqual(now.Units != null, dressing.LifeOf(land) != null, $"a town on {land}");
                 CollectionAssert.IsSubsetOf(Mine, State.Governorates.Keys.Where(land => dressing.LifeOf(land) != null));
                 Assert.AreEqual(Mine.Count, planning.Query(className: "town-dot").ToList().Count(d => !d.ClassListContains("hidden")), "the towns on the small map");
+
+                // A Watchtower also shows the town of a land that is nobody's, with its garrison.
+                var (nobodys, neutral) = State.Governorates.First(g => g.Value.Owner == null && g.Value.Units == null);
+                neutral.Units = new Units(2, 0, 0);
+                ScreensController.Instance.RefreshCurrent();
+                Assert.AreEqual(1, dressing.LifeOf(nobodys)?.Army, "a small garrison");
+                CollectionAssert.DoesNotContain(MapView.PlayerColours, dressing.LifeOf(nobodys).Value.Colour, "in no player's colour");
+                Assert.IsTrue(planning.Query<Label>(className: "town-name-text").ToList().Any(l => l.text == Words.Land(nobodys)), "its name");
+                neutral.Units = null;
+                ScreensController.Instance.RefreshCurrent();
+                Assert.IsNull(dressing.LifeOf(nobodys));
 
                 // From town to town on the small map.
                 foreach (var land in Mine)
@@ -67,6 +78,8 @@ namespace Game.Screens.Tests
                     yield return Kit.MapRests();
                     Assert.AreEqual(Words.Land(land), InPanel);
                     Assert.IsTrue(free.Contains(Map.NumberOf(land)), $"the army of {land} is under a panel");
+                    Assert.IsTrue(planning.Query<Label>(className: "town-name-text").ToList().Any(l => l.text == Words.Land(land) && Kit.IsSeen(l)), $"the name of {land} is not on the map");
+                    Assert.IsTrue(Kit.IsSeen(planning.Q(className: "small-map-picture")), "the small map is hidden");
                     var signs = planning.Q("signs").Children().ToList();   // a name, its number, the next name...
                     for (var i = 0; i < signs.Count; i += 2)
                         if (signs[i].resolvedStyle.visibility == Visibility.Visible && signs[i + 1].resolvedStyle.visibility == Visibility.Visible)
@@ -166,9 +179,58 @@ namespace Game.Screens.Tests
             }
         }
 
+        /// <summary>However far apart the player's towns are, and however little room the screen leaves: each number on the small map can be read.</summary>
+        [UnityTest, PrebuildSetup(typeof(RecordingSetup)), PostBuildCleanup(typeof(RecordingSetup))]
+        public IEnumerator NoNumberOnTheSmallMapCoversAnother()
+        {
+            var screens = new[] { new Vector2Int(1600, 720), new Vector2Int(1280, 720), new Vector2Int(1024, 768) }.Select(s => new RenderTexture(s.x, s.y, 24)).ToList();
+            try
+            {
+                client = Kit.FreshClient();
+                yield return Kit.LoadBoot();
+                yield return Kit.MapReady();
+                planning = Kit.Screen("planning");
+                var (smallest, looked) = (1f, 0);
+                for (var round = 1; round <= 8; round++)
+                {
+                    yield return NextPlanning();
+                    if (Mine.Count == 0) break;                    // they have lost the war
+                    looked++;
+                    foreach (var screen in screens)
+                    {
+                        ScreensController.Instance.RenderTo(screen);
+                        for (var i = 0; i < 4; i++) yield return null;
+                        for (var end = Time.realtimeSinceStartup + 10; !Kit.IsSeen(planning.Q(className: "small-map-picture")) && Time.realtimeSinceStartup < end;) yield return null;   // its first picture
+                        yield return null;
+                        var dots = planning.Query(className: "town-dot").ToList().Where(d => !d.ClassListContains("hidden")).ToList();
+                        Assert.AreEqual(Mine.Count, dots.Count);
+                        smallest = Mathf.Min(smallest, dots[0].resolvedStyle.scale.value.x);
+                        // The digits themselves, not the box around them.
+                        var digits = dots.Select(d => d.Q<Label>()).Select(l => (l.text, seen: Around(l.worldBound.center, l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined) * l.worldTransform.lossyScale * new Vector2(1, 0.7f)))).ToList();
+                        for (var a = 0; a < dots.Count; a++)
+                        for (var b = 0; b < dots.Count; b++)
+                            if (a != b) Assert.IsFalse(Round(dots[b].worldBound).Overlaps(digits[a].seen), $"round {round}, {screen.width} x {screen.height}: number {digits[b].text} covers {digits[a].text}");
+                    }
+                    while (client.Step == Step.Planning) client.NextRecordedMessage();
+                    yield return null;
+                }
+                Assert.That(looked, Is.GreaterThanOrEqualTo(4), "rounds with lands of their own");
+                Debug.Log($"The numbers on the small map: down to {smallest:0.00} of their size, in {looked} rounds");
+            }
+            finally
+            {
+                if (ScreensController.Instance != null) ScreensController.Instance.RenderTo(null);
+                foreach (var screen in screens) screen.Release();
+                Kit.FreshClient();
+            }
+        }
+
+        private static Rect Around(Vector2 middle, Vector2 size) => new(middle - size / 2, size);
+        private static Rect Round(Rect box) => Around(box.center, box.size * 0.8f);   // a dot is round: its corners cover nothing
+
         private IEnumerator NextPlanning()
         {
-            for (var i = 0; i < 5000 && !(client.Step == Step.Planning && client.Checked?.Options != null); i++) client.NextRecordedMessage();
+            yield return Kit.AtFrameStart(() => { for (var i = 0; i < 5000 && !(client.Step == Step.Planning && client.Checked?.Options != null); i++) client.NextRecordedMessage(); });
             Assert.AreEqual(Step.Planning, client.Step);
             for (var i = 0; i < 4; i++) yield return null;   // the panels are laid out, then the map knows its free part
         }

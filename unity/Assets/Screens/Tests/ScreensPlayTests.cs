@@ -123,6 +123,27 @@ namespace Game.Screens.Tests
 
         public static VisualElement Screen(string name) => ScreensController.Instance.Root.Q(name);
 
+        /// <summary>Does something at the start of the next frame, before the screens have their turn: there a real match hands over the
+        /// server's messages. A screen that opens then is not laid out yet in its first frame.</summary>
+        public static IEnumerator AtFrameStart(Action act)
+        {
+            var start = Object.FindFirstObjectByType<FrameStart>();
+            if (start == null) start = new GameObject("FrameStart").AddComponent<FrameStart>();
+            var done = false;
+            start.Next = () => { act(); done = true; };
+            yield return null;
+            Assert.IsTrue(done, "it did not run");
+        }
+
+        /// <summary>Whether the player sees it: it and all it lies in are shown, and it has a size.</summary>
+        public static bool IsSeen(VisualElement part)
+        {
+            if (part == null || part.resolvedStyle.visibility != Visibility.Visible || !(part.worldBound.width > 0) || !(part.worldBound.height > 0)) return false;
+            for (var e = part; e != null; e = e.hierarchy.parent)
+                if (e.resolvedStyle.display == DisplayStyle.None) return false;
+            return true;
+        }
+
         public static void SaveShot(RenderTexture texture, string name)
         {
             Directory.CreateDirectory(ShotsFolder);
@@ -351,7 +372,7 @@ namespace Game.Screens.Tests
     [Explicit, Category("LocalServer")]
     public sealed class LocalMatchScreens
     {
-        [UnityTest, PrebuildSetup(typeof(LocalServerSetup)), PostBuildCleanup(typeof(LocalServerSetup))]
+        [UnityTest, Timeout(6 * 60 * 1000), PrebuildSetup(typeof(LocalServerSetup)), PostBuildCleanup(typeof(LocalServerSetup))]
         public IEnumerator AMatchAgainstBotsThroughTheScreens()
         {
             var errors = new List<string>();

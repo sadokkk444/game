@@ -48,8 +48,8 @@ namespace Game.Screens
         }
 
         /// <summary>Shows a match: who owns each land and, once the lands are shared out, the towns and the armies. The player sees them where
-        /// the server gives them the exact units: on their own lands, their team mates', and those next to their Watchtower. Everywhere else
-        /// the map shows only the ground (#148).</summary>
+        /// the server gives them the exact units: on their own lands, their team mates', and those next to their Watchtower, nobody's too.
+        /// Everywhere else the map shows only the ground (#148).</summary>
         public void ShowMatch(MatchStateView state, bool sharedOut)
         {
             var map = View;
@@ -66,10 +66,13 @@ namespace Game.Screens
             }
         }
 
-        internal static Color ColourOf(string player) => MapView.PlayerColours[Mathf.Max(0, Words.Colour(player)) % MapView.PlayerColours.Length];
+        private static readonly Color Neutral = new Color32(0x9a, 0x92, 0x80, 0xff);
+
+        /// <summary>A player's colour; a neutral garrison (null) wears undyed cloth.</summary>
+        internal static Color ColourOf(string player) => player == null ? Neutral : MapView.PlayerColours[Mathf.Max(0, Words.Colour(player)) % MapView.PlayerColours.Length];
 
         /// <summary>A land whose town and army the player sees.</summary>
-        internal static bool IsSeen(GovernorateView land) => land is { Owner: not null, Units: not null };
+        internal static bool IsSeen(GovernorateView land) => land is { Units: not null };
 
         internal static bool IsCapital(MatchStateView state, string land) =>
             state.Governorates != null && state.Governorates.TryGetValue(land, out var now) && now.Owner != null && state.Players?.FirstOrDefault(p => p.Id == now.Owner)?.Capital == land;

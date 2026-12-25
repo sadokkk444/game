@@ -26,6 +26,7 @@ namespace Game.Screens
         private const float Highest = 262, Edge = 20;      // of the small map, in panel units; its width is what its corner leaves beside its edge
         private const float Reach = 0.077f;                // how near a town a tap on it counts, as a share of its width
         private const float Gap = 5;                       // between a name and a number, in panel units
+        private const float Beside = 43, Smallest = 0.62f; // how far apart two numbers on the small map stand side by side, in panel units, and how small they get when their towns are nearer
 
         private sealed class Sign
         {
@@ -107,6 +108,7 @@ namespace Game.Screens
             foreach (var part in new[] { sign.Name, sign.Units })
             {
                 part.usageHints = UsageHints.DynamicTransform;   // they move with the map, every frame
+                part.style.visibility = Visibility.Hidden;       // until it has its place
                 part.pickingMode = PickingMode.Ignore;
             }
             return sign;
@@ -116,10 +118,10 @@ namespace Game.Screens
         public void EveryFrame()
         {
             var view = map();
-            var ready = view != null && view.Current != null && signs.panel != null && signs.worldBound.width > 0;
+            var ready = view != null && view.Current != null;
             UI.Show(signs, ready);
             UI.Show(small, ready && view.Small.Picture != null);
-            if (!ready) return;
+            if (!ready || signs.panel == null || !(signs.worldBound.width > 0)) return;   // in the first frame of the screen nothing has its size yet
             signs.EnableInClassList("away", view.FarAway);
             foreach (var (land, sign) in lands)
             {
@@ -168,11 +170,17 @@ namespace Game.Screens
                 shown = view.Small.Picture;
                 picture.style.backgroundImage = shown == null ? new StyleBackground(StyleKeyword.None) : Background.FromRenderTexture((RenderTexture)shown);
             }
+            var apart = Beside;
+            foreach (var (land, sign) in lands)
+            foreach (var (other, second) in lands)
+                if (sign.Mine && second.Mine && land != other) apart = Mathf.Min(apart, Vector2.Scale(view.Small.PointOf(land) - view.Small.PointOf(other), size).magnitude);
+            var scale = new Scale(Vector2.one * Mathf.Max(Smallest, apart / Beside));
             foreach (var (land, sign) in lands)
             {
                 if (!sign.Mine) continue;
                 var at = view.Small.PointOf(land);
                 (sign.Dot.style.left, sign.Dot.style.top) = (Length.Percent(at.x * 100), Length.Percent((1 - at.y) * 100));
+                sign.Dot.style.scale = scale;
                 sign.Dot.EnableInClassList("here", land == view.Current);
             }
             var seen = view.SeenOnSmall;
