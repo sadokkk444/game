@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-25 — Yusf (@Yusf-afk), the sound player (#106)
+- Done: `unity/Assets/UI/Sound/` plays the 44 sounds and 7 music tracks. `GameSound.Play(Sfx.UiTap)`, `GameSound.Music(Track.Planning)`, and two switches, `MusicOn` and `SoundsOn`. It keeps the rules by itself: at most four sounds at once, great moments first, the music changes softly.
+- Tested in Unity with no window: rules, music, switches, and all the older tests. Not tried on a phone yet.
+- For Sadok: please call it from your screens. The list of calls, with the music for each step, is in `art/sound/README.md`, "How the app plays them". The settings need two buttons, music and sounds.
+- It is on top of the sounds (#146): merge that one first.
+
 ## 2026-12-25 — Yusf (@Yusf-afk), the game's music and sounds (#106)
 - Done: 44 sounds and 7 music tracks in `unity/Assets/Art/Sound/`, about 8 MB. Yusf listened to all of them and said they're all good. `art/sound/README.md` says when each one plays.
 - All made from free CC0 packs: allowed in a commercial game and in our public repository. `art/sound/build.py` makes them again.

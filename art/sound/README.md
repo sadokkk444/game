@@ -1,6 +1,6 @@
 # The game's sounds
 
-Every music track and sound the game needs (#106), written from `docs/design-v0.5.md`, the screens and the server's messages in `docs/data-format.md`. Nothing is made yet.
+Every music track and sound the game needs (#106), written from `docs/design-v0.5.md`, the screens and the server's messages in `docs/data-format.md`. All of the first version is made, and the app has a player for it: see "How the app plays them".
 
 **Style:** epic orchestral medieval fantasy: drums, horns, strings, real wood, metal and stone. Not cartoon, no electronic beeps. No voices and no words, so the same files work in Arabic and English.
 
@@ -127,8 +127,42 @@ Played when everyone sees the spell in the round's results.
 - **A sound never gives away a secret.** Until the round's results, a player only hears their own orders. A phantom army sounds exactly like a real one, for its owner's neighbours too.
 - **Not everything at once.** At most 4 sounds together, and the same sound at most once every 0.1 s: ten battles must not become noise. `capital-fell`, `great-war` and the endings come first.
 - **Your own battles are louder;** other players' battles play at half volume.
-- **Music goes down** by about half while a question is on screen, and for a moment under `capital-fell` and `great-war`.
+- **Music goes down** while a question is on screen (`music-question` is made quieter than the others), and for a moment under `capital-fell` and `great-war`.
 - **Two switches in the settings:** music and sounds. The game must be fully playable without sound: every sound goes with something visible.
+
+## How the app plays them
+
+The player is in `unity/Assets/UI/Sound/`. It makes itself when the app starts, so nothing has to be put in a scene, and it keeps the rules above by itself. The screens only say what happens (the assembly is `Game.Sound`):
+
+```csharp
+using Game.Sound;
+
+GameSound.Play(Sfx.UiTap);                          // Sfx.AnswerRight is answer-right.ogg
+GameSound.Play(Sfx.Battle, GameSound.Others);       // another player's battle, half as loud
+GameSound.PlaySpell("tivor");                       // a hero's spell, by the hero's id
+GameSound.Loop(Sfx.March);                          // while armies walk
+GameSound.StopLoop();
+GameSound.Music(Track.Planning);                    // changes softly; asking again for the same one does nothing
+GameSound.Music(null);                              // silence
+GameSound.MusicOn = false;                          // the two switches of the settings, kept on the phone
+GameSound.SoundsOn = false;
+```
+
+The music for each `Step` of the game client:
+
+| Step | Music |
+|---|---|
+| `Home`, `Room` | `Track.Home` |
+| `SplitQuestion`, `RoundQuestion` | `Track.Question` |
+| `SplitPick`, `Capital`, `Planning`, `Reveal`, `RoundEnd` | `Track.Planning`, or `Track.GreatWar` in the last 3 minutes |
+| `Resolution` | `Track.Battle`, or `Track.GreatWar` in the last 3 minutes |
+| `MatchOver` | `Track.Victory` if the player won, or else `Track.Defeat`: once, then silence |
+
+- Call `Play` when something happens, not each time a screen is drawn again: a screen's `Refresh` runs many times.
+- Everything may be called with the switches off: it is just silent.
+- **A new sound:** put the file in `unity/Assets/Art/Sound/`, add its name to `Sfx` or `Track` in `Sounds.cs`, then **Game → Sound → Collect Sounds**. A test fails when one of the three is missing.
+- **To hear it without playing a match:** the test `Game.Sound.Tests.SoundPlayTests.ARoundByEar` records a short round in `unity/Logs/Sound/round.wav`. It runs only when asked, in play mode.
+- Two starting values, to tune by ear on a phone: the music plays at half volume under the sounds, and goes down to about a third of that under `capital-fell` and `great-war` (`SoundPlayer.cs`).
 
 ## Files
 
