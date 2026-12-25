@@ -1,6 +1,7 @@
 // Game > Map > Bake (#138): works out ahead what the map needs, so that a phone only has to read it: where every tree and stone
 // stands, the river, the distance to the shore, the lands' far versions (Data/map.bytes), and the light on the ground
-// (Data/shade.png: the sun never moves, so neither do the shadows), and how far each point is from the borders (Data/borders.png). Run it after lands.glb, props.json or river.json
+// (Data/shade.png: the sun never moves, so neither do the shadows), how far each point is from the borders (Data/borders.png), and
+// where a town and its army have room on each land (#148). Run it after lands.glb, props.json, river.json, towns.json, biomes.png or peaks.png
 // change; a test says so when it was forgotten. The spots are Yusf's (art/map/fantasy/3d), same seeds, so the map
 // looks the same every time. In batch mode: -executeMethod Game.Map.EditorTools.MapBake.Run
 using System.Collections.Generic;
@@ -21,7 +22,8 @@ namespace Game.Map.EditorTools
         public const string Shade = MapSetup.Folder + "/Data/shade.png", Borders = MapSetup.Folder + "/Data/borders.png";
         public const float BorderMax = 0.5f;                 // map units; Shaders/Marks.shader has it too
         private const string PropsJson = MapSetup.Folder + "/Data/props.json", RiverJson = MapSetup.Folder + "/Data/river.json", TreesJson = MapSetup.Folder + "/Data/trees.json";
-        private const int BakeVersion = 5;                   // one more when this file changes what it makes
+        private const string TownsJson = MapSetup.Folder + "/Data/towns.json", Biomes = MapSetup.Folder + "/Data/biomes.png", Peaks = MapSetup.Folder + "/Data/peaks.png";
+        private const int BakeVersion = 6;                   // one more when this file changes what it makes
         private const float FarGround = 0.17f, FarCliff = 0.30f;   // how much of the triangles is left far away
 
         /// <summary>A fingerprint of everything the bake starts from.</summary>
@@ -29,7 +31,7 @@ namespace Game.Map.EditorTools
         {
             using var sha = SHA256.Create();
             var all = new List<byte>();
-            foreach (var path in new[] { MapSetup.Glb, PropsJson, RiverJson, TreesJson }) all.AddRange(sha.ComputeHash(System.IO.File.ReadAllBytes(path)));
+            foreach (var path in new[] { MapSetup.Glb, PropsJson, RiverJson, TreesJson, TownsJson, Biomes, Peaks }) all.AddRange(sha.ComputeHash(System.IO.File.ReadAllBytes(path)));
             all.Add(BakeVersion);
             return System.BitConverter.ToString(sha.ComputeHash(all.ToArray())).Replace("-", "").Substring(0, 24);
         }
@@ -56,9 +58,11 @@ namespace Game.Map.EditorTools
                 InTheHillsShadow(file);
                 Coast(file);
                 file.Lands = FarLands(map.transform);
+                Sites(file, map.transform, path);
+                Edges(map.transform, file);
+                See(file);
                 System.IO.File.WriteAllBytes(File, file.Write());
                 Light(file);
-                Edges(map.transform, grid);
                 int far = file.Lands.Sum(l => l.Triangles.Sum(t => t.Length / 3)), near = map.GetComponentsInChildren<MeshFilter>().Sum(f => (int)(f.sharedMesh.triangles.Length / 3));
                 Debug.Log($"Map: baked in {watch.Elapsed.TotalSeconds:0.0} s: {file.TreesAndRocks} trees and rocks, {file.Boulders} boulders, {file.Props.Length} props in all, "
                     + $"lands {near} -> {far} triangles, map.bytes {new FileInfo(File).Length / 1024} KB, shade.png {new FileInfo(Shade).Length / 1024} KB");
@@ -350,12 +354,15 @@ namespace Game.Map.EditorTools
 
         // ------------------------------------------------------------ the borders
 
-        /// <summary>borders.png, seen from above like ground.jpg: how far each point is from the nearest border between two lands (red) and
-        /// from the nearest coast (green), up to BorderMax. Measured to the outlines of the lands themselves, so the lines are smooth.</summary>
-        private static void Edges(Transform map, LandGrid grid)
+        /// <summary>borders.png, seen from above like ground.jpg: how far each point is from the nearest border between two lands (red), from the
+        /// nearest coast (green) and from the next border (blue), up to BorderMax. Measured to the outlines of the lands themselves, so the lines
+        /// are smooth. Which borders these are goes into map.bytes.</summary>
+        private static void Edges(Transform map, MapFile file)
         {
             const int w = 2048, h = 1152;
             const float cell = 24f / w;
+            var grid = file.Grid;
+            var pairs = new List<(byte one, byte other)> { default };        // the borders, numbered from 1: which two lands meet there
             var border = new Lines();
             var coast = new Lines();
             foreach (var filter in map.GetComponentsInChildren<MeshFilter>())
@@ -386,7 +393,13 @@ namespace Game.Map.EditorTools
                     Vector2 from = new(p[a].x, p[a].z), to = new(p[b].x, p[b].z), middle = (from + to) / 2;
                     var side = new Vector2(-(to - from).y, (to - from).x).normalized * 0.04f;
                     string one = grid.LandAt(middle.x + side.x, middle.y + side.y), other = grid.LandAt(middle.x - side.x, middle.y - side.y);
-                    if (one != null && other != null && one != other) border.Add(from, to);
+                    if (one != null && other != null && one != other)
+                    {
+                        byte a1 = (byte)System.Array.IndexOf(grid.Lands, one), b1 = (byte)System.Array.IndexOf(grid.Lands, other);
+                        var pair = (System.Math.Min(a1, b1), System.Math.Max(a1, b1));
+                        if (!pairs.Contains(pair)) pairs.Add(pair);
+                        border.Add(from, to, (byte)pairs.IndexOf(pair));
+                    }
                     else if (one != other || cliff.Contains(place[a]) && cliff.Contains(place[b])) coast.Add(from, to);   // the rest is a fold of the mesh
                 }
             }
@@ -396,25 +409,37 @@ namespace Game.Map.EditorTools
                 for (var x = 0; x < w; x++)
                 {
                     var at = new Vector2(-12f + (x + 0.5f) * cell, -6.75f + (y + 0.5f) * cell);
-                    image[y * w + x] = new Color32(border.Share(at), coast.Share(at), 0, 255);
+                    var (first, _, next, _) = border.Two(at);
+                    image[y * w + x] = new Color32(first, coast.Two(at).far, next, 255);
+                }
+            });
+            file.Borders = pairs.ToArray();
+            file.Fronts = new byte[MapFile.FrontsWidth * MapFile.FrontsDepth * 2];
+            const float wide = 24f / MapFile.FrontsWidth;
+            Parallel.For(0, MapFile.FrontsDepth, y =>
+            {
+                for (var x = 0; x < MapFile.FrontsWidth; x++)
+                {
+                    var i = (y * MapFile.FrontsWidth + x) * 2;
+                    (_, file.Fronts[i], _, file.Fronts[i + 1]) = border.Two(new Vector2(-12f + (x + 0.5f) * wide, -6.75f + (y + 0.5f) * wide));
                 }
             });
             var picture = new Texture2D(w, h, TextureFormat.RGB24, false, true);
             picture.SetPixels32(image);
             System.IO.File.WriteAllBytes(Borders, picture.EncodeToPNG());
             Object.DestroyImmediate(picture);
-            Debug.Log($"Map: {border.Count} pieces of border, {coast.Count} of coast, borders.png {new FileInfo(Borders).Length / 1024} KB");
+            Debug.Log($"Map: {pairs.Count - 1} borders in {border.Count} pieces, {coast.Count} of coast, borders.png {new FileInfo(Borders).Length / 1024} KB");
         }
 
         /// <summary>Many short lines, sorted into squares as wide as BorderMax, to find the nearest one quickly.</summary>
         private sealed class Lines
         {
-            private readonly Dictionary<Vector2Int, List<(Vector2 from, Vector2 to)>> squares = new();
+            private readonly Dictionary<Vector2Int, List<(Vector2 from, Vector2 to, byte number)>> squares = new();
             public int Count { get; private set; }
 
             private static Vector2Int Square(Vector2 p) => Vector2Int.FloorToInt(p / BorderMax);
 
-            public void Add(Vector2 from, Vector2 to)
+            public void Add(Vector2 from, Vector2 to, byte number = 1)
             {
                 Count++;
                 Vector2Int a = Square(Vector2.Min(from, to)), b = Square(Vector2.Max(from, to));
@@ -422,35 +447,220 @@ namespace Game.Map.EditorTools
                 for (var x = a.x; x <= b.x; x++)
                 {
                     if (!squares.TryGetValue(new Vector2Int(x, y), out var list)) squares[new Vector2Int(x, y)] = list = new();
-                    list.Add((from, to));
+                    list.Add((from, to, number));
                 }
             }
 
-            /// <summary>The distance to the nearest line, 0 to 255 for 0 to BorderMax.</summary>
-            public byte Share(Vector2 p)
+            /// <summary>The nearest line and its number, and the nearest one with another number. The distances are 0 to 255 for 0 to BorderMax.</summary>
+            public (byte far, byte number, byte farNext, byte numberNext) Two(Vector2 p)
             {
-                var nearest = BorderMax * BorderMax;
+                float first = BorderMax * BorderMax, second = first;
+                byte one = 0, two = 0;
                 var middle = Square(p);
                 for (var y = -1; y <= 1; y++)
                 for (var x = -1; x <= 1; x++)
                 {
                     if (!squares.TryGetValue(middle + new Vector2Int(x, y), out var list)) continue;
-                    foreach (var (from, to) in list)
+                    foreach (var (from, to, number) in list)
                     {
                         var along = to - from;
                         var t = Mathf.Clamp01(Vector2.Dot(p - from, along) / Mathf.Max(along.sqrMagnitude, 1e-12f));
-                        nearest = Mathf.Min(nearest, (from + along * t - p).sqrMagnitude);
+                        var far = (from + along * t - p).sqrMagnitude;
+                        if (number == one) first = Mathf.Min(first, far);
+                        else if (far < first) (second, two, first, one) = (first, one, far, number);
+                        else if (far < second) (second, two) = (far, number);
                     }
                 }
-                return (byte)Mathf.RoundToInt(255 * Mathf.Sqrt(nearest) / BorderMax);
+                static byte Share(float square) => (byte)Mathf.RoundToInt(255 * Mathf.Sqrt(square) / BorderMax);
+                return (Share(first), one, Share(second), two);
             }
+        }
+
+        // ------------------------------------------------------------ the towns
+
+#pragma warning disable 0649   // filled from the file
+        [System.Serializable] private sealed class TownList { public OneTown[] pictures; }
+        [System.Serializable] private sealed class OneTown { public string kind; public float u, v, w, h, x, y, width, height, halfWidth, halfDepth; }
+#pragma warning restore 0649
+
+        /// <summary>A place on each land for a town, for a capital, and for the largest army before its gate.</summary>
+        private static void Sites(MapFile file, Transform map, List<RiverPoint> river)
+        {
+            file.Towns = JsonUtility.FromJson<TownList>(System.IO.File.ReadAllText(TownsJson)).pictures.Select(t => new TownPicture
+            {
+                Kind = t.kind, Uv = new Rect(t.u, t.v, t.w, t.h), Box = new Rect(t.x, t.y, t.width, t.height), Half = new Vector2(t.halfWidth, t.halfDepth),
+            }).ToArray();
+            var terrains = Terrains();
+            var middles = map.GetComponentsInChildren<Transform>().Where(t => t.name.EndsWith("-label")).ToDictionary(t => t.name.Substring(0, t.name.Length - 6), t => new Vector2(t.position.x, t.position.z));
+            var ground = new GroundPictures();
+            // The high rocks, as they are seen: the ground at their foot, and their picture on the camera's axes.
+            var rocks = file.Props.Where(p => !file.Sprites[p.Sprite].Sways && file.Sprites[p.Sprite].Size.y * p.Tall > 0.13f).Select(p =>
+            {
+                var picture = file.Sprites[p.Sprite];
+                return (new Vector2(p.At.x, p.At.z), new Rect(SeenLands.Flat(p.At) + Vector2.Scale(picture.Low, new Vector2(p.Wide, p.Tall)), Vector2.Scale(picture.Size, new Vector2(p.Wide, p.Tall))));
+            }).ToArray();
+            var lands = file.Grid.Lands.Skip(1).ToArray();
+            file.Sites = new MapFile.LandTowns[lands.Length];
+            var told = new string[lands.Length];
+            Parallel.For(0, lands.Length, i =>
+            {
+                var land = lands[i];
+                TownSite For(string kind, out float fit, out float under)
+                {
+                    var half = file.Towns.First(t => t.Kind == kind).Half * Towns.Metre;
+                    return Site(file.Grid, river, ground, rocks, land, middles[land], kind, half, out fit, out under);
+                }
+                var town = For(Kind(land, terrains[land]), out var fit1, out var peaks1);
+                var capital = For("capital", out var fit2, out var peaks2);
+                file.Sites[i] = new MapFile.LandTowns { Land = land, Town = town, Capital = capital };
+                told[i] = System.FormattableString.Invariant($"{land} {town.Kind} {fit1:0.00} {peaks1:0.00}, capital {fit2:0.00} {peaks2:0.00}");
+            });
+            Debug.Log("Map: the towns' room (1.00 = all they need), and how much of it was mountains or still water: " + string.Join("; ", told));
+        }
+
+        /// <summary>The town that belongs on a land: its ground, and the red desert has houses of its own earth.</summary>
+        private static string Kind(string land, string terrain) => land == "sunscar" ? "red" : terrain switch
+        {
+            "mountains" => "rock", "desert" => "sand", "forest" or "plains" or "coast" or "snow" or "swamp" => terrain,
+            _ => throw new InvalidDataException($"no town for {terrain}"),
+        };
+
+        /// <summary>The pictures that say what the ground looks like, as numbers.</summary>
+        private sealed class GroundPictures
+        {
+            private readonly (int w, int h, Color32[] at) biomes = Load(Biomes), peaks = Load(Peaks);
+
+            private static (int, int, Color32[]) Load(string path)
+            {
+                var picture = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
+                picture.LoadImage(System.IO.File.ReadAllBytes(path));
+                var loaded = (picture.width, picture.height, picture.GetPixels32());
+                Object.DestroyImmediate(picture);
+                return loaded;
+            }
+
+            private static Color32 At((int w, int h, Color32[] at) picture, float u, float v) =>
+                picture.at[Mathf.Clamp((int)(v * picture.h), 0, picture.h - 1) * picture.w + Mathf.Clamp((int)(u * picture.w), 0, picture.w - 1)];
+
+            /// <summary>Still water in a swamp.</summary>
+            public bool Pool(float x, float z) => At(biomes, x / 24f + 0.5f, z / 13.5f + 0.5f).r > 0.74f * 255;
+
+            /// <summary>How much the picture of the mountains covers a point: PeaksUV in Shaders/Ground.shader.</summary>
+            public float Peak(Vector3 p)
+            {
+                var flat = SeenLands.Flat(p);
+                float u = (flat.x + 7.2f) / 18f, v = (flat.y + 2.6f) / 9f;
+                return u < 0 || u > 1 || v < 0 || v > 1 ? 0 : At(peaks, u, v).a / 255f;
+            }
+        }
+
+        // Level, dry, on the land itself, and as near its middle as can be.
+        private static TownSite Site(LandGrid grid, List<RiverPoint> river, GroundPictures ground, (Vector2 foot, Rect seen)[] rocks, string land, Vector2 middle, string kind, Vector2 half, out float fitted, out float lost)
+        {
+            var (town, army) = (half * Towns.Walls, Towns.Room[2]);
+            bool Fits(float x, float z, Vector2 room, float fit, out float rise)
+            {
+                float low = 9, high = -9;
+                rise = 0;
+                for (var k = 0; k < 32; k++)
+                {
+                    var (a, far) = (k * Mathf.PI / 8, k < 16 ? fit : 0.55f);
+                    float px = x + Mathf.Cos(a) * room.x * far, pz = z + Mathf.Sin(a) * room.y * far;
+                    if (grid.LandAt(px, pz) != land) return false;
+                    var y = grid.SmoothHeight(px, pz);
+                    (low, high) = (Mathf.Min(low, y), Mathf.Max(high, y));
+                }
+                rise = high - low;
+                return Dry(x, z, room * fit);
+            }
+            bool Dry(float x, float z, Vector2 room)
+            {
+                foreach (var p in river)
+                    if (Mathf.Pow((p.At.x - x) / (room.x + p.Half), 2) + Mathf.Pow((p.At.z - z) / (room.y + p.Half), 2) < 1) return false;
+                return true;
+            }
+            // Mountains and still water give way to a town (Shaders/Ground.shader), but it looks best where there are none.
+            float Lost(float x, float z, Vector2 room)
+            {
+                var sum = 0f;
+                for (var k = 0; k < 24; k++)
+                {
+                    float a = k * Mathf.PI / 4, far = 0.3f + 0.3f * (k / 8), px = x + Mathf.Cos(a) * room.x * far, pz = z + Mathf.Sin(a) * room.y * far;
+                    sum += Mathf.Max(ground.Peak(new Vector3(px, grid.SmoothHeight(px, pz), pz)), ground.Pool(px, pz) ? 1 : 0) / 24;
+                }
+                return sum;
+            }
+            Vector3 On(Vector2 at) => new(at.x, grid.SmoothHeight(at.x, at.y), at.y);
+            // A town and an army cover what is behind them. A high rock that stands before them should cover them, and does not: better far from it.
+            float Rocks(TownSite site)
+            {
+                float deep = SeenLands.Up.z, cost = 0;
+                var men = Towns.Army(site, 3);
+                foreach (var (foot, seen) in rocks)
+                {
+                    if (Mathf.Abs(foot.x - site.At.x) > 2.5f || Mathf.Abs(foot.y - site.At.y) > 2.5f || Towns.Inside(site, foot.x, foot.y) > 0) continue;
+                    foreach (var (at, room) in new[] { (site.At, town * 0.9f), (men, army * 0.9f) })
+                        if (foot.y < at.y && new Rect(SeenLands.Flat(On(at)) - new Vector2(room.x, room.y * deep), 2 * new Vector2(room.x, room.y * deep)).Overlaps(seen)) cost += 0.3f;
+                }
+                return cost;
+            }
+            const float Little = 0.05f;                              // of the army on the roofs, or behind a hill
+            var found = new TownSite { Kind = kind, At = middle, Half = half, Gate = -Mathf.PI / 2 };
+            var best = float.MaxValue;
+            (fitted, lost) = (0, 0);
+            foreach (var fit in new[] { 1f, 0.92f, 0.84f, 0.76f, 0.68f, 0.6f })
+            {
+                for (var dx = -1.28f; dx <= 1.29f; dx += 0.08f)
+                for (var dz = -0.96f; dz <= 0.97f; dz += 0.08f)
+                {
+                    float x = middle.x + dx, z = middle.y + dz;
+                    if (!Fits(x, z, town, fit, out var under)) continue;
+                    var painted = Lost(x, z, town);
+                    for (var k = 0; k < 15; k++)
+                    {
+                        var site = new TownSite { Kind = kind, At = new Vector2(x, z), Half = half, Gate = Mathf.Deg2Rad * (-180 + k * 12.857f) };   // from the west, by the south, to the east
+                        var at = Towns.Army(site, 3);
+                        if (!Fits(at.x, at.y, army, fit, out var below)) continue;
+                        var off = (2 * site.At + at) / 3 - middle;
+                        float s = Mathf.Sin(site.Gate), high = SeenLands.Flat(On(site.At)).y - SeenLands.Flat(On(at)).y + 0.63f * town.y + 0.55f;   // on the screen, from the army to the roofs
+                        var hero = Towns.Hero(site, 3);
+                        var before = grid.LandAt(hero.x, hero.y);
+                        if (before == null || Towns.Seen(site, kind == "capital", On).height > 0.95f * MapCamera.Highest) continue;   // the hero in the sea, or too high for one view
+                        var cost = under * 12 + below * 8 + 0.5f * off.sqrMagnitude + 0.12f * s * s + 0.9f * Mathf.Max(0, high - 1) + (s > -0.30f ? 0.25f : 0) + 0.9f * painted;
+                        if (before != land) cost += 0.2f;
+                        if (cost < best && (cost += Rocks(site)) < best && Towns.OnRoofs(site, On) <= Little && Towns.Behind(site, On) <= Little) (best, found, lost) = (cost, site, painted);
+                    }
+                }
+                if (best == float.MaxValue) continue;
+                fitted = fit;
+                return found;
+            }
+            Debug.LogError($"Map: no place for the {kind} of {land}");
+            return found;
+        }
+
+        /// <summary>Which land the game camera sees where: SeenLands.</summary>
+        private static void See(MapFile file)
+        {
+            var cells = new byte[SeenLands.Width * SeenLands.Height];
+            var lands = file.Grid.Lands;
+            Parallel.For(0, SeenLands.Height, y =>
+            {
+                for (var x = 0; x < SeenLands.Width; x++)
+                {
+                    var at = SeenLands.Middle(y * SeenLands.Width + x);
+                    var land = file.Grid.LandUnder(new Ray(SeenLands.Right * at.x + SeenLands.Up * at.y - SeenLands.Forward * 14f, SeenLands.Forward));
+                    if (land != null) cells[y * SeenLands.Width + x] = (byte)System.Array.IndexOf(lands, land);
+                }
+            });
+            file.Seen = new SeenLands(lands, cells);
         }
 
         // ------------------------------------------------------------ light on the ground
 
         /// <summary>shade.png, seen from above like ground.jpg. Red: how much sunlight reaches the ground past the hills, the trees and
         /// the stones. Green: how open the sky is, darker in hollows and at the foot of trees. Blue: the shade of the trees and stones
-        /// alone, for the mountains, whose picture has their own.</summary>
+        /// alone, for the mountains, whose picture has their own. Alpha: the sunlight again, without the trees in the places for the towns.</summary>
         private static void Light(MapFile file)
         {
             const int w = 2048, h = 1152;
@@ -461,10 +671,14 @@ namespace Game.Map.EditorTools
             Parallel.For(0, h, y => { for (var x = 0; x < w; x++) ground[y * w + x] = file.Grid.SmoothHeight(X(x + 0.5f), Z(y + 0.5f)); });
 
             // What stands on the ground, as cones and domes, and the shade at its foot.
-            var top = (float[])ground.Clone();
+            float[] top = (float[])ground.Clone(), left = (float[])ground.Clone();       // left: what stays when all the towns are there
             var foot = new float[w * h];
-            foreach (var prop in file.Props)
+            var sites = file.Sites.SelectMany(s => new[] { s.Town, s.Capital }).ToArray();
+            var goes = new bool[file.Props.Length];
+            Parallel.For(0, goes.Length, i => goes[i] = sites.Any(s => Towns.Inside(s, file.Props[i].At.x, file.Props[i].At.z) > 0));
+            for (var number = 0; number < file.Props.Length; number++)
             {
+                var prop = file.Props[number];
                 var (radius, height, dome) = file.Sprites[prop.Sprite].Kind switch
                 {
                     "pine" or "snowpine" => (0.037f, 0.116f, false),
@@ -483,7 +697,12 @@ namespace Game.Map.EditorTools
                 {
                     var far = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
                     var i = y * w + x;
-                    if (far < Mathf.Max(body, 0.7f)) top[i] = Mathf.Max(top[i], prop.At.y + height * (dome ? Mathf.Sqrt(Mathf.Max(0, 1 - far * far / (body * body))) : 1 - far / body));
+                    if (far < Mathf.Max(body, 0.7f))
+                    {
+                        var high = prop.At.y + height * (dome ? Mathf.Sqrt(Mathf.Max(0, 1 - far * far / (body * body))) : 1 - far / body);
+                        top[i] = Mathf.Max(top[i], high);
+                        if (!goes[number]) left[i] = Mathf.Max(left[i], high);
+                    }
                     var close = Mathf.Clamp01(1 - far / Mathf.Max(reach, 1));
                     foot[i] = Mathf.Max(foot[i], close * close * (3 - 2 * close));
                 }
@@ -494,27 +713,31 @@ namespace Game.Map.EditorTools
             var climb = toSun.y / flat.magnitude * cell;             // how much the ray rises per step of one pixel
             flat.Normalize();
             var highest = top.Max();
-            float[] sun = new float[w * h], trees = new float[w * h];
+            float[] sun = new float[w * h], trees = new float[w * h], bare = new float[w * h];
+            float Between(float[] from, int at, float fx, float fy) => Mathf.Lerp(Mathf.Lerp(from[at], from[at + 1], fx), Mathf.Lerp(from[at + w], from[at + w + 1], fx), fy);
             Parallel.For(0, h, y =>
             {
                 for (var x = 0; x < w; x++)
                 {
                     // The further the thing that stands in the light, the softer the edge of its shadow.
-                    float up = ground[y * w + x] + 0.004f, dark = 0, tree = 0;
-                    for (var k = 1; k < 400 && dark < 1; k++)
+                    float up = ground[y * w + x] + 0.004f, dark = 0, tree = 0, still = 0;
+                    for (var k = 1; k < 400 && (dark < 1 || still < 1); k++)
                     {
                         var ray = up + climb * k;
                         if (ray > highest) break;
                         float sx = x + flat.x * k, sy = y + flat.y * k;
                         if (sx < 0 || sy < 0 || sx >= w - 1 || sy >= h - 1) break;
                         int ix = (int)sx, iy = (int)sy, at = iy * w + ix;
-                        float fx = sx - ix, fy = sy - iy;
-                        var there = Mathf.Lerp(Mathf.Lerp(top[at], top[at + 1], fx), Mathf.Lerp(top[at + w], top[at + w + 1], fx), fy);
-                        var shadow = Mathf.Clamp01((there - ray) / (0.012f + 0.0016f * k));
+                        float fx = sx - ix, fy = sy - iy, soft = 0.012f + 0.0016f * k;
+                        still = Mathf.Max(still, Mathf.Clamp01((Between(left, at, fx, fy) - ray) / soft));
+                        if (dark >= 1) continue;
+                        var there = Between(top, at, fx, fy);
+                        var shadow = Mathf.Clamp01((there - ray) / soft);
                         dark = Mathf.Max(dark, shadow);
-                        if (shadow > tree && there - Mathf.Lerp(Mathf.Lerp(ground[at], ground[at + 1], fx), Mathf.Lerp(ground[at + w], ground[at + w + 1], fx), fy) > 0.006f) tree = shadow;
+                        if (shadow > tree && there - Between(ground, at, fx, fy) > 0.006f) tree = shadow;
                     }
                     sun[y * w + x] = 1 - dark;
+                    bare[y * w + x] = 1 - still;
                     trees[y * w + x] = (1 - tree) * (1 - 0.5f * foot[y * w + x]);
                 }
             });
@@ -525,13 +748,14 @@ namespace Game.Map.EditorTools
                 float At(float[] from, int x, int yy) => from[Mathf.Clamp(yy, 0, h - 1) * w + Mathf.Clamp(x, 0, w - 1)];
                 for (var x = 0; x < w; x++)
                 {
-                    float soft = 0, softTrees = 0;
+                    float soft = 0, softTrees = 0, softBare = 0;
                     for (var j = -1; j <= 1; j++)
                     for (var i = -1; i <= 1; i++)
                     {
                         var share = (i == 0 ? 2 : 1) * (j == 0 ? 2 : 1) / 16f;
                         soft += At(sun, x + i, y + j) * share;
                         softTrees += At(trees, x + i, y + j) * share;
+                        softBare += At(bare, x + i, y + j) * share;
                     }
                     float here = ground[y * w + x], hollow = 0;
                     if (here > MapDressing.SeaLevel)
@@ -540,10 +764,10 @@ namespace Game.Map.EditorTools
                         hollow = Mathf.Clamp01((Hollow(9, 0) + Hollow(0, 9)) * 2.5f + (Hollow(20, 20) + Hollow(20, -20) + Hollow(31, 0) + Hollow(0, 31)) * 0.85f);
                     }
                     var open = (1 - 0.55f * hollow) * (1 - 0.55f * foot[y * w + x]);
-                    image[y * w + x] = new Color32((byte)Mathf.RoundToInt(255 * soft), (byte)Mathf.RoundToInt(255 * open), (byte)Mathf.RoundToInt(255 * softTrees), 255);
+                    image[y * w + x] = new Color32((byte)Mathf.RoundToInt(255 * soft), (byte)Mathf.RoundToInt(255 * open), (byte)Mathf.RoundToInt(255 * softTrees), (byte)Mathf.RoundToInt(255 * softBare));
                 }
             });
-            var picture = new Texture2D(w, h, TextureFormat.RGB24, false, true);
+            var picture = new Texture2D(w, h, TextureFormat.RGBA32, false, true);
             picture.SetPixels32(image);
             System.IO.File.WriteAllBytes(Shade, picture.EncodeToPNG());
             Object.DestroyImmediate(picture);

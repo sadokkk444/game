@@ -11,7 +11,7 @@ namespace Game.Map
 {
     public sealed class MapFile
     {
-        private const int Version = 2;
+        private const int Version = 3;
 
         /// <summary>A land seen from far away: the same outline to the last point, far fewer triangles inside.</summary>
         public sealed class FarLand
@@ -33,6 +33,19 @@ namespace Game.Map
         public Prop[] Props;                // from north to south
         public int TreesAndRocks, Boulders; // how many of the props are the spots of props.json, and stones at the cliffs
         public FarLand[] Lands;
+        public TownPicture[] Towns;         // the pictures of the towns, the armies and the heroes
+        public LandTowns[] Sites;           // where they stand on each land
+        public (byte one, byte other)[] Borders;   // which two lands meet at each border (as numbered in Grid); number 0 is no border
+        public const int FrontsWidth = 1024, FrontsDepth = 576;
+        public byte[] Fronts;               // over the map, for each point: the numbers of the nearest border and of the next one
+        public SeenLands Seen;
+
+        /// <summary>The place for a town on a land, and the place for a capital, which is bigger.</summary>
+        public sealed class LandTowns
+        {
+            public string Land;
+            public TownSite Town, Capital;
+        }
 
         public byte[] Write()
         {
@@ -70,6 +83,17 @@ namespace Game.Map
                     w.Write(land.Triangles.Length);
                     foreach (var part in land.Triangles) Write(w, part);
                 }
+                w.Write(Towns.Length);
+                foreach (var t in Towns)
+                {
+                    w.Write(t.Kind); Write(w, t.Uv); Write(w, t.Box); w.Write(t.Half.x); w.Write(t.Half.y);
+                }
+                w.Write(Sites.Length);
+                foreach (var site in Sites) { w.Write(site.Land); Write(w, site.Town); Write(w, site.Capital); }
+                w.Write(Borders.Length);
+                foreach (var (one, other) in Borders) { w.Write(one); w.Write(other); }
+                w.Write(Fronts);
+                Seen.Write(w);
             }
             return memory.ToArray();
         }
@@ -115,6 +139,14 @@ namespace Game.Map
                 land.Triangles = new ushort[r.ReadInt32()][];
                 for (var i = 0; i < land.Triangles.Length; i++) land.Triangles[i] = ReadShorts(r);
             }
+            file.Towns = new TownPicture[r.ReadInt32()];
+            for (var i = 0; i < file.Towns.Length; i++) file.Towns[i] = new TownPicture { Kind = r.ReadString(), Uv = ReadRect(r), Box = ReadRect(r), Half = new Vector2(r.ReadSingle(), r.ReadSingle()) };
+            file.Sites = new LandTowns[r.ReadInt32()];
+            for (var i = 0; i < file.Sites.Length; i++) file.Sites[i] = new LandTowns { Land = r.ReadString(), Town = ReadSite(r), Capital = ReadSite(r) };
+            file.Borders = new (byte, byte)[r.ReadInt32()];
+            for (var i = 0; i < file.Borders.Length; i++) file.Borders[i] = (r.ReadByte(), r.ReadByte());
+            file.Fronts = r.ReadBytes(FrontsWidth * FrontsDepth * 2);
+            file.Seen = SeenLands.Read(r, file.Grid.Lands);
             return file;
         }
 
@@ -139,6 +171,10 @@ namespace Game.Map
 
         private static void Write(BinaryWriter w, Vector3 v) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }
         private static Vector3 ReadPoint(BinaryReader r) => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+        private static void Write(BinaryWriter w, Rect a) { w.Write(a.x); w.Write(a.y); w.Write(a.width); w.Write(a.height); }
+        private static Rect ReadRect(BinaryReader r) => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+        private static void Write(BinaryWriter w, TownSite s) { w.Write(s.Kind); w.Write(s.At.x); w.Write(s.At.y); w.Write(s.Half.x); w.Write(s.Half.y); w.Write(s.Gate); }
+        private static TownSite ReadSite(BinaryReader r) => new() { Kind = r.ReadString(), At = new Vector2(r.ReadSingle(), r.ReadSingle()), Half = new Vector2(r.ReadSingle(), r.ReadSingle()), Gate = r.ReadSingle() };
 
         internal static void Write(BinaryWriter w, ushort[] numbers)
         {

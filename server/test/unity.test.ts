@@ -216,6 +216,28 @@ describe('planning help', () => {
   });
 });
 
+describe('the results of a round', () => {
+  it('every phone gets the units of each type on both sides of a battle (#106)', () => {
+    const { phones, clock } = started(['draxen', 'korrik'], 2);
+    const [a, b] = phones as [Phone, Phone];
+    playLikeUnity(a);
+    playLikeUnity(b);
+    clock.runUntil(() => planning(a) && a.last('orders-checked') !== undefined);
+    const options = a.last('orders-checked')!.options;
+    const [, g] = Object.entries(options.governorates).find(([, x]) => x.free.infantry > 0 && x.targets.some((t) => t.attack && t.error === null && !t.cavalryOnly))!;
+    const target = g.targets.find((t) => t.attack && t.error === null && !t.cavalryOnly)!;
+    const units = { infantry: 1, archer: 0, cavalry: 0 };
+    a.say({ type: 'orders', round: 1, orders: [{ type: 'move', path: target.path, units }] });
+    clock.runUntil(() => a.last('round-result') !== undefined && b.last('round-result') !== undefined);
+    const battle = a.last('round-result')!.result.battles.find((x) => x.at === target.at)!;
+    expect(battle.sides[0]).toMatchObject({ player: 'p1', units });
+    const defenders = battle.sides[1]!.units;
+    expect(Object.keys(defenders).sort()).toEqual(['archer', 'cavalry', 'infantry']);
+    if (battle.captured && battle.sides[1]!.player) expect(battle.losses[battle.sides[1]!.player]).toEqual(defenders);
+    expect(b.last('round-result')!.result.battles).toEqual(a.last('round-result')!.result.battles);
+  });
+});
+
 describe("Draxen's choices at the reveal", () => {
   it('only his reveal lists the moves he may change; a listed change is accepted', () => {
     const { phones, clock } = started(['draxen', 'korrik'], 2);

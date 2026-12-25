@@ -2,13 +2,13 @@
 
 Draft of 2026-12-25: the texts in Arabic and English, and the list of pictures. Nothing is on Google Play yet.
 
-The name is **Heirs of Ink / ورثة الحبر**, Yusf's choice of 2026-12-25. Sadok still has to agree.
+The name is **Heirs of Ink / ورثة الحبر**, Yusf's choice of 2026-12-25. Sadok agrees with the name and the icon (his review of #150).
 
 ## The name
 
 - **Heirs of Ink** (12 characters) and **ورثة الحبر** (10 characters); Google allows 30. It comes from the story (`docs/story.md`): every hero says they are the queen's heir, and the answer is in her books.
-- The app's package id can't change after the first upload to Google Play (`docs/decisions.md`, 2026-12-18). So both of us must agree on the name **before the friends' test**, and Sadok then replaces the placeholders in the Unity project.
-- On 2026-12-25, quick searches on Google Play and the web found nothing with this exact name. **That isn't a trademark check:** look in the official lists before publishing.
+- The app's package id can't change after the first upload to Google Play (`docs/decisions.md`, 2026-12-18). It will be `com.heirsofink.game`. Sadok puts the name, the id and the icon in the Unity project before the friends' test.
+- Looked up on 2026-12-25: Google Play has no app with this name in either language. Sadok also searched TMview, which covers the trademark lists of most countries, and found no mark with these words. **That still isn't a lawyer's check.**
 - **Not "Heirs of Ash":** it is a series of novels set in Eberron, a Dungeons & Dragons world.
 - **Not "Rayat" (رايات):** "Rayat Al-Hasm: Trivia Conquest" (رايات الحسم: لعبة أسئلة وممالك) is already on Google Play, and it is also a quiz game about kingdoms.
 
@@ -60,7 +60,7 @@ Each hero has a strength of their own and a spell to use twice in a match.
 Trust nobody
 
 • You only see roughly how big an enemy army is.
-• Send a phantom army to scare a neighbour.
+• Show a phantom army to scare a neighbour.
 • Sign a pact, or break it and carry the mark of the traitor.
 • If you lose all your lands, you become a rebel, and you can still come back.
 
@@ -108,8 +108,8 @@ Arabic:
 لا تثق بأحد
 
 • لا ترى من جيش العدو إلا حجمه التقريبي.
-• أرسل جيشًا وهميًّا لتخيف جارك.
-• وقّع معاهدة، أو اغدر بحليفك واحمل علامة الخائن.
+• أظهر جيشًا وهميًّا لتخيف جارك.
+• اعقد تحالفًا، أو اغدر بحليفك واحمل علامة الخائن.
 • إذا خسرت كل أراضيك تصبح متمرّدًا، ويمكنك أن تعود.
 
 العب كما تحب
@@ -129,10 +129,11 @@ Arabic:
 Google wants the page to match the app as it is on that day. If one of these isn't in the app yet, take its line out.
 
 - [ ] Building, heroes' spells, pacts, phantom armies and the rebels' army can be used in the app. On 2026-12-25 its planning screen only recruits, moves and attacks; the server already knows the rest.
+- [ ] The phantom army works the new way: it stands in your own land, and the others see it before they give their orders (Sadok's answer in #154).
 - [ ] Teams, matchmaking and the three bot levels, which the app already has, are tried on a phone.
 - [ ] The app says "land", like this page, and not "governorate" (it still says governorate).
 - [ ] The app shows the opening text of the story (`docs/story.md`).
-- [ ] The Arabic uses one word for a pact. The app says both تحالف and معاهدة; this page says معاهدة.
+- [ ] The Arabic uses one word for a pact. This page and `docs/how-to-play.md` say تحالف; Sadok changes the app's last three معاهدة.
 
 Not on the page, because they come later: the player's city, levels, the shop, and iPhone.
 

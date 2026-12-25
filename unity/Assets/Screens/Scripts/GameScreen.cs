@@ -38,6 +38,9 @@ namespace Game.Screens
         /// <summary>About five times a second while shown: timers.</summary>
         public virtual void Tick() { }
 
+        /// <summary>Every frame while shown: what follows the map as it moves.</summary>
+        public virtual void EveryFrame() { }
+
         /// <summary>The connection changed. Every screen hears it, shown or not: a screen that sent something just
         /// before a drop sends it again when the server is back (the message may not have arrived).</summary>
         public virtual void OnConnectionChanged(ConnectionState state) { }

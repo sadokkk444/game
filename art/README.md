@@ -38,6 +38,10 @@ These are the game's real pictures, not references (#106). `heroes/preview.jpg` 
 
 The texts and Google's rules are in `docs/store-page.md`.
 
+## Sounds and music (`sound/`)
+
+The 44 sounds and 7 music tracks of the game are in `unity/Assets/Art/Sound/`. `sound/README.md` says when each one plays, where it comes from and its licence; `sound/build.py` makes them.
+
 ## The fantasy map (`map/fantasy/`)
 
 The game moves from Tunisia to an invented continent (#106). This is the first draft of its plan:

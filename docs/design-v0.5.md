@@ -17,7 +17,7 @@ v0.5 keeps the v0.4 game (secret simultaneous orders, armies and heroes, questio
 | Players | Private rooms, matchmaking with strangers, and bots. No pass-the-phone mode in the app |
 | Phone | Landscape |
 | Art style | Realistic fantasy in 3D (replaces anime cel-shading) |
-| Map look | Real terrain, like a satellite view, with player colours see-through on top (replaces the raised board) |
+| Map look | Real terrain, like a satellite view (replaces the raised board). Player colours lie see-through on top while the lands are chosen; afterwards the ground is natural again, and the colour stays around a player's lands and on their soldiers (#148) |
 | Music | Epic orchestral fantasy |
 | Unchanged | 24 governorates, 20-minute war, 3 unit types, battles by strength with ±10% luck, fog of war, phantom armies, buildings, pacts and betrayal, rebels, the Great War, 6 heroes with passive and spell, Arabic and English, Unity |
 | **Map (#106)** | **A fantasy continent of about 30 lands** with invented names, instead of Tunisia (the prototype). Three new terrains: forest, swamp and snow. A real world map may come later |
@@ -127,6 +127,8 @@ A battle is decided by the strength of the two armies, never by a question: numb
 ### Fog of war
 
 You do not see enemy armies exactly, only an estimate: small (1 to 3), medium (4 to 6), large (7 to 10). The Watchtower reveals the exact number and types in neighbouring governorates.
+
+**On the 3D map (#148):** once the lands are chosen, a player looks at their own lands. The camera comes down on their capital, from a middle distance where the town and the soldiers are both clear, and stays over their lands; a small map in the corner shows only their towns, and a tap on one goes down to it. Towns and armies stand on the map only where the game gives the player the exact army: their own lands, their team mates' and the ones a Watchtower reveals. The other lands are natural ground, a little darker, with nothing on them. A tap on one says who owns it and whether its army is small, medium or large.
 
 ### Phantom armies
 
@@ -378,9 +380,10 @@ Battles play on the map itself, not in a separate scene: armies move along the b
 ### Graphics
 
 - **Style: realistic medieval fantasy in 3D**, detailed and serious, like big strategy games, with natural colours. Not anime, not cartoon, no shiny AI look (#106).
-- **Map: real terrain**, like a satellite view, on the fantasy continent (#106): forests, steppe, desert, swamps, snowy mountains in relief, the sea around. Each player's colour lies see-through on top of the land, with clear borders. See example 2 in `art/map/map-style-examples.html`.
+- **Map: real terrain**, like a satellite view, on the fantasy continent (#106): forests, steppe, desert, swamps, snowy mountains in relief, the sea around. While the lands are chosen, each player's colour lies see-through on top of the land, with clear borders (example 2 in `art/map/map-style-examples.html`). Afterwards the ground is natural again, with a band of the player's colour around all their lands and thin light lines between them (#148).
+- **Towns:** one kind for each ground (plains, coast, forest, desert, red desert, rock, snow, swamp), and a large walled city for a capital, with its owner's colour on the banners (#148).
 - **Heroes:** each one has its own clear style, easy to spot from far away (heavy armoured warrior, slim and attractive scout, mysterious mage...). Rigged 3D models with idle, walk, victory, defeat and spell animations.
-- **Units:** small figures in their owner's colour, one per type, with a number above the army. Simple models, because they appear by the dozen.
+- **Units:** small figures in their owner's colour, one per type, with the army's number beside it. Simple models, because they appear by the dozen. They fit the land like something real: a man is half as high as a pine, and an army of 1 to 3 units is one company of 13 men, 4 to 6 are 33 men and 7 or more are 49 (#148).
 - **Effects:** army movement, battle, capture, region completed, capital falls, traitor mark.
 
 | Hero | Colour | Look (realistic fantasy) |

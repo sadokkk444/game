@@ -52,6 +52,9 @@ Shader "Map/Trees"
             {
                 Varyings o;
                 float3 foot = TransformObjectToWorld(v.foot);
+                // No tree where a town stands: it shrinks to nothing as the towns come in.
+                float clear = SAMPLE_TEXTURE2D_LOD(_MapClear, sampler_MapClear, MapGroundUV(foot.xz), 0).r;
+                v.corner.xyz *= 1.0 - saturate(_MapSettled * 1.6) * step(0.5, clear);
                 float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz, back = UNITY_MATRIX_V[2].xyz;
                 float gust = sin(dot(foot.xz, float2(1.8, 1.1)) - _Time.y * 1.65) * 0.0028 * v.corner.w;
                 // Pulled towards the camera, the picture looks the same but lies in front of the ground at its foot, and its top

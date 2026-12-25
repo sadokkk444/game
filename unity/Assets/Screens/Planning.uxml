@@ -1,25 +1,39 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="Screens.uss" />
-    <ui:VisualElement class="screen">
-        <ui:VisualElement class="row top-bar">
-            <ui:Label name="title" class="subtitle grow" />
-            <ui:Label name="resources" class="item" />
-            <ui:Label name="timer" class="timer" />
+    <ui:VisualElement name="touch" class="map-touch" />
+    <ui:VisualElement name="signs" class="map-touch map-signs" picking-mode="Ignore" />
+    <ui:VisualElement class="map-layout plan-columns" picking-mode="Ignore">
+        <ui:VisualElement class="grow" picking-mode="Ignore">
+            <ui:VisualElement class="plan-columns" picking-mode="Ignore">
+                <ui:VisualElement class="plan-corner" picking-mode="Ignore">
+                    <ui:VisualElement name="small" class="map-panel small-map" />
+                </ui:VisualElement>
+                <ui:VisualElement class="grow" picking-mode="Ignore">
+                    <ui:VisualElement class="map-top" picking-mode="Ignore">
+                        <ui:Label name="title" class="map-panel map-title" />
+                        <ui:Label name="timer" class="map-panel map-title timer" />
+                    </ui:VisualElement>
+                    <ui:Label name="rebelNote" class="map-panel plan-note" picking-mode="Ignore" />
+                    <ui:Label name="hint" class="map-panel plan-note" picking-mode="Ignore" />
+                    <ui:VisualElement name="free" class="plan-free" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="plan-bottom" picking-mode="Ignore">
+                <ui:VisualElement name="lands" class="map-panel plan-land" />
+            </ui:VisualElement>
         </ui:VisualElement>
-        <ui:Label name="rebelNote" class="card item" />
-        <ui:VisualElement class="columns">
-            <ui:ScrollView class="column wide card" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
-                <ui:VisualElement name="lands" />
-                <ui:Label text="mapLater" class="t muted" />
-            </ui:ScrollView>
-            <ui:VisualElement class="column card">
-                <ui:Label text="orders" class="t subtitle" />
-                <ui:ScrollView class="list" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
+        <ui:VisualElement class="plan-side" picking-mode="Ignore">
+            <ui:VisualElement class="map-panel plan-orders">
+                <ui:Label text="orders" class="t plan-heading" />
+                <ui:Label name="resources" class="plan-resources" />
+                <ui:ScrollView class="plan-list" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">
                     <ui:VisualElement name="orders" />
                 </ui:ScrollView>
+            </ui:VisualElement>
+            <ui:VisualElement class="map-panel plan-finish">
                 <ui:Label name="status" class="muted" />
                 <ui:Label name="donePlayers" class="muted" />
-                <ui:Button name="done" />
+                <ui:Button name="done" class="map-choose plan-done" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

@@ -205,6 +205,7 @@ describe('attacks', () => {
     const r = resolve(s, [ordersOf('a', [move(['northharbour', 'riverford'], u(3)), move(['highmeadow', 'riverford'], u(3))])]);
     expect(r.battles).toHaveLength(1);
     expect(r.battles[0]!.sides[0]!.strength).toBe(6);
+    expect(r.battles[0]!.sides[0]!.units).toEqual(u(6));
     expect(r.newState.governorates['riverford']!.owner).toBe('a');
   });
 

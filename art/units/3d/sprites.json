@@ -1,0 +1,16 @@
+{
+  "coordinates": "Pixels from top left canvas edge, x right, y down. Foot = projected ground origin.",
+  "sprites": [
+    {
+      "kind": "infantry",
+      "variant": 1,
+      "file": "sprites/infantry.png",
+      "ownerFile": "sprites/infantry-owner.png",
+      "width": 375,
+      "height": 410,
+      "pixelsPerMetre": 240.27778,
+      "footX": 170.5,
+      "footY": 304.522
+    }
+  ]
+}

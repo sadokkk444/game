@@ -1,6 +1,5 @@
-// The app's 2D screens (#136): home, room, questions, results, the split and the capital on the 3D map (MapStage), and for now
-// a plain screen for planning until the map takes it over. One UI Toolkit document in the
-// Boot scene; GameClient.Step says which screen is shown (docs/game-client.md).
+// The app's 2D screens (#136): home, room, questions, results, and the split, the capital and planning on the 3D map (MapStage).
+// One UI Toolkit document in the Boot scene; GameClient.Step says which screen is shown (docs/game-client.md).
 //
 // Arabic: Unity 6's Advanced Text Generator joins the letters and lays them out right to left (Project
 // Settings > UI Toolkit; Screens.uss sets -unity-text-generator). The fonts are made here at start from the
@@ -16,6 +15,7 @@ using TextElement = UnityEngine.UIElements.TextElement;
 
 namespace Game.Screens
 {
+    [DefaultExecutionOrder(100)]   // after the map has moved: the towns' names go with it in the same frame
     public sealed class ScreensController : MonoBehaviour
     {
         [SerializeField] private PanelSettings panelSettings;
@@ -110,6 +110,7 @@ namespace Game.Screens
         {
             if (subscribed != GameClient.Instance) { Subscribe(GameClient.Instance); ShowStep(GameClient.Instance?.Step ?? Step.Home); }
             FitSafeArea();
+            Current?.EveryFrame();
             if (Time.unscaledTime < nextTick) return;
             nextTick = Time.unscaledTime + TickSeconds;
             Current?.Tick();
@@ -249,6 +250,7 @@ namespace Game.Screens
                 if (Current != null) UI.Show(Current.Root, false);
                 Current = next;
                 UI.Show(Current.Root, true);
+                Root.EnableInClassList("planning", Current is PlanningScreen);
                 Map.Show(Current.OnMap, Panel, Root);
                 Current.OnShow();
             }
