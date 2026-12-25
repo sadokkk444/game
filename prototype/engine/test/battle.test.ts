@@ -8,7 +8,7 @@ import {
   resolveCrossed,
   winChance,
 } from '../src/index.ts';
-import type { Army, AssaultInput, Stance, Units } from '../src/index.ts';
+import type { Army, AssaultInput, Battle, Stance, Units } from '../src/index.ts';
 
 const u = (infantry = 0, archer = 0, cavalry = 0): Units => ({ infantry, archer, cavalry });
 const army = (player: string | null, units: Units, extra: Partial<Army> = {}): Army => ({ player, units, ...extra });
@@ -253,6 +253,64 @@ describe('special cases', () => {
     const even = { a: army('a', u(5)), aFrom: 'x', b: army('b', u(5)), bFrom: 'y' };
     expect(resolveCrossed(even, noLuck).survivor).toBe('b');
     expect(resolveCrossed({ ...even, leader: 'b' }, noLuck).survivor).toBe('a');
+  });
+});
+
+describe('the units of each side (#106)', () => {
+  const units = (r: { battles: Battle[] }) => r.battles.map((b) => b.sides.map((s) => s.units));
+
+  it('an attack gives the units of each type on both sides, as they were before the losses', () => {
+    const r = resolveAssault(assault({ defender: army('d', u(2, 1)), attackers: [army('a', u(4, 2, 3))] }), noLuck);
+    expect(units(r)).toEqual([[u(4, 2, 3), u(2, 1)]]);
+    expect(r.battles[0]!.losses['d']).toEqual(u(2, 1));        // the loser loses them all
+    expect(r.captured).toBe(true);
+  });
+
+  it('what is left after the battle is the units less the losses', () => {
+    const r = resolveAssault(assault({ fort: 1, defender: army('d', u(5)), attackers: [army('a', u(6, 2, 2))] }), noLuck);
+    const [attacker] = r.battles[0]!.sides;
+    const losses = r.battles[0]!.losses['a']!;
+    for (const type of ['infantry', 'archer', 'cavalry'] as const) {
+      expect(attacker!.units[type] - losses[type]).toBe(r.garrison.units[type]);
+    }
+  });
+
+  it('a neutral garrison has its units too, though it is not listed in the losses', () => {
+    const r = resolveAssault(assault({ defender: army(null, u(2)), attackers: [army('a', u(4))] }), noLuck);
+    expect(units(r)).toEqual([[u(4), u(2)]]);
+  });
+
+  it('the hero is not counted: a hero alone gives 0 of each', () => {
+    const r = resolveAssault(assault({
+      defender: army('d', u(0), { hero: 'brakka' }), attackers: [army('a', u(3), { hero: 'mirell' })],
+    }), noLuck);
+    expect(units(r)).toEqual([[u(3), u(0)]]);
+    expect(r.battles[0]!.sides[1]!.strength).toBeGreaterThan(0);
+  });
+
+  it('an empty governorate: the attacker\'s units against none', () => {
+    const r = resolveAssault(assault({ defender: army('d', u(0)), attackers: [army('a', u(1, 0, 2))] }), noLuck);
+    expect(units(r)).toEqual([[u(1, 0, 2), u(0)]]);
+  });
+
+  it('two attackers: the second battle has only the survivors of the first', () => {
+    const r = resolveAssault(assault({ defender: army('d', u(2)), attackers: [army('a', u(6)), army('b', u(3))] }), noLuck);
+    expect(units(r)).toEqual([[u(6), u(3)], [u(3), u(2)]]);    // a lost 3 of its 6 against b
+  });
+
+  it('crossed attacks give both armies', () => {
+    const r = resolveCrossed({
+      a: army('a', u(6, 1)), aFrom: 'greystone', b: army('b', u(2, 0, 1)), bFrom: 'shadowcrest',
+    }, noLuck);
+    expect(r.battle.sides.map((s) => s.units)).toEqual([u(6, 1), u(2, 0, 1)]);
+  });
+
+  it('they are copies: changing an army later does not change the battle shown', () => {
+    const input = assault({ defender: army('d', u(6)), attackers: [army('a', u(1))] });
+    const r = resolveAssault(input, noLuck);
+    input.defender.units.infantry = 99;
+    r.garrison.units.infantry = 50;
+    expect(units(r)).toEqual([[u(1), u(6)]]);
   });
 });
 

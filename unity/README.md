@@ -68,6 +68,10 @@ From the repo root:
 
 The APK goes to `unity/Builds/game.apk` (git ignores it). It is signed with Unity's debug key; the release key for Google Play comes later and is never committed. Close the editor first: Unity opens a project only once at a time.
 
+## The sounds
+
+`Assets/UI/Sound/` plays the game's sounds and music (#106): `GameSound.Play(Sfx.UiTap)`, `GameSound.Music(Track.Planning)`. What to call and when: `art/sound/README.md`, "How the app plays them".
+
 ## The map
 
 Yusf's 3D map (#106, his new look of #139) is in `Assets/Map/`, in its own scene, `Map.unity`: the 30 lands with north at the top, the sea, the river, about 17,000 trees and rocks, 330 boulders at the foot of the cliffs, six ships, the sun and the elevated camera. The light, the sea, the trees, the mountains and the shaders were reworked with Codex to match the painted style (`art/map/fantasy/war-map-style.jpg`). Pictures: `art/map/fantasy/3d/unity-renders/`.
