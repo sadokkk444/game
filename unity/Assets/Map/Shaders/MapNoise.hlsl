@@ -7,6 +7,10 @@
 TEXTURE2D(_MapNoise); SAMPLER(sampler_MapNoise);
 TEXTURE2D(_MapBiomes); SAMPLER(sampler_MapBiomes);
 TEXTURE2D(_MapShade); SAMPLER(sampler_MapShade);
+// The ground cleared for the towns that are shown (Scripts/Towns.cs). R: 0.5 on the edge, more inside. G: the same, with the shade
+// that the trees there used to throw.
+TEXTURE2D(_MapClear); SAMPLER(sampler_MapClear);
+float _MapSettled;   // 0 while the lands are shared out, 1 when the towns stand on them (Scripts/LandMarks.cs)
 
 float2 MapGroundUV(float2 xz)
 {
