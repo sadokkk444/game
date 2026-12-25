@@ -65,3 +65,10 @@ MonoBehaviour:
   - {fileID: 8300000, guid: ab03668e0e878d0459d67030ec15eb44, type: 3}
   - {fileID: 8300000, guid: 3d98e369fd6e4bb41a5c0d6e45fbd95d, type: 3}
   - {fileID: 8300000, guid: d09f942ef380a2843aa50778003bc731, type: 3}
+  heroes:
+  - {fileID: 8300000, guid: 23f7309fd27140d78efde159645d934a, type: 3}
+  - {fileID: 8300000, guid: 2cb49cfe3ced47069be31d006423adb2, type: 3}
+  - {fileID: 8300000, guid: c73a9c61bc324fd28170ab3fbe633467, type: 3}
+  - {fileID: 8300000, guid: d907bebbf5c84ed5a061691530d1ba15, type: 3}
+  - {fileID: 8300000, guid: 82196bfd30284f248d7894407ccd7208, type: 3}
+  - {fileID: 8300000, guid: 70c9b27ed0134ecda13cd7c1945a2c6f, type: 3}

@@ -1,4 +1,4 @@
-// The voices behind GameSound: four for the sounds, one for a loop, and two for the music, so that one track goes away softly while the
+// The voices behind GameSound: four for the sounds, one for a loop, one for the heroes, and two for the music, so that one track goes away softly while the
 // next one comes. It makes itself when the app starts and stays when the scene changes.
 using System;
 using UnityEngine;
@@ -10,12 +10,13 @@ namespace Game.Sound
         private const float MusicVolume = 0.5f;               // under the sounds: a tap must be heard over the battle music
         private const float Lower = 0.35f;                    // of the music, while a great moment is heard
         private const float LowerSeconds = 0.2f, HigherSeconds = 1.2f, FadeSeconds = 1f, LoopSeconds = 0.25f;
+        private const float SwordSeconds = 0.35f;             // hero-pick is heard first, then the hero
 
         private readonly Voices voices = new();
         private readonly AudioSource[] sounds = new AudioSource[Voices.Many];
         private readonly float[] places = new float[Enum.GetValues(typeof(Track)).Length];   // where each track goes on, in seconds
         private SoundSet set;
-        private AudioSource loop;
+        private AudioSource loop, hero;
         private Deck now, before;                             // the music, and the track that goes away
         private Track? wanted;
         private float clock, lowerUntil, lowered = 1, loopVolume;
@@ -42,6 +43,7 @@ namespace Game.Sound
             for (var i = 0; i < sounds.Length; i++) sounds[i] = Voice(64);
             loop = Voice(64);
             loop.loop = true;
+            hero = Voice(32);
             (now, before) = (new Deck { Source = Voice(0) }, new Deck { Source = Voice(0) });
             AudioSettings.OnAudioConfigurationChanged += Restart;
         }
@@ -67,7 +69,17 @@ namespace Game.Sound
             if (i < 0) return;
             (sounds[i].clip, sounds[i].volume) = (clip, Mathf.Clamp01(volume));
             sounds[i].Play();
-            if (Voices.IsGreat(sound)) lowerUntil = clock + clip.length * 0.8f;   // the music comes back under its echo
+            if (Voices.IsGreat(sound)) lowerUntil = Mathf.Max(lowerUntil, clock + clip.length * 0.8f);   // the music comes back under its echo
+        }
+
+        public void Speak(string who, string language)
+        {
+            var clip = set.Hero(who, language);
+            if (clip == null || !GameSound.SoundsOn) return;
+            hero.Stop();
+            hero.clip = clip;
+            hero.PlayDelayed(SwordSeconds);
+            lowerUntil = Mathf.Max(lowerUntil, clock + SwordSeconds + clip.length);
         }
 
         public void Loop(Sfx sound, float volume)
@@ -87,6 +99,7 @@ namespace Game.Sound
         {
             foreach (var voice in sounds) voice.Stop();
             loop.Stop();
+            hero.Stop();
             (loopVolume, lowerUntil) = (0, 0);
             voices.Forget();
         }

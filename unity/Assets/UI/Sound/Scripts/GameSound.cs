@@ -61,6 +61,10 @@ namespace Game.Sound
             _ => null,
         };
 
+        /// <summary>A hero says their line, by the hero's id: when a player picks one. One hero speaks at a time: the next one cuts the
+        /// last one short. <paramref name="language"/>: "en" or "ar"; a line that doesn't exist in Arabic yet is said in English.</summary>
+        public static void PlayHero(string hero, string language = "en") => Player?.Speak(hero, language);
+
         /// <summary>Repeats a sound until <see cref="StopLoop"/>: Sfx.March, while armies walk.</summary>
         public static void Loop(Sfx sound, float volume = 1) => Player?.Loop(sound, volume);
         public static void StopLoop() => Player?.StopLoop();

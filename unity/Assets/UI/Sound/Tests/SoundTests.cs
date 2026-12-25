@@ -45,6 +45,23 @@ namespace Game.Sound.Tests
         }
 
         [Test]
+        public void EveryHeroHasALineAndArabicFallsBackToEnglish()
+        {
+            var set = Resources.Load<SoundSet>(SoundSet.Name);
+            CollectionAssert.AreEqual(SoundCollector.HeroFiles(), set.heroes.Select(c => c != null ? c.name : null), "out of date: Game > Sound > Collect Sounds");
+            foreach (var hero in new[] { "veyra", "korrik", "draxen", "brakka", "tivor", "mirell" })
+            {
+                var line = set.Hero(hero, "en");
+                Assert.AreEqual(hero + "-en", line?.name);
+                Assert.That(line.length, Is.InRange(1, 4), hero);
+                Assert.IsTrue(line.loadType == AudioClipLoadType.DecompressOnLoad && line.preloadAudioData && line.channels == 1, hero);
+                Assert.IsNotNull(set.Hero(hero, "ar"), hero);
+            }
+            Assert.IsNull(set.Hero("somebody-new", "en"));
+            Assert.IsNull(set.Hero(null, "en"));
+        }
+
+        [Test]
         public void TheSameSoundWaitsATenthOfASecond()
         {
             var voices = new Voices();

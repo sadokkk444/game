@@ -64,6 +64,33 @@ namespace Game.Sound.Tests
         }
 
         [UnityTest]
+        public IEnumerator OneHeroSpeaksAtATimeAndTheMusicMakesRoom()
+        {
+            GameSound.Music(Track.Home);
+            Pass(2);
+            yield return Wait(() => Of("music-home") != null, "the music of the home screen");
+            var full = Of("music-home").volume;
+            GameSound.Play(Sfx.HeroPick);
+            GameSound.PlayHero("korrik");
+            GameSound.PlayHero("veyra");
+            yield return null;
+            Assert.IsNull(Of("korrik-en"), "the next hero cuts the last one short");
+            Assert.IsNotNull(Of("veyra-en"));
+            Assert.IsNotNull(Of("hero-pick"));
+            Pass(1);
+            Assert.That(Of("music-home").volume, Is.LessThan(full * 0.5f));
+            Pass(6);
+            Assert.AreEqual(full, Of("music-home").volume, 0.01f);
+            GameSound.PlayHero("somebody-new");
+            GameSound.PlayHero("tivor");
+            Assert.IsNotNull(Of("tivor-en"));
+            GameSound.SoundsOn = false;
+            Assert.IsNull(Of("tivor-en"));
+            GameSound.PlayHero("mirell");
+            Assert.IsNull(Of("mirell-en"));
+        }
+
+        [UnityTest]
         public IEnumerator TheMarchGoesOnUntilItIsStopped()
         {
             GameSound.Loop(Sfx.March);
@@ -146,7 +173,6 @@ namespace Game.Sound.Tests
         [UnityTest, Explicit]
         public IEnumerator ARoundByEar()
         {
-            const int rate = 25;
             var script = new (float at, System.Action what)[]
             {
                 (0, () => GameSound.Music(Track.Question)), (0.5f, () => GameSound.Play(Sfx.QuestionShow)), (3, () => GameSound.Play(Sfx.AnswerLock)),
@@ -159,6 +185,22 @@ namespace Game.Sound.Tests
                 (32.5f, () => GameSound.Play(Sfx.LandCaptured)), (34.5f, () => GameSound.Play(Sfx.Battle, GameSound.Others)), (37.5f, () => GameSound.Play(Sfx.CapitalFell)),
                 (43, () => GameSound.Play(Sfx.Coins)), (45, () => GameSound.Music(Track.Victory)),
             };
+            yield return Record("round.wav", 58, script);
+        }
+
+        /// <summary>The same for the heroes: a player taps all six on the room's screen. In unity/Logs/Sound/heroes.wav.</summary>
+        [UnityTest, Explicit]
+        public IEnumerator TheHeroesByEar()
+        {
+            var script = new System.Collections.Generic.List<(float at, System.Action what)> { (0, () => GameSound.Music(Track.Home)) };
+            foreach (var hero in new[] { "korrik", "draxen", "brakka", "veyra", "tivor", "mirell" })
+                script.Add((3 + 5 * (script.Count - 1), () => { GameSound.Play(Sfx.HeroPick); GameSound.PlayHero(hero); }));
+            yield return Record("heroes.wav", 34, script.ToArray());
+        }
+
+        private static IEnumerator Record(string file, int seconds, (float at, System.Action what)[] script)
+        {
+            const int rate = 25;
             AudioListener.volume = 1;
             Time.captureFramerate = rate;
             GameSound.Player.enabled = false;                          // its own frames follow the clock on the wall: here each one is 1/25 s
@@ -166,7 +208,7 @@ namespace Game.Sound.Tests
             var all = new System.Collections.Generic.List<float>();
             var channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;
             var next = 0;
-            for (var frame = 0; frame < 58 * rate; frame++)
+            for (var frame = 0; frame < seconds * rate; frame++)
             {
                 while (next < script.Length && script[next].at <= (float)frame / rate) script[next++].what();
                 GameSound.Player.Step(1f / rate);
@@ -179,7 +221,7 @@ namespace Game.Sound.Tests
                 yield return null;
             }
             var folder = Directory.CreateDirectory(Path.Combine(Application.dataPath, "..", "Logs", "Sound")).FullName;
-            Save(Path.Combine(folder, "round.wav"), all.ToArray(), channels, AudioSettings.outputSampleRate);
+            Save(Path.Combine(folder, file), all.ToArray(), channels, AudioSettings.outputSampleRate);
             Assert.That(all.Max(Mathf.Abs), Is.InRange(0.1f, 1.05f), "silent, or too loud");
         }
 

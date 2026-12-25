@@ -115,6 +115,24 @@ Played when everyone sees the spell in the round's results.
 |---|---|---|---|---|
 | `ambience-map` | Under the map | Sea, light wind, far birds. A loop | 30 s | Later |
 
+### The heroes' voices
+
+When a player picks a hero, the hero says their line, right after `hero-pick`. Yusf chose the lines and made the voices (2026-12-25).
+
+| Hero | File | Line (English) | Line (Arabic, no voice yet) |
+|---|---|---|---|
+| Korrik | `korrik-en` | Iron does not apologize. | الحديد لا يعتذر. |
+| Draxen | `draxen-en` | The word comes before the sword. | الكلمة تسبق السيف. |
+| Brakka | `brakka-en` | Our gate does not open twice. | بابنا لا يُفتح مرتين. |
+| Veyra | `veyra-en` | We hear you before you speak. | نسمع قبل أن تتكلم. |
+| Tivor | `tivor-en` | We build what breaks you. | نبني ما يهدمكم. |
+| Mirell | `mirell-en` | Patience buys everything. | الصبر يشتري كل شيء. |
+
+- One hero speaks at a time: the next one cuts the last one short. The music goes down while they speak, and the sounds switch makes them silent.
+- Until the Arabic voices exist, the English one is heard in both languages.
+- **Where they come from:** ElevenLabs text to speech, on a paid plan, says Yusf (2026-12-25). Trimmed and made equally loud (Veyra's was very quiet, Brakka's very loud).
+- **A new hero, or Arabic:** put `<hero>-en.ogg` or `<hero>-ar.ogg` in `unity/Assets/Art/Sound/Heroes/`, mono, 44.1 kHz, then **Game → Sound → Collect Sounds**.
+
 ## Events that share a sound
 
 - `rebel-returned` plays `land-captured`; `spoils` plays `coins`; `upkeep-removed` is silent until `units-leave` exists.
@@ -140,6 +158,7 @@ using Game.Sound;
 GameSound.Play(Sfx.UiTap);                          // Sfx.AnswerRight is answer-right.ogg
 GameSound.Play(Sfx.Battle, GameSound.Others);       // another player's battle, half as loud
 GameSound.PlaySpell("tivor");                       // a hero's spell, by the hero's id
+GameSound.PlayHero("korrik");                       // the hero says their line: with Sfx.HeroPick, when you pick one
 GameSound.Loop(Sfx.March);                          // while armies walk
 GameSound.StopLoop();
 GameSound.Music(Track.Planning);                    // changes softly; asking again for the same one does nothing
@@ -161,7 +180,7 @@ The music for each `Step` of the game client:
 - Call `Play` when something happens, not each time a screen is drawn again: a screen's `Refresh` runs many times.
 - Everything may be called with the switches off: it is just silent.
 - **A new sound:** put the file in `unity/Assets/Art/Sound/`, add its name to `Sfx` or `Track` in `Sounds.cs`, then **Game → Sound → Collect Sounds**. A test fails when one of the three is missing.
-- **To hear it without playing a match:** the test `Game.Sound.Tests.SoundPlayTests.ARoundByEar` records a short round in `unity/Logs/Sound/round.wav`. It runs only when asked, in play mode.
+- **To hear it without playing a match:** the test `Game.Sound.Tests.SoundPlayTests.ARoundByEar` records a short round in `unity/Logs/Sound/round.wav`. `TheHeroesByEar` does the same for the six heroes, in `heroes.wav`. They run only when asked, in play mode.
 - Two starting values, to tune by ear on a phone: the music plays at half volume under the sounds, and goes down to about a third of that under `capital-fell` and `great-war` (`SoundPlayer.cs`).
 
 ## Files
