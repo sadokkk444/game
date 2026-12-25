@@ -16,7 +16,7 @@ namespace Game.Battle.EditorTools
         public static void SetUp()
         {
             Import("Data/battlefield.jpg", false, 2048);
-            Import("Data/soldiers.png", true, 1024);
+            Import("Data/soldiers.png", true, 2048);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("Battle");
             var camera = new GameObject("Camera").AddComponent<Camera>();

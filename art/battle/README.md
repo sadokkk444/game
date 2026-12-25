@@ -11,7 +11,7 @@ First version, 2026-12-25, following `art/mockups/7-battle-close-up.jpg`. See si
 
 ## Temporary, to replace
 - `battlefield.jpg`, made by `battlefield.py` from the mockup. To replace it: a 16:9 painting without people, with the horizon at 12% from the top, saved as 2048 x 1024. Later one for each kind of land.
-- The soldiers, cut by `soldiers.py` from `art/concept/units.jpg`: one still picture each, they don't move their arms and legs. Sadok's 3D soldiers replace them.
+- The archers and the cavalry, cut by `soldiers.py` from `art/concept/units.jpg`: one still picture each. The infantry is already the new one: `infantry.webp`, made by Yusf on a green background, with two steps, a spear thrust and a fallen soldier for each side (`greenscreen.py` cuts them out; the second step is put together from two of the pictures).
 
 ## Not done yet
 - The names, the strengths, the bar and the Skip button.

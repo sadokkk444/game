@@ -149,7 +149,8 @@ namespace Game.Battle
                 var angle = f.Lean * Mathf.Deg2Rad;
                 Vector3 r = right * Mathf.Cos(angle) - Vector3.up * Mathf.Sin(angle), u = Vector3.up * Mathf.Cos(angle) + right * Mathf.Sin(angle);
                 (x, y) = (r * wide, u * f.Size);
-                low = f.At - x / 2;
+                var stands = sheet.Stands(f.Part);
+                low = f.At - x * (f.Flip ? 1 - stands : stands);
                 if (Array.IndexOf(sheet.Dust, f.Part) >= 0) low -= y / 2;
             }
             points[at] = low; points[at + 1] = low + x; points[at + 2] = low + x + y; points[at + 3] = low + y;

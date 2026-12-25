@@ -52,7 +52,7 @@ namespace Game.Battle.Tests
             play.NearWins = nearWins;
             (play.Near.Lost, play.Far.Lost) = nearWins ? (.2f, .9f) : (.9f, .2f);
             var fight = new BattleFight(play, Sheet);
-            int Standing(float t, int side) => At(fight, t).Count(f => f.Side == side && Mathf.Abs(f.Lean) < 30);
+            int Standing(float t, int side) => At(fight, t).Count(f => f.Side == side && !f.Down);
             int winner = nearWins ? 0 : 1;
             Assert.That(Standing(BattleFight.Seconds, winner), Is.GreaterThan(Standing(0, winner) / 2));
             Assert.That(Standing(BattleFight.Seconds, 1 - winner), Is.LessThan(Standing(0, 1 - winner) / 2));

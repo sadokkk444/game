@@ -1,4 +1,5 @@
-"""Cuts the stand-in soldiers of the battle close-up out of art/concept/units.jpg, until the 3D ones are ready.
+"""Makes the soldiers of the battle close-up: the infantry from Yusf's infantry.webp, and stand-in archers and cavalry cut out of
+art/concept/units.jpg.
 
     python art/battle/soldiers.py <output folder>
 
@@ -9,13 +10,11 @@ import json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage as nd
+from greenscreen import key, other_legs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # name: box in units.jpg (left, top, right, bottom), height in metres, turned to face right?
 CUTS = {
-    'infantry-front': ((224, 248, 326, 412), 2.25, False),
-    'infantry-side': ((334, 248, 392, 412), 1.95, False),
-    'infantry-back': ((410, 248, 496, 412), 1.95, False),
     'archer-front': ((580, 252, 688, 414), 1.85, False),
     'archer-side': ((690, 258, 764, 414), 1.85, False),
     'archer-back': ((778, 254, 852, 414), 1.85, False),
@@ -25,6 +24,41 @@ CUTS = {
     'banner': ((128, 250, 210, 412), 4.2, False),
 }
 SCALE = 2
+
+# infantry.webp: 'far' is seen from behind and goes right, 'near' is seen from the front and goes left.
+# name: box (left, top, right, bottom), and where he stands, from left to right
+PIXELS_PER_METRE, SHRINK = 200, .72
+INFANTRY = {
+    'infantry-far-run': ((76, 32, 371, 414), 178), 'infantry-far-hit': ((856, 52, 1299, 410), 972), 'infantry-far-down': ((1206, 221, 1661, 377), 1420),
+    'infantry-near-run': ((47, 460, 380, 890), 222), 'infantry-near-hit': ((785, 512, 1174, 876), 1035), 'infantry-near-down': ((1226, 682, 1668, 872), 1440),
+}
+# both running pictures have the same leg in front, so the other step gets the legs of the fighting one
+STEPS = {
+    'infantry-far-step': ('infantry-far-run', [(203, 203), (262, 203), (262, 300), (225, 414), (76, 414), (76, 330), (143, 291), (160, 262), (176, 232)],
+                          [(266, 200), (279, 212), (240, 302), (228, 296)],
+                          [(985, 203), (1030, 203), (1038, 235), (1055, 262), (1065, 410), (870, 410), (870, 350), (938, 302), (945, 268), (968, 235)], (-788, -9)),
+    'infantry-near-step': ('infantry-near-run', [(172, 674), (212, 672), (222, 690), (240, 704), (262, 709), (284, 703), (302, 724), (345, 735), (345, 890), (130, 890), (130, 735), (160, 722)],
+                           [(40, 455), (70, 455), (162, 724), (152, 730)],
+                           [(985, 670), (1060, 670), (1072, 690), (1090, 705), (1110, 710), (1135, 706), (1160, 750), (1175, 880), (880, 880), (880, 740), (960, 700)], (-830, -10)),
+}
+
+
+def infantry():
+    a = key(os.path.join(HERE, 'infantry.webp')); out = {}
+    def add(name, im, left, stands):
+        # a neighbour's boot or spear that reaches into the box
+        parts, n = nd.label(np.asarray(im)[..., 3] > 8, np.ones((3, 3)))
+        size = np.bincount(parts.ravel()); size[0] = 0
+        other = set(np.unique(np.concatenate([parts[:, 0], parts[:, -1]]))) - {0, int(size.argmax())}
+        pixels = np.array(im); pixels[np.isin(parts, list(other)), 3] = 0; im = Image.fromarray(pixels)
+        box = im.getchannel('A').point(lambda v: 255 * (v > 60)).getbbox(); im = im.crop(box)
+        small = im.convert('RGBa').resize((round(im.width * SHRINK), round(im.height * SHRINK)), Image.LANCZOS).convert('RGBA')
+        out[name] = (small, im.height / PIXELS_PER_METRE, (stands - left - box[0]) / im.width)
+    for name, ((x0, y0, x1, y1), stands) in INFANTRY.items():
+        add(name, Image.fromarray(a[y0:y1, x0:x1].astype('uint8')), x0, stands)
+    for name, (of, legs, keep, legs2, move) in STEPS.items():
+        add(name, other_legs(a, INFANTRY[of][0], legs, keep, legs2, move), INFANTRY[of][0][0], INFANTRY[of][1])
+    return out
 
 
 def cut(img, box):
@@ -55,7 +89,7 @@ def cut(img, box):
     im = im.resize((im.width * SCALE, im.height * SCALE), Image.LANCZOS)
     r, g, b, al = im.split()
     rgb = Image.merge('RGB', (r, g, b)).filter(ImageFilter.UnsharpMask(2.2, 90, 2))
-    return Image.merge('RGBA', (*rgb.split(), al))
+    return Image.merge('RGBA', (*rgb.split(), al.filter(ImageFilter.MinFilter(5))))       # the pale rim goes
 
 
 def soft_things():
@@ -74,7 +108,7 @@ def soft_things():
         a = np.clip(1.08 - r * 1.12 + c * .16, 0, 1) ** 1.5 * np.clip((1 - r) * 5, 0, 1)
         lit = np.clip(.86 - .16 * y + .07 * cloud(40 + i), .5, 1.1)
         col = np.stack([205 * lit, 176 * lit, 134 * lit], 2)
-        out[f'dust-{i}'] = (Image.fromarray(np.dstack([np.clip(col, 0, 255), a * 235]).astype('uint8')), 2.4)
+        out[f'dust-{i}'] = (Image.fromarray(np.dstack([np.clip(col, 0, 255), a * 235]).astype('uint8')).resize((200, 200), Image.LANCZOS), 2.4)
     a = np.clip(1 - r, 0, 1) ** 1.3
     out['shadow'] = (Image.fromarray(np.dstack([np.full((n, n), 26.), np.full((n, n), 24.), np.full((n, n), 14.), a * 235]).astype('uint8')).resize((128, 128)), 1)
     w, h = 256, 20
@@ -90,16 +124,17 @@ def main():
     img = Image.open(os.path.join(HERE, '..', 'concept', 'units.jpg'))
     parts = {k: (cut(img, b), m) for k, (b, m, f) in CUTS.items()}
     parts.update(soft_things())
-    W = 1024; x = y = row = 0; place = {}
-    for k, (im, m) in sorted(parts.items(), key=lambda p: -p[1][0].height):
+    parts = {k: (*v, .5) for k, v in parts.items()} | infantry()
+    W = 2048; x = y = row = 0; place = {}
+    for k, (im, m, _) in sorted(parts.items(), key=lambda p: -p[1][0].height):
         if x + im.width + 8 > W: x, y, row = 0, y + row + 8, 0
         place[k] = (x + 4, y + 4); x += im.width + 8; row = max(row, im.height)
     H = 2 ** int(np.ceil(np.log2(y + row + 8)))
     sheet = Image.new('RGBA', (W, H))
     info = []
-    for k, (im, m) in parts.items():
+    for k, (im, m, stands) in parts.items():
         px, py = place[k]; sheet.paste(im, (px, py))
-        info.append(dict(name=k, x=px / W, y=1 - (py + im.height) / H, w=im.width / W, h=im.height / H, metres=m, wide=round(m * im.width / im.height, 3)))
+        info.append(dict(name=k, x=px / W, y=1 - (py + im.height) / H, w=im.width / W, h=im.height / H, metres=m, wide=round(m * im.width / im.height, 3), stands=round(stands, 3)))
     # the colour goes on under the see-through edges, so no light line shows round the soldiers
     a = np.asarray(sheet).astype(float); solid = a[..., 3] > 200
     i = nd.distance_transform_edt(~solid, return_distances=False, return_indices=True)
