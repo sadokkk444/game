@@ -1,7 +1,7 @@
 // Battles: docs/design-v0.4.md, "Army and battles".
 // Pure functions: the same armies and the same RNG always give the same result.
 import type { Rng } from './rng.ts';
-import type { Battle, HeroId, Terrain, UnitType, Units } from './types.ts';
+import type { Battle, BattleSide, HeroId, Terrain, UnitType, Units } from './types.ts';
 import { UNIT_TYPES, emptyUnits, subtractUnits, totalUnits } from './units.ts';
 
 /** Starting values from the design. Change them here, in the design and in docs/decisions.md together. */
@@ -166,6 +166,11 @@ function lossesRecord(entries: Array<[string | null, Units]>): Record<string, Un
   return record;
 }
 
+/** One side of a battle as everyone sees it: its strength with luck, and the units it came with (#106). */
+function side(army: Army, strength: number): BattleSide {
+  return { player: army.player, strength, units: { ...army.units } };
+}
+
 /** A player whose hero was with a defeated army: the hero is wounded and goes back to the capital. */
 function woundedIfHero(army: Army): string[] {
   return army.hero && army.player !== null ? [army.player] : [];
@@ -217,7 +222,7 @@ export function resolveAssault(input: AssaultInput, rng: Rng): AssaultResult {
     battles.push({
       kind: 'attackers',
       at: input.at,
-      sides: [{ player: attacker.player, strength: f.strengths[0] }, { player: next.player, strength: f.strengths[1] }],
+      sides: [side(attacker, f.strengths[0]), side(next, f.strengths[1])],
       winner: f.survivor.player,
       losses: lossesRecord([[attacker.player, f.losses[0]], [next.player, f.losses[1]]]),
       captured: false,
@@ -236,8 +241,7 @@ export function resolveAssault(input: AssaultInput, rng: Rng): AssaultResult {
     battles.push({
       kind: 'assault',
       at: input.at,
-      sides: [{ player: attacker.player, strength: armyStrength(attacker, input.defender, attackStance) },
-              { player: input.defender.player, strength: 0 }],
+      sides: [side(attacker, armyStrength(attacker, input.defender, attackStance)), side(input.defender, 0)],
       winner: attacker.player,
       losses: lossesRecord([[attacker.player, emptyUnits()], [input.defender.player, emptyUnits()]]),
       captured: true,
@@ -250,8 +254,7 @@ export function resolveAssault(input: AssaultInput, rng: Rng): AssaultResult {
   battles.push({
     kind: 'assault',
     at: input.at,
-    sides: [{ player: attacker.player, strength: f.strengths[0] },
-            { player: input.defender.player, strength: f.strengths[1] }],
+    sides: [side(attacker, f.strengths[0]), side(input.defender, f.strengths[1])],
     winner: f.survivor.player,
     losses: lossesRecord([[attacker.player, f.losses[0]], [input.defender.player, f.losses[1]]]),
     captured,
@@ -291,7 +294,7 @@ export function resolveCrossed(input: CrossedInput, rng: Rng): CrossedResult {
       kind: 'crossed',
       at: input.aFrom,
       from: input.bFrom,
-      sides: [{ player: a.player, strength: f.strengths[0] }, { player: b.player, strength: f.strengths[1] }],
+      sides: [side(a, f.strengths[0]), side(b, f.strengths[1])],
       winner: f.survivor.player,
       losses: lossesRecord([[a.player, f.losses[0]], [b.player, f.losses[1]]]),
       captured: false,

@@ -19,6 +19,12 @@ Format:
 - Yusf likes the painted map and agreed to the plan in #106. His lighter version of the old map is dropped: yours is lighter.
 - Next for Yusf: music and sounds.
 
+## 2026-12-25 — Sadok (@sadokkk444), a battle's result says how many units of each type fought (#106)
+- Done: each side of a battle has `units` (infantry, archers, cavalry, before the losses, without the hero), a neutral garrison included. In the app: `BattleSide.Units` in `Assets/Scripts/Net/Messages.cs`. The format is in its own PR.
+- The live server gives them only after Sadok deploys it; until then `Units` is null in the app. The recorded match is a new one and has them, so real battles can be tried with no server.
+- Decided by Sadok: battles are played on the map itself, with 3D soldiers, and he makes them (see #147). The player chooses: each of their battles has a mark on the map, a tap goes down to it, Skip works at any time.
+- Next: the battles on the map, in their own PR.
+
 ## 2026-12-24 — Sadok (@sadokkk444), the match starts on the 3D map: borders, owners' colours, choosing by touch (#143)
 - The split and the capital are now played on the map: clear borders for the 30 lands, each owner's colour over their land, the lands you may pick glow, a tap shows a land's name and value, a button confirms. How it works: `unity/README.md`, "On the map" and "The match on the map".
 - In your area, Yusf, on Sadok's decision: new `MapView.cs`, `LandMarks.cs`, `Marks.shader` and `Data/borders.png` in `Assets/Map/`, and new player colours (see `docs/decisions.md`).

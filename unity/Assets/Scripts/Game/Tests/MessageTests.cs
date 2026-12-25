@@ -84,6 +84,11 @@ namespace Game.Client.Tests
             var battles = messages.OfType<RoundResultMessage>().SelectMany(r => r.Result.Battles).ToList();
             Assert.IsNotEmpty(battles);
             Assert.IsTrue(battles.All(b => b.Sides.Count >= 2 && b.Losses != null));
+            Assert.IsTrue(battles.All(b => b.Sides.All(s => s.Units != null)), "a side of a battle without its units");
+            Assert.IsTrue(battles.Any(b => b.Sides.Any(s => s.Units.Archer > 0 || s.Units.Cavalry > 0)));
+            foreach (var battle in battles)
+                foreach (var loser in battle.Sides.Where(s => s.Player != null && s.Player != battle.Winner))
+                    Assert.AreEqual(loser.Units.Total, battle.Losses[loser.Player].Total, "the loser loses every unit it came with");
             var events = messages.OfType<RoundResultMessage>().SelectMany(r => r.Result.Events).ToList();
             Assert.IsTrue(events.Any(e => e.Type == "captured" && e.At != null && e.By != null));
             Assert.IsTrue(events.Any(e => e.Type == "capital-fell" && e.Taken != null));

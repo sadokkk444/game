@@ -285,6 +285,7 @@ namespace Game.Net
     {
         public string Player { get; set; }          // null: a neutral garrison
         public double Strength { get; set; }
+        public Units Units { get; set; }            // the units that fought, before the losses, without the hero; null from an older server
     }
 
     public sealed class Battle
