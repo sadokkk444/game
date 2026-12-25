@@ -140,10 +140,12 @@ Not on the page, because they come later: the player's city, levels, the shop, a
 
 | Picture | Google's rule | Idea |
 | --- | --- | --- |
-| Icon | 512 x 512, PNG | One strong shape that is clear when small. No text |
-| Feature graphic (the cover) | 1024 x 500, JPEG or PNG without transparency | The three heroes at sunset, from `art/mockups/0-loading.jpg` |
+| Icon | 512 x 512, PNG | **Chosen by Yusf:** a raven stealing the crown, dripping ink: `art/store/icon.png` |
+| Feature graphic (the cover) | 1024 x 500, JPEG or PNG without transparency | Draft: the three heroes at sunset, `art/store/cover-draft.jpg`, from `art/mockups/0-loading.jpg` |
 | Phone screenshots | 2 to 8. At least three of 1920 x 1080 to be recommended by Google | The six below |
 | Video | Optional: a YouTube link | Later, a 30-second match |
+
+The icon was made with an AI image tool (Higgsfield), from a prompt of ours. Its terms, last updated on December 16, 2026, say it doesn't claim to own the pictures and doesn't restrict commercial use. Google rounds the corners itself, so the file stays a full square.
 
 Screenshots must show the **real game**: the mockups in `art/mockups/` can't be used. No "best", "new", "free" or prices in any picture. A caption takes at most 20% of the picture.
 
@@ -153,7 +155,7 @@ Screenshots must show the **real game**: the mockups in `art/mockups/` can't be 
 | 2 | Planning on the map, with a win chance | Plan in secret | خطّط سرًّا | Needs armies on the map |
 | 3 | The battle close-up | Watch your army fight | شاهد جيشك يقاتل | Needs real battles |
 | 4 | A question | Answer to win lands | أجب لتكسب الأراضي | Yes |
-| 5 | Choosing a hero | Choose your hero | اختر بطلك | Needs the new pictures (#145) |
+| 5 | Choosing a hero | Choose your hero | اختر بطلك | Needs the hero pictures on the screen (they are in the project since #145) |
 | 6 | The end of the match | One player wins it all | الفائز واحد | Yes, simple |
 
 ## What Google also asks for
@@ -171,4 +173,6 @@ If the friends' test starts on January 8, it should run as a **closed test on Go
 - Text lengths: https://support.google.com/googleplay/android-developer/answer/9859152
 - Pictures: https://support.google.com/googleplay/android-developer/answer/9866151
 - What the texts may say: https://support.google.com/googleplay/android-developer/answer/9898842
+- The icon's rules: https://developer.android.com/distribute/google-play/resources/icon-design-specifications
+- Higgsfield's terms (section 4.4): https://higgsfield.ai/terms-of-use-agreement
 - The test with 12 people: https://support.google.com/googleplay/android-developer/answer/14151465

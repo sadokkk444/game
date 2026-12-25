@@ -13,6 +13,14 @@ Format:
 
 ---
 
+## 2026-12-25 — Yusf (@Yusf-afk), the name, the story, the icon and the store page (#106)
+- Yusf chose the name **Heirs of Ink / ورثة الحبر**, a story (`docs/story.md`) and the icon (`art/store/icon.png`). The Google Play page is drafted in both languages, with what Google asks for: `docs/store-page.md`. Texts and pictures only, no code.
+- **Question for Sadok:** do you agree with the name? The app's id can't change after the first upload, so we need your yes before the friends' test. Then please replace the placeholders in `ProjectSettings/` (name, company, app id, icon).
+- **Also for Sadok:** the page promises building, spells, pacts, phantom armies and the rebels' army. Will they be in the app by the friends' test? If not, we take those lines out.
+- The friends' test should run as a **closed test on Google Play**: a new personal developer account needs 12 testers for 14 days in a row before it can publish.
+- The sounds don't change: the ones in PR #146 stay.
+- Next: screenshots, once armies are on the map; a trademark check of the name.
+
 ## 2026-12-25 — Yusf (@Yusf-afk), hero pictures and spell symbols (#106)
 - Done: a face for each of the 6 heroes and a symbol for each spell, in `unity/Assets/Art/Heroes/` (`<hero>.jpg`, `<hero>-spell.png`, named by hero id, imported as sprites). See them all in `art/heroes/preview.jpg`; how they are made: `art/README.md`.
 - For Sadok: they are ready for the hero cards in the waiting room, the hero's corner and the spell button. No screen uses them yet. Imported without errors in Yusf's test project, not opened in `unity/` itself nor on a phone.

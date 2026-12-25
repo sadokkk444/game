@@ -4,6 +4,7 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-25 | **The app's icon: a raven stealing a crown, dripping ink** (#106, `art/store/icon.png`). Yusf's choice, Sadok hasn't seen it yet | It shows the ink of the name and the stolen throne of the story, stays clear when small, and its light background stands out beside the dark icons of other war games |
 | 2026-12-25 | **The game's name: Heirs of Ink / ورثة الحبر** (#106). Yusf's choice, Sadok still has to agree; the placeholders in the Unity project stay until then | It comes from the story and is short in both languages. "Heirs of Ash" was dropped: it is a series of Dungeons & Dragons novels |
 | 2026-12-25 | **The story: the Throne and the Library** (#106, `docs/story.md`), told in short texts, with no campaign and no new rules. It never says how many heroes there are. Yusf's choice, Sadok hasn't read it yet | It explains the questions (the books) and the war (the throne), and heroes can be added later |
 | 2026-12-24 | **New player colours in the Unity app** (#143): red `#d8232f`, blue `#1f6fe5`, gold `#f5b81c`, green `#12a150`, purple `#8f3fd1`, pink `#ff5fae`, in that order. The browser prototype keeps its old ones | The old ones were made for a pale flat map. Seen through on the 3D map, blue turned green over the grass and orange looked like red |
