@@ -82,7 +82,67 @@ namespace Game.Screens.Tests
             touch.SendEvent(down);
         }
 
+        /// <summary>A finger on the panel, numbered from 0, at a place in the panel's units.</summary>
+        public static void Finger(VisualElement on, TouchPhase phase, Vector2 place, int finger = 0)
+        {
+            var touch = new Touch { fingerId = finger, phase = phase, position = place, tapCount = 1 };
+            using EventBase e = phase switch
+            {
+                TouchPhase.Began => PointerDownEvent.GetPooled(touch),
+                TouchPhase.Moved => PointerMoveEvent.GetPooled(touch),
+                _ => PointerUpEvent.GetPooled(touch),
+            };
+            e.target = on;
+            on.SendEvent(e);
+        }
+
+        /// <summary>A short touch at a place on the panel.</summary>
+        public static void Tap(VisualElement on, Vector2 place)
+        {
+            Finger(on, TouchPhase.Began, place);
+            Finger(on, TouchPhase.Ended, place);
+        }
+
+        /// <summary>Taps a town on the planning screen's small map.</summary>
+        public static void TapTown(string land)
+        {
+            var picture = Screen("planning").Q(className: "small-map-picture");
+            var share = MapView.Instance.Small.PointOf(land);
+            Tap(picture, picture.LocalToWorld(new Vector2(share.x * picture.layout.width, (1 - share.y) * picture.layout.height)));
+        }
+
+        /// <summary>Lets the map's camera arrive, without waiting for it: many of its frames in one.</summary>
+        public static IEnumerator MapRests()
+        {
+            yield return null;
+            for (var i = 0; i < 480 && MapView.Instance.Moving; i++) MapView.Instance.Step(1f / 60);
+            Assert.IsFalse(MapView.Instance.Moving, "the map never comes to rest");
+            yield return null;
+            yield return null;
+        }
+
         public static VisualElement Screen(string name) => ScreensController.Instance.Root.Q(name);
+
+        /// <summary>Does something at the start of the next frame, before the screens have their turn: there a real match hands over the
+        /// server's messages. A screen that opens then is not laid out yet in its first frame.</summary>
+        public static IEnumerator AtFrameStart(Action act)
+        {
+            var start = Object.FindFirstObjectByType<FrameStart>();
+            if (start == null) start = new GameObject("FrameStart").AddComponent<FrameStart>();
+            var done = false;
+            start.Next = () => { act(); done = true; };
+            yield return null;
+            Assert.IsTrue(done, "it did not run");
+        }
+
+        /// <summary>Whether the player sees it: it and all it lies in are shown, and it has a size.</summary>
+        public static bool IsSeen(VisualElement part)
+        {
+            if (part == null || part.resolvedStyle.visibility != Visibility.Visible || !(part.worldBound.width > 0) || !(part.worldBound.height > 0)) return false;
+            for (var e = part; e != null; e = e.hierarchy.parent)
+                if (e.resolvedStyle.display == DisplayStyle.None) return false;
+            return true;
+        }
 
         public static void SaveShot(RenderTexture texture, string name)
         {
@@ -194,13 +254,24 @@ namespace Game.Screens.Tests
             yield return Shot(moment + "-tapped");
         }
 
-        /// <summary>Opens a governorate's moves and sends an army with the screen's own buttons (the recording is
-        /// not told: what the phone sends is only logged).</summary>
+        /// <summary>Goes to a governorate with an army on the small map, opens its moves and sends the army with the screen's own buttons
+        /// (the recording is not told: what the phone sends is only logged).</summary>
         private IEnumerator PlanByHand(GameClient client)
         {
             var planning = Kit.Screen("planning");
-            var moves = planning.Query<Button>(className: "btn-small").ToList().FirstOrDefault(b => b.text == Texts.Get("moves"));
-            Assert.IsNotNull(moves, "no Moves button on the planning screen");
+            var small = MapView.Instance.Small;
+            Assert.IsNotNull(small.Picture, "no small map");
+            Assert.That(Colours((RenderTexture)small.Picture), Is.GreaterThan(200), "the small map is empty");
+            Button Moves() => planning.Query<Button>(className: "btn-small").ToList().FirstOrDefault(b => b.text == Texts.Get("moves"));
+            foreach (var land in small.Lands.ToList())
+            {
+                if (Moves() != null) break;
+                Kit.TapTown(land);
+                yield return Kit.MapRests();
+                Assert.AreEqual(land, MapView.Instance.Current);
+            }
+            var moves = Moves();
+            Assert.IsNotNull(moves, "no governorate has a Moves button");
             Kit.Click(moves);
             yield return null;
             yield return Shot("Planning-targets");
@@ -219,7 +290,11 @@ namespace Game.Screens.Tests
             // The map draws into its own picture, which lies behind the screens as it does on a phone.
             var onMap = MapView.Instance != null && MapView.Instance.Camera.enabled;
             ScreensController.Instance.Root.style.backgroundImage = onMap ? Background.FromRenderTexture(mapTexture) : new StyleBackground(StyleKeyword.None);
-            if (onMap) yield return new WaitForSecondsRealtime(0.8f);   // the colours come in slowly
+            if (onMap)
+            {
+                yield return Kit.MapRests();
+                yield return new WaitForSecondsRealtime(0.8f);   // the colours come in slowly
+            }
             foreach (var lang in new[] { Lang.Ar, Lang.En })
             {
                 Texts.Set(lang);
@@ -227,6 +302,19 @@ namespace Game.Screens.Tests
                 yield return null;
                 Kit.SaveShot(texture, $"{shots:00}-{moment}-{(lang == Lang.Ar ? "ar" : "en")}");
             }
+        }
+
+        /// <summary>How many different colours a picture has.</summary>
+        private static int Colours(RenderTexture picture)
+        {
+            var before = RenderTexture.active;
+            RenderTexture.active = picture;
+            var copy = new Texture2D(picture.width, picture.height, TextureFormat.RGBA32, false);
+            copy.ReadPixels(new Rect(0, 0, picture.width, picture.height), 0, 0);
+            RenderTexture.active = before;
+            var many = new HashSet<Color32>(copy.GetPixels32()).Count;
+            Object.Destroy(copy);
+            return many;
         }
 
         private void OnLog(string message, string stack, LogType type)
@@ -284,7 +372,7 @@ namespace Game.Screens.Tests
     [Explicit, Category("LocalServer")]
     public sealed class LocalMatchScreens
     {
-        [UnityTest, PrebuildSetup(typeof(LocalServerSetup)), PostBuildCleanup(typeof(LocalServerSetup))]
+        [UnityTest, Timeout(6 * 60 * 1000), PrebuildSetup(typeof(LocalServerSetup)), PostBuildCleanup(typeof(LocalServerSetup))]
         public IEnumerator AMatchAgainstBotsThroughTheScreens()
         {
             var errors = new List<string>();

@@ -20,6 +20,7 @@ namespace Game.Map.EditorTools
         private const string GroundNormal = Folder + "/Data/ground-normal.jpg";
         private const string GroundKinds = Folder + "/Data/ground-kinds.jpg";
         private const string Noise = Folder + "/Data/noise.png", Biomes = Folder + "/Data/biomes.png";
+        private const string TownsPicture = Folder + "/Data/towns.png", OwnerParts = Folder + "/Data/towns-owner.png";
         private const string Trees = Folder + "/Data/trees.png", Waves = Folder + "/Data/waves.png", Peaks = Folder + "/Data/peaks.png";
         private const string Materials = Folder + "/Materials";
         private static readonly string[] DataFiles = { "lands.glb", "ground.jpg", "ground-normal.jpg", "ground-kinds.jpg", "props.json", "river.json" };
@@ -47,21 +48,23 @@ namespace Game.Map.EditorTools
         }
 
         /// <summary>The map's pictures. In the editor the ones that hold numbers, not colours, stay uncompressed; on a phone all
-        /// of them but the small noise are ASTC: 15 MB instead of 110.</summary>
-        public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, MapBake.Borders, Noise, Biomes, Trees, Waves, Peaks };
+        /// of them but the small noise are ASTC.</summary>
+        public static readonly string[] Pictures = { Ground, GroundNormal, GroundKinds, MapBake.Shade, MapBake.Borders, Noise, Biomes, Trees, Waves, Peaks, TownsPicture, OwnerParts };
 
         private static void ImportSettings()
         {
             Picture(Ground, true, TextureWrapMode.Clamp, 8, TextureImporterFormat.ASTC_6x6);
             Picture(GroundNormal, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_5x5);
             Picture(GroundKinds, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_6x6);
-            Picture(MapBake.Shade, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_6x6);
+            Picture(MapBake.Shade, false, TextureWrapMode.Clamp, 4, TextureImporterFormat.ASTC_5x5);
             Picture(MapBake.Borders, false, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_5x5, true);
             Picture(Noise, false, TextureWrapMode.Repeat, 1, TextureImporterFormat.RGBA32);
             Picture(Biomes, false, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_6x6);
             Picture(Trees, true, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_5x5, true);
             Picture(Waves, false, TextureWrapMode.Repeat, 4, TextureImporterFormat.ASTC_5x5, true);
             Picture(Peaks, true, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_6x6);
+            Picture(TownsPicture, true, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_5x5, true);
+            Picture(OwnerParts, false, TextureWrapMode.Clamp, 1, TextureImporterFormat.ASTC_6x6, true);
             AssetDatabase.ImportAsset(Glb, ImportAssetOptions.ForceUpdate);
         }
 
@@ -91,7 +94,7 @@ namespace Game.Map.EditorTools
         /// <summary>See the sun in BuildScene.</summary>
         public const float SunIntensity = 3.15f;
         /// <summary>Where the sun stands. The light on the ground is baked with it (MapBake): bake again when it changes.</summary>
-        public static readonly Vector3 SunTurn = new(33f, 70f, 0f);
+        public static readonly Vector3 SunTurn = MapDressing.Sun;
 
         public static void BuildScene()
         {
@@ -170,6 +173,11 @@ namespace Game.Map.EditorTools
             marks.SetTexture("_Borders", AssetDatabase.LoadAssetAtPath<Texture2D>(MapBake.Borders));
             EditorUtility.SetDirty(marks);
             so.FindProperty("marksMaterial").objectReferenceValue = marks;
+            var towns = MapMaterial("Towns");
+            towns.SetTexture("_Towns", AssetDatabase.LoadAssetAtPath<Texture2D>(TownsPicture));
+            towns.SetTexture("_OwnerParts", AssetDatabase.LoadAssetAtPath<Texture2D>(OwnerParts));
+            EditorUtility.SetDirty(towns);
+            so.FindProperty("townsMaterial").objectReferenceValue = towns;
             var snowy = Snowy();
             so.FindProperty("snowy").arraySize = snowy.Length;
             for (var i = 0; i < snowy.Length; i++) so.FindProperty("snowy").GetArrayElementAtIndex(i).stringValue = snowy[i];
@@ -181,12 +189,27 @@ namespace Game.Map.EditorTools
             // What the screens of a match talk to.
             var mapView = new SerializedObject(new GameObject("View").AddComponent<MapView>());
             mapView.FindProperty("view").objectReferenceValue = cam;
+            mapView.FindProperty("smallView").objectReferenceValue = SmallCamera(cam);
+            mapView.FindProperty("smallMaterial").objectReferenceValue = MapMaterial("Small");
             mapView.FindProperty("dressing").objectReferenceValue = dressing;
             mapView.FindProperty("lands").objectReferenceValue = map.transform;
             mapView.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Takes the pictures of the small map (Scripts/SmallMap.cs), one at a time: it draws nothing by itself.</summary>
+        private static Camera SmallCamera(Camera like)
+        {
+            var cam = new GameObject("Small map camera").AddComponent<Camera>();
+            cam.CopyFrom(like);
+            cam.enabled = false;
+            var data = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            data.renderPostProcessing = false;
+            data.renderShadows = false;
+            data.antialiasing = AntialiasingMode.None;
+            return cam;
         }
 
         /// <summary>The lands' tops get Yusf's Map/Ground shader with the ground's three pictures, and their cliffs

@@ -82,10 +82,27 @@ Shader "Map/Ground"
                 half3 paintedNormal = half3(SAMPLE_TEXTURE2D(_Relief, sampler_Relief, uv).rgb) * 2.0h - 1.0h;
                 half3 kind = half3(SAMPLE_TEXTURE2D(_Kinds, sampler_Kinds, uv).rgb);
                 half3 biome = half3(SAMPLE_TEXTURE2D(_MapBiomes, sampler_MapBiomes, uv).rgb);
-                half3 shade = half3(SAMPLE_TEXTURE2D(_MapShade, sampler_MapShade, uv).rgb);
+                half4 shade = half4(SAMPLE_TEXTURE2D(_MapShade, sampler_MapShade, uv));
                 half4 peaks = half4(SAMPLE_TEXTURE2D(_Peaks, sampler_Peaks, PeaksUV(p)));
 
-                half3 landNormal = normalize(i.normalWS);
+                // Where a town stands the trees are gone, and so is their shade: alpha holds the sunlight without them. The mountains, which are
+                // only a picture, end there too.
+                float2 clear = SAMPLE_TEXTURE2D(_MapClear, sampler_MapClear, uv).rg;
+                half bare = half(_MapSettled * smoothstep(0.40, 0.58, clear.r)), sunny = half(_MapSettled * smoothstep(0.34, 0.50, clear.g));
+                shade.rb = lerp(shade.rb, half2(shade.a, 1.0h), sunny);
+                shade.gb = max(shade.gb, bare);
+                peaks.a *= 1.0h - bare;
+                UNITY_BRANCH
+                if (bare > 0.0h)
+                {
+                    // Trodden ground: no rocks and ridges painted under the houses.
+                    half even = bare * 0.85h;
+                    col = lerp(col, half3(SAMPLE_TEXTURE2D_LOD(_Ground, sampler_Ground, uv, 5.0).rgb), even);
+                    kind = lerp(kind, half3(SAMPLE_TEXTURE2D_LOD(_Kinds, sampler_Kinds, uv, 5.0).rgb), even);
+                    paintedNormal = lerp(paintedNormal, half3(0, 1, 0), even);
+                }
+
+                half3 landNormal = normalize(lerp(i.normalWS, half3(0, 1, 0), bare * 0.8h));   // and no little steps between the houses
                 half3 n = normalize(lerp(paintedNormal, landNormal, 0.27h + 0.42h * kind.r));
                 half crag = saturate(kind.r + 1.8h * (1.0h - landNormal.y));
                 half snow = smoothstep(0.26h, 0.78h, kind.b);
@@ -103,7 +120,7 @@ Shader "Map/Ground"
                 // The high end of swamp R marks still pools inside the wetland.
                 half wetland = smoothstep(0.05h, 0.64h, biome.r) * (1.0h - snow);
                 half flat = smoothstep(0.86h, 0.97h, landNormal.y);
-                half pool = smoothstep(0.78h, 0.91h, biome.r) * flat * wetland;
+                half pool = smoothstep(0.78h, 0.91h, biome.r) * flat * wetland * (1.0h - bare);   // a town stands on dry ground
                 half moss = smoothstep(0.11h, 0.27h, paintedTone) * (1.0h - pool);
                 half3 mire = lerp(half3(0.047h, 0.051h, 0.018h), half3(0.082h, 0.124h, 0.034h), moss);
                 col = lerp(col, mire, wetland * (1.0h - 0.70h * crag));
@@ -125,7 +142,8 @@ Shader "Map/Ground"
                     float2 rockUV = p.xz * float2(0.83, 1.19) + p.y * float2(0.37, 0.76);
                     half crease = smoothstep(0.04h, 0.35h, abs(MapNoise(rockUV).r - 0.5h));
                     half rockFade = half(1.0 - smoothstep(0.007, 0.032, pixel));
-                    half rockHeight = crag * crease * 0.018h * rockFade * (1.0h - 0.72h * snow);
+                    half cracked = crag * (1.0h - bare);         // no cracks in the ground that the town has levelled
+                    half rockHeight = cracked * crease * 0.018h * rockFade * (1.0h - 0.72h * snow);
 
                     // Fine isotropic grain resolves underfoot and fades before it aliases.
                     half grain = MapNoise(p.xz * 4.7).b - 0.5h;
@@ -133,8 +151,8 @@ Shader "Map/Ground"
                     grain *= grainFade * (1.0h - snow) * (1.0h - 0.78h * crag);
                     half grass = saturate(max(kind.g, turf)) * (1.0h - beach);
                     n = MapBump(n, p, rockHeight + grain * lerp(0.00022h, 0.00038h, grass));
-                    col *= 1.0h + (crease - 0.55h) * 0.18h * crag + grain * lerp(0.19h, 0.31h, grass);
-                    half direct = min(MapSunVisibility(p), shade.r);
+                    col *= 1.0h + (crease - 0.55h) * 0.18h * cracked + grain * lerp(0.19h, 0.31h, grass);
+                    half direct = lerp(min(MapSunVisibility(p), shade.r), shade.r, bare);
                 #endif
 
                 half3 lit = col * MapLighting(n, sun, 0.05h + 0.25h * kind.b, direct * cloud, shade.g);

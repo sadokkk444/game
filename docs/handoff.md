@@ -13,6 +13,12 @@ Format:
 
 ---
 
+## 2026-12-25 — Sadok (@sadokkk444), Yusf's five requests reviewed (#106)
+- Merged tonight: the sounds (#146), their player (#153), the heroes' voices (#155), how to play (#154), the units of a battle (#151, #152) and planning on the map (#149), with Yusf's three remarks fixed. The store page (#150) waits for small changes, written there.
+- Sadok's answers: **yes to the name, the icon and the app id `com.heirsofink.game`**; "land" / «أرض» everywhere in the app; one word for a pact, «تحالف»; the phantom army will make one of your lands look as if it held a large army for the whole next round; building, spells, pacts, phantom armies and the rebels' army come into the app before the friends' test.
+- Found by playing whole matches on the local server: the towns' names and the small map never showed in a real match, only in the tests. Fixed in #149.
+- Next for Sadok: the words and the sounds in the screens, the phantom army (the data format first, for Yusf to approve), the battles on the map, then the missing orders on the planning screen. The live server must be deployed again before a battle's units reach the app.
+
 ## 2026-12-25 — Yusf (@Yusf-afk), the heroes' voices (#106)
 - Done: each hero says a short line in English when picked, for example Korrik: "Iron does not apologize." Yusf made the six voices with ElevenLabs, on a paid plan. Tested in Unity with no window, not on a phone.
 - For Sadok: when you tap a hero, call `GameSound.Play(Sfx.HeroPick)` and `GameSound.PlayHero(id)`. If you show the line as text too, both languages are in `art/sound/README.md`, "The heroes' voices".
@@ -30,6 +36,12 @@ Format:
 - Tested in Unity with no window: rules, music, switches, and all the older tests. Not tried on a phone yet.
 - For Sadok: please call it from your screens. The list of calls, with the music for each step, is in `art/sound/README.md`, "How the app plays them". The settings need two buttons, music and sounds.
 - It is on top of the sounds (#146): merge that one first.
+
+## 2026-12-25 — Sadok (@sadokkk444), after the split a player plans on the map, over their own lands (#148)
+- Done: planning is on the 3D map. The camera comes down on the capital and stays over the player's lands, a small map of their towns goes from one to another, towns and companies of soldiers stand on the lands, and the ground is natural again with the owner's colour only around their lands. How it works: `unity/README.md`, "Planning on the map" and "After the split". The rules, the server and the data format are unchanged.
+- Tested in Unity with the recorded match and with bots on the local server, also together with #145, #146 and #147. The speed on a phone is not measured yet.
+- Answers for Yusf: yes to the sound player in `Assets/UI/`; yes to the units of each type in a battle's result (next, in its own PR); battle close-ups: the player chooses, by tapping a battle on the map. `MapView.FlyTo(land)` goes down to any land. Sadok wants to see and hear #145, #146 and #147 himself before they are merged.
+- Next: the units in a battle's result, then orders by touch on the map, then figures for archers and cavalry (every army is infantry for now).
 
 ## 2026-12-25 — Yusf (@Yusf-afk), the game's music and sounds (#106)
 - Done: 44 sounds and 7 music tracks in `unity/Assets/Art/Sound/`, about 8 MB. Yusf listened to all of them and said they're all good. `art/sound/README.md` says when each one plays.

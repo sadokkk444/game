@@ -1,5 +1,5 @@
 // What the 3D map wears on top of its lands (#138): the trees and stones, the river's water, the boats, the lands' far versions,
-// and the pictures the shaders read (the shore, the river's bed, the light on the ground). All of it was worked out
+// the towns with their armies (#148), and the pictures the shaders read (the shore, the river's bed, the light on the ground). All of it was worked out
 // ahead (Data/map.bytes, see Editor/MapBake.cs); here it is only read and handed to the graphics card, when the map loads
 // and in the editor too, but never saved in the scene. Before each camera draws, it picks what is near and what is far.
 using System.Collections.Generic;
@@ -25,12 +25,14 @@ namespace Game.Map
         [SerializeField] private Material treesMaterial;
         [SerializeField] private Material riverMaterial;
         [SerializeField] private Material marksMaterial;
+        [SerializeField] private Material townsMaterial;
         [SerializeField] private string[] snowy;                // the lands under snow: owners' colours need more paint there
         [SerializeField] private Renderer water;
         [SerializeField] private Camera view;                    // the map's own: the scene may be loaded next to another one
 
         private static readonly int ShadeId = Shader.PropertyToID("_MapShade"), NoiseId = Shader.PropertyToID("_MapNoise");
         private static readonly int BiomesId = Shader.PropertyToID("_MapBiomes"), WavesId = Shader.PropertyToID("_MapWaves"), TerrainId = Shader.PropertyToID("_StrategyMapTerrain");
+        private static readonly int ClearId = Shader.PropertyToID("_MapClear"), FrontsId = Shader.PropertyToID("_Fronts");
 
         private sealed class Land
         {
@@ -45,8 +47,17 @@ namespace Game.Map
         private readonly List<Land> landPairs = new();
         private readonly List<Object> made = new();
         private readonly Plane[] sides = new Plane[6];
+        private readonly Dictionary<string, MapFile.LandTowns> sites = new();
+        private readonly Dictionary<string, LandLife> lives = new();
+        private readonly Clearings clearings = new();
+        private Texture2D clear;
+        private HashSet<TownSite> cleared = new();
+        private bool livesMoved;
 
         public LandGrid Grid { get; private set; }
+        /// <summary>Which land the game camera sees where, whatever its zoom.</summary>
+        public SeenLands Seen { get; private set; }
+        public TownField Standing { get; private set; }
         /// <summary>The borders, the owners' colours and the chosen land; null until the map is built.</summary>
         public LandMarks Marks { get; private set; }
         public IReadOnlyList<string> Snowy => snowy;
@@ -98,10 +109,12 @@ namespace Game.Map
             if (noise != null) Shader.SetGlobalTexture(NoiseId, noise);
             if (biomes != null) Shader.SetGlobalTexture(BiomesId, biomes);
             if (waves != null) Shader.SetGlobalTexture(WavesId, waves);
+            Seen = file.Seen;
             Bed();
             River(file);
             FarLands(file);
             field = new PropField(file.Props, file.Sprites, (name, mesh) => Add(name, mesh, treesMaterial, ShadowCastingMode.Off), mesh => Keep(mesh));   // their shadows are in shade.png
+            Life(file);
             Sea(file);
             BuildSeconds = (float)watch.Elapsed.TotalSeconds;
         }
@@ -116,7 +129,12 @@ namespace Game.Map
             if (built != null) Kill(built);
             built = null;
             Grid = null;
+            Seen = null;
             Marks = null;
+            Standing = null;
+            sites.Clear();
+            lives.Clear();
+            cleared.Clear();
             PropCount = BoulderCount = 0;
             if (water != null) water.SetPropertyBlock(null);
         }
@@ -162,7 +180,11 @@ namespace Game.Map
         {
             var near = new Dictionary<string, MeshRenderer>();
             foreach (var filter in lands.GetComponentsInChildren<MeshFilter>()) near[filter.name] = filter.GetComponent<MeshRenderer>();
-            Marks = new LandMarks();
+            string Name(byte number) => number == 0 ? null : file.Grid.Lands[number];
+            Marks = new LandMarks(System.Array.ConvertAll(file.Borders, b => (Name(b.one), Name(b.other))));
+            var fronts = Keep(new Texture2D(MapFile.FrontsWidth, MapFile.FrontsDepth, TextureFormat.RG16, false, true) { name = "The nearest borders", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Point });
+            fronts.SetPixelData(file.Fronts, 0);
+            fronts.Apply(false, true);
             foreach (var land in file.Lands)
             {
                 if (!near.TryGetValue(land.Id, out var renderer)) continue;
@@ -171,6 +193,7 @@ namespace Game.Map
                 far.transform.SetPositionAndRotation(renderer.transform.position, renderer.transform.rotation);
                 // One material on a land with two parts draws the first part only: the ground, not the cliffs.
                 var own = Keep(new Material(marksMaterial));
+                own.SetTexture(FrontsId, fronts);
                 var marks = Add(land.Id + " (marks)", far.GetComponent<MeshFilter>().sharedMesh, own, ShadowCastingMode.Off);
                 marks.sortingOrder = PropField.Rows + 1;         // over the trees
                 marks.transform.SetPositionAndRotation(renderer.transform.position, renderer.transform.rotation);
@@ -186,6 +209,65 @@ namespace Game.Map
 #endif
             }
         }
+
+        // ------------------------------------------------------------ towns, armies, heroes
+
+        private void Life(MapFile file)
+        {
+            foreach (var site in file.Sites) sites[site.Land] = site;
+            clear = Keep(new Texture2D(Clearings.Width, Clearings.Depth, TextureFormat.RG16, false, true) { name = "Ground cleared for the towns", wrapMode = TextureWrapMode.Clamp });
+            clear.SetPixelData(clearings.Draw(new TownSite[0], Vector2.up), 0);
+            clear.Apply(false, false);
+            Shader.SetGlobalTexture(ClearId, clear);
+            var mesh = Keep(new Mesh { name = "Towns" });
+            var shown = Add("Towns", mesh, townsMaterial, ShadowCastingMode.Off);
+            shown.sortingOrder = PropField.Rows + 2;             // over the trees and the marks
+            Standing = new TownField(file.Towns, mesh, shown);
+        }
+
+        /// <summary>What stands on a land from now on; null for nothing. It is drawn with the next ShowLives.</summary>
+        public void Live(string land, LandLife? life)
+        {
+            if (!sites.ContainsKey(land)) return;
+            if (life == null ? lives.Remove(land) : !lives.TryGetValue(land, out var before) || !before.Equals(life.Value)) livesMoved = true;
+            if (life != null) lives[land] = life.Value;
+        }
+
+        /// <summary>What stands on a land, or null.</summary>
+        public LandLife? LifeOf(string land) => lives.TryGetValue(land, out var life) ? life : null;
+
+        /// <summary>The place where a land's town stands, or would stand.</summary>
+        public TownSite SiteOf(string land, bool capital) => capital ? sites[land].Capital : sites[land].Town;
+
+        public Vector3 On(Vector2 at) => new(at.x, Grid.SmoothHeight(at.x, at.y), at.y);
+
+        /// <summary>Draws what changed since the last time; true when something did.</summary>
+        public bool ShowLives()
+        {
+            if (!livesMoved || Standing == null) return false;
+            livesMoved = false;
+            Standing.Clear();
+            var now = new HashSet<TownSite>();
+            foreach (var (land, life) in lives)
+            {
+                var site = SiteOf(land, life.Capital);
+                now.Add(site);
+                Standing.Put(site.Kind, On(site.At), life.Colour);
+                if (life.Army > 0) Standing.Put(Towns.Armies[life.Army - 1], On(Towns.Army(site, life.Army)), life.Colour);
+                if (Standing.Has(life.Hero)) Standing.Put(life.Hero, On(Towns.Hero(site, life.Army)), life.Colour, HeroSize);
+            }
+            Standing.Build();
+            if (now.SetEquals(cleared)) return true;
+            cleared = now;
+            var toSun = -(Quaternion.Euler(Sun) * Vector3.forward);
+            clear.SetPixelData(clearings.Draw(cleared, new Vector2(toSun.x, toSun.z)), 0);
+            clear.Apply(false, false);
+            return true;
+        }
+
+        private const float HeroSize = 1.25f;                    // a little bigger than the soldiers: one person must be found among fifty
+        /// <summary>Where the sun stands. The light on the ground and the pictures are made with it.</summary>
+        public static readonly Vector3 Sun = new(33f, 70f, 0f);
 
         // ------------------------------------------------------------ water
 
