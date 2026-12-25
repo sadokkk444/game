@@ -1,0 +1,2 @@
+/* The battle interface's theme, set on Battle.asset. The styles are in Battle.uss, linked from Battle.uxml. */
+VisualElement {}

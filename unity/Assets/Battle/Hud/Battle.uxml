@@ -1,0 +1,32 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Battle.uss" />
+    <ui:VisualElement name="hud" picking-mode="Ignore">
+        <ui:VisualElement name="top" picking-mode="Ignore">
+            <ui:VisualElement name="bar-back" picking-mode="Ignore">
+                <ui:VisualElement name="near-fill" class="fill" picking-mode="Ignore" />
+                <ui:VisualElement name="far-fill" class="fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="bar" picking-mode="Ignore" />
+            <ui:VisualElement name="near-plate" class="plate" picking-mode="Ignore" />
+            <ui:VisualElement name="far-plate" class="plate" picking-mode="Ignore" />
+            <ui:VisualElement name="near-text" class="words" picking-mode="Ignore">
+                <ui:Label name="near-name" class="name" picking-mode="Ignore" />
+                <ui:Label name="near-strength" class="strength" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="far-text" class="words" picking-mode="Ignore">
+                <ui:Label name="far-strength" class="strength" picking-mode="Ignore" />
+                <ui:Label name="far-name" class="name" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="near-cloth" class="shield cloth" picking-mode="Ignore" />
+            <ui:VisualElement name="near-gold" class="shield gold" picking-mode="Ignore" />
+            <ui:VisualElement name="far-cloth" class="shield cloth" picking-mode="Ignore" />
+            <ui:VisualElement name="far-gold" class="shield gold" picking-mode="Ignore" />
+            <ui:VisualElement name="vs" picking-mode="Ignore" />
+            <ui:Label name="vs-word" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="skip">
+            <ui:VisualElement name="skip-picture" picking-mode="Ignore" />
+            <ui:Label name="skip-word" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

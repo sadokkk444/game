@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Game.Battle.Tests
 {
@@ -56,6 +58,66 @@ namespace Game.Battle.Tests
             int winner = nearWins ? 0 : 1;
             Assert.That(Standing(BattleFight.Seconds, winner), Is.GreaterThan(Standing(0, winner) / 2));
             Assert.That(Standing(BattleFight.Seconds, 1 - winner), Is.LessThan(Standing(0, 1 - winner) / 2));
+        }
+
+        [Test]
+        public void TheBarEndsWithTheWinner([Values(true, false)] bool nearWins)
+        {
+            var play = BattlePlay.Example;
+            play.NearWins = nearWins;
+            Assert.That(BattleHud.Left(play, true, 0), Is.EqualTo(8));
+            Assert.That(BattleHud.Left(play, false, 0), Is.EqualTo(6));
+            Assert.That(BattleHud.Left(play, nearWins, BattleFight.Seconds), Is.GreaterThan(0));
+            Assert.That(BattleHud.Left(play, !nearWins, BattleFight.Seconds), Is.Zero);
+        }
+
+        [Test]
+        public void TheSoundsFollowTheBattle()
+        {
+            var play = BattlePlay.Example;
+            Assert.That(BattleStage.Cues(play).Select(c => c.Name), Is.EqualTo(new[] { "march", "battle", "battle-won" }));
+            Assert.That(BattleStage.Cues(play).Select(c => c.At), Is.Ordered);
+            play.NearWins = false;
+            Assert.That(BattleStage.Cues(play).Last().Name, Is.EqualTo("battle-lost"));
+            play.Mine = false;                              // somebody else's battle is neither won nor lost
+            Assert.That(BattleStage.Cues(play).Select(c => c.Name), Is.EqualTo(new[] { "march", "battle" }));
+        }
+
+        [Test]
+        public void AFingerOnSkipEndsTheScene([Values(true, false)] bool arabic)
+        {
+            EditorSceneManager.OpenScene("Assets/Battle/Battle.unity");
+            var stage = Object.FindFirstObjectByType<BattleStage>();
+            var play = BattlePlay.Example;
+            play.Arabic = arabic;
+            var ended = 0;
+            stage.Done += () => ended++;
+            stage.Show(play);
+            var texture = new RenderTexture(1280, 720, 24);
+            stage.Hud.RenderTo(texture);                    // gives the panel a size
+            var update = typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility")
+                .GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+                .First(m => m.Name == "UpdatePanels" && m.GetParameters().Length == 0);
+            for (var i = 0; i < 3; i++) update.Invoke(null, null);
+
+            var skip = stage.Hud.Root.Q("skip");
+            Assert.That(skip.worldBound.height, Is.GreaterThanOrEqualTo(48), "big enough for a finger");
+            var place = skip.worldBound.center;
+            var touched = skip.panel.Pick(place);
+            Assert.That(touched, Is.EqualTo(skip), "something lies over Skip");
+            Send<PointerDownEvent>(touched, EventType.MouseDown, place);
+            Assert.That(stage.Playing);
+            Send<PointerUpEvent>(touched, EventType.MouseUp, place);
+            Assert.That(stage.Playing, Is.False);
+            Assert.That(ended, Is.EqualTo(1));
+            Object.DestroyImmediate(texture);
+        }
+
+        private static void Send<T>(VisualElement to, EventType type, Vector2 place) where T : PointerEventBase<T>, new()
+        {
+            using var e = PointerEventBase<T>.GetPooled(new Event { type = type, mousePosition = place, button = 0, clickCount = 1 });
+            e.target = to;
+            to.SendEvent(e);
         }
 
         [Test]

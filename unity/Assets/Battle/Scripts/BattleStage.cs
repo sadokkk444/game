@@ -2,7 +2,8 @@
 // and one mesh with everything that moves in front of it: soldiers, banners, arrows, dust, shadows.
 //
 //     stage.Show(play);      // plays the scene, then raises Done
-//     stage.Skip();          // ends it now
+//     stage.Skip();          // ends it now; so does the Skip button
+//     stage.Sound += name => ...   // a sound of art/sound/README.md to play now
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -20,6 +21,7 @@ namespace Game.Battle
         [SerializeField] private MeshFilter field, figures;
         [SerializeField] private Material fieldMaterial, figuresMaterial;
         [SerializeField] private TextAsset sheetFile;
+        [SerializeField] private BattleHud hud;
         [SerializeField] private bool playExample = true;
 
         private static readonly int Painted = Shader.PropertyToID("_Painted");
@@ -29,6 +31,7 @@ namespace Game.Battle
         private BattlePlay play;
         private Mesh mesh;
         private float time;
+        private int cue;
         private float[] depth = new float[512];
         private int[] order = new int[512];
         private Vector3[] points = Array.Empty<Vector3>();
@@ -38,6 +41,8 @@ namespace Game.Battle
         private int[] triangles;
 
         public event Action Done;
+        public event Action<string> Sound;
+        public BattleHud Hud => hud;
         public bool Playing { get; private set; }
         public Camera View => view;
 
@@ -53,6 +58,10 @@ namespace Game.Battle
             fight = new BattleFight(battle, sheet);
             (play, time, Playing) = (battle, 0, true);
             fieldMaterial.SetMatrix(Painted, PaintedFrom());
+            hud.Skipped -= Skip;
+            hud.Skipped += Skip;
+            hud.Show(battle);
+            cue = 0;
             Pose(0);
         }
 
@@ -60,6 +69,7 @@ namespace Game.Battle
         {
             if (!Playing) return;
             Playing = false;
+            hud.Hide();
             Done?.Invoke();
         }
 
@@ -68,8 +78,14 @@ namespace Game.Battle
             if (!Playing) return;
             time += Time.deltaTime;
             Pose(Mathf.Min(time, BattleFight.Seconds));
+            for (var cues = Cues(play); cue < cues.Length && time >= cues[cue].At; cue++) Sound?.Invoke(cues[cue].Name);
             if (time >= BattleFight.Seconds) Skip();
         }
+
+        /// <summary>The sounds of the scene and when they start, by their names in art/sound/README.md.</summary>
+        public static (float At, string Name)[] Cues(in BattlePlay play) => play.Mine
+            ? new[] { (0f, "march"), (BattleFight.Meet - .15f, "battle"), (BattleFight.Turn + .2f, play.NearWins ? "battle-won" : "battle-lost") }
+            : new[] { (0f, "march"), (BattleFight.Meet - .15f, "battle") };
 
         /// <summary>Draws the scene as it is after some seconds.</summary>
         public void Pose(float t)
@@ -77,6 +93,7 @@ namespace Game.Battle
             var (place, turn, fov) = CameraAt(t, view.aspect);
             view.transform.SetPositionAndRotation(place, turn);
             view.fieldOfView = fov;
+            hud.Pose(t);
             fight.At(t, list);
             Build(turn * Vector3.right, turn * Vector3.forward, place);
         }
