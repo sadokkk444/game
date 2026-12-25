@@ -1,5 +1,5 @@
-"""Makes the soldiers of the battle close-up: the infantry and the archers from Yusf's infantry.webp and archer.webp, and stand-in cavalry cut
-out of art/concept/units.jpg.
+"""Makes the soldiers of the battle close-up from Yusf's infantry.webp, archer.webp and cavalry.webp, and the banner from
+art/concept/units.jpg.
 
     python art/battle/soldiers.py <output folder>
 
@@ -15,16 +15,13 @@ from greenscreen import area, key, other_legs
 HERE = os.path.dirname(os.path.abspath(__file__))
 # name: box in units.jpg (left, top, right, bottom), height in metres, turned to face right?
 CUTS = {
-    'cavalry-front': ((906, 240, 1040, 420), 3.0, False),
-    'cavalry-side': ((1052, 248, 1170, 420), 2.6, False),
-    'cavalry-back': ((1194, 248, 1282, 420), 2.6, False),
     'banner': ((128, 250, 210, 412), 4.2, False),
 }
 SCALE = 2
 
-# infantry.webp and archer.webp: 'far' is seen from behind and goes right, 'near' is seen from the front and goes left.
+# infantry.webp, archer.webp and cavalry.webp: 'far' is seen from behind and goes right, 'near' is seen from the front and goes left.
 # name: box (left, top, right, bottom), and where he stands, from left to right
-PIXELS_PER_METRE, SHRINK = 200, .72
+PIXELS_PER_METRE, SHRINK = 200, .66
 INFANTRY = {
     'infantry-far-run': ((76, 32, 371, 414), 178), 'infantry-far-hit': ((856, 52, 1299, 410), 972), 'infantry-far-down': ((1206, 221, 1661, 377), 1420),
     'infantry-near-run': ((47, 460, 380, 890), 222), 'infantry-near-hit': ((785, 512, 1174, 876), 1035), 'infantry-near-down': ((1226, 682, 1668, 872), 1440),
@@ -56,7 +53,14 @@ ARCHER_STEPS = {
 ARROW = [[(194, 99), (277, 57), (281, 62), (200, 107)], [(296, 60), (296, 50), (318, 36), (328, 44), (306, 58)]]
 
 
-def sheet_of(file, figures, steps):
+CAVALRY = {
+    'cavalry-far-run': ((22, 50, 416, 410), 215), 'cavalry-far-step': ((476, 30, 806, 400), 628), 'cavalry-far-hit': ((838, 58, 1306, 428), 1020),
+    'cavalry-near-run': ((22, 496, 424, 866), 235), 'cavalry-near-step': ((450, 498, 794, 868), 648), 'cavalry-near-hit': ((865, 502, 1204, 912), 1055),
+    'cavalry-near-down': ((1228, 662, 1656, 906), 1440),
+}
+
+
+def sheet_of(file, figures, steps={}, pixels_per_metre=PIXELS_PER_METRE, shrink=SHRINK):
     a = key(os.path.join(HERE, file)); out = {}
     def add(name, im, left, stands):
         # a neighbour's boot or spear that reaches into the box
@@ -65,8 +69,8 @@ def sheet_of(file, figures, steps):
         other = set(np.unique(np.concatenate([parts[:, 0], parts[:, -1]]))) - {0, int(size.argmax())}
         pixels = np.array(im); pixels[np.isin(parts, list(other)), 3] = 0; im = Image.fromarray(pixels)
         box = im.getchannel('A').point(lambda v: 255 * (v > 60)).getbbox(); im = im.crop(box)
-        small = im.convert('RGBa').resize((round(im.width * SHRINK), round(im.height * SHRINK)), Image.LANCZOS).convert('RGBA')
-        out[name] = (small, im.height / PIXELS_PER_METRE, (stands - left - box[0]) / im.width)
+        small = im.convert('RGBa').resize((round(im.width * shrink), round(im.height * shrink)), Image.LANCZOS).convert('RGBA')
+        out[name] = (small, im.height / pixels_per_metre, (stands - left - box[0]) / im.width)
     for name, ((x0, y0, x1, y1), stands) in figures.items():
         add(name, Image.fromarray(a[y0:y1, x0:x1].astype('uint8')), x0, stands)
         if name == 'archer-far-aim':
@@ -125,7 +129,7 @@ def soft_things():
         a = np.clip(1.08 - r * 1.12 + c * .16, 0, 1) ** 1.5 * np.clip((1 - r) * 5, 0, 1)
         lit = np.clip(.86 - .16 * y + .07 * cloud(40 + i), .5, 1.1)
         col = np.stack([205 * lit, 176 * lit, 134 * lit], 2)
-        out[f'dust-{i}'] = (Image.fromarray(np.dstack([np.clip(col, 0, 255), a * 235]).astype('uint8')).resize((200, 200), Image.LANCZOS), 2.4)
+        out[f'dust-{i}'] = (Image.fromarray(np.dstack([np.clip(col, 0, 255), a * 235]).astype('uint8')).resize((150, 150), Image.LANCZOS), 2.4)
     a = np.clip(1 - r, 0, 1) ** 1.3
     out['shadow'] = (Image.fromarray(np.dstack([np.full((n, n), 26.), np.full((n, n), 24.), np.full((n, n), 14.), a * 235]).astype('uint8')).resize((128, 128)), 1)
     w, h = 256, 20
@@ -141,12 +145,17 @@ def main():
     img = Image.open(os.path.join(HERE, '..', 'concept', 'units.jpg'))
     parts = {k: (cut(img, b), m) for k, (b, m, f) in CUTS.items()}
     parts.update(soft_things())
-    parts = {k: (*v, .5) for k, v in parts.items()} | sheet_of('infantry.webp', INFANTRY, STEPS) | sheet_of('archer.webp', ARCHER, ARCHER_STEPS)
-    W = 2048; x = y = row = 0; place = {}
+    parts = {k: (*v, .5) for k, v in parts.items()} | sheet_of('infantry.webp', INFANTRY, STEPS) | sheet_of('archer.webp', ARCHER, ARCHER_STEPS) | sheet_of('cavalry.webp', CAVALRY, pixels_per_metre=130, shrink=.8)
+    # the far fallen horse in Yusf's picture has no head: the near one, turned round
+    im, m, stands = parts['cavalry-near-down']; parts['cavalry-far-down'] = (im.transpose(Image.Transpose.FLIP_LEFT_RIGHT), m, 1 - stands)
+    # each picture goes where it can lie highest, 8 pixels from the others
+    W = 2048; low = np.zeros(W, int); place = {}
     for k, (im, m, _) in sorted(parts.items(), key=lambda p: -p[1][0].height):
-        if x + im.width + 8 > W: x, y, row = 0, y + row + 8, 0
-        place[k] = (x + 4, y + 4); x += im.width + 8; row = max(row, im.height)
-    H = 2 ** int(np.ceil(np.log2(y + row + 8)))
+        w = im.width + 8
+        tops = np.lib.stride_tricks.sliding_window_view(low, w).max(1); x = int(tops.argmin()); y = int(tops[x])
+        place[k] = (x + 4, y + 4); low[x:x + w] = y + im.height + 8
+    H = 2 ** int(np.ceil(np.log2(low.max())))
+    print('filled down to', low.max())
     sheet = Image.new('RGBA', (W, H))
     info = []
     for k, (im, m, stands) in parts.items():

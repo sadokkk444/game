@@ -9,9 +9,15 @@ First version, 2026-12-25, following `art/mockups/7-battle-close-up.jpg`. See si
 - **For the screens:** `BattleStage.Show(play)` starts it, `Skip()` ends it, `Done` says it's over. `BattlePlay` holds the two sides: colour, units by type, the part that falls, and who wins.
 - **Game > Battle > Set Up Battle Scene** remakes the scene, **Take Pictures** saves six moments in `Logs/Battle/`.
 
+## The soldiers
+Yusf made them on a green background: `infantry.webp`, `archer.webp`, `cavalry.webp`. `greenscreen.py` cuts them out and `soldiers.py` puts them on one sheet of 2048 x 1024, blue, with `soldiers.json` beside it.
+- Each kind is drawn twice: going right, seen from behind (`far`), and going left, seen from the front (`near`). Nobody is mirrored, except the far fallen horse.
+- Poses: two steps for all; a thrust and a fallen one for infantry and cavalry; aiming and just after the shot for the archers.
+- Put together from the other pictures: the second steps on foot, and the far archer after the shot.
+
 ## Temporary, to replace
 - `battlefield.jpg`, made by `battlefield.py` from the mockup. To replace it: a 16:9 painting without people, with the horizon at 12% from the top, saved as 2048 x 1024. Later one for each kind of land.
-- The cavalry, cut by `soldiers.py` from `art/concept/units.jpg`: one still picture each. The infantry and the archers are already the new ones: `infantry.webp` and `archer.webp`, made by Yusf on a green background. For each side: two steps, a spear thrust and a fallen soldier; aiming, just after the shot and two steps (`greenscreen.py` cuts them out; the second steps, and the far archer after the shot, are put together from the other pictures).
+- The banner, cut by `soldiers.py` from `art/concept/units.jpg`.
 
 ## Not done yet
 - The names, the strengths, the bar and the Skip button.

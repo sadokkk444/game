@@ -118,11 +118,11 @@ namespace Game.Battle
             return Vector3.LerpUnclamped(man.Start, man.Front, man.Kind == Kind.Cavalry ? k * (.65f + .35f * k) : k);
         }
 
-        /// <summary>Everything to draw at a moment, in no order. <paramref name="eye"/> is the camera's place.</summary>
-        public void At(float t, Vector3 eye, List<Figure> into)
+        /// <summary>Everything to draw at a moment, in no order.</summary>
+        public void At(float t, List<Figure> into)
         {
             into.Clear();
-            foreach (var man in men) Draw(man, t, eye, into);
+            foreach (var man in men) Draw(man, t, into);
             foreach (var (from, to, shot, flight) in arrows)
             {
                 var k = (t - shot) / flight;
@@ -140,39 +140,29 @@ namespace Game.Battle
             }
         }
 
-        private void Draw(in Man man, float t, Vector3 eye, List<Figure> into)
+        private void Draw(in Man man, float t, List<Figure> into)
         {
             var forward = man.Side == 0 ? Ahead : -Ahead;
             var won = (man.Side == 0) == nearWins;
             var at = Walk(man, t);
             var walking = t < man.Arrive;
             var heading = forward;
-            float lean = 0, alpha = 1, up = 0, bright = 1;
+            float lean = 0, up = 0;
             var falling = t - man.Falls;
-            var foot = man.Kind != Kind.Cavalry;
-            var pose = Mathf.Sin(t * 9 + man.Phase) > 0 ? Pose.Run : Pose.Step;  // two steps, one after the other
-            if (falling > 0 && foot)                                            // leans over, then lies where he fell
+            var horse = man.Kind == Kind.Cavalry;
+            var stride = Mathf.Sin(t * (horse ? 14 : 9) + man.Phase);            // two steps, one after the other
+            var pose = stride > 0 ? Pose.Run : Pose.Step;
+            if (falling > 0)                                                    // leans over, then lies where he fell
             {
                 var k = Mathf.Clamp01(falling / .28f);
                 pose = k < 1 ? Pose.Hit : Pose.Down;
                 lean = k < 1 ? (man.Side == 0 ? 38 : 30) * k * k : 0;
                 at += Vector3.right * (.35f * k);
-                up = k < 1 ? 0 : -.22f;
-            }
-            else if (falling > 0)                                               // falls over, then fades into the dust
-            {
-                var k = Mathf.Clamp01(falling / .45f);
-                lean = (man.Side == 0 ? -1 : 1) * 84 * k * k;
-                at -= forward * (.7f * k);
-                alpha = 1 - Mathf.Clamp01((falling - .9f) / .7f);
-                bright = 1 - .25f * k;
-                if (alpha <= 0) return;
+                up = k < 1 ? 0 : horse ? -.4f : -.22f;
             }
             else if (walking)
             {
-                var step = t * (man.Kind == Kind.Cavalry ? 15 : 9) + man.Phase;
-                if (foot) (up, lean) = (Mathf.Abs(Mathf.Sin(step)) * .06f, Mathf.Sin(step) * 1.5f);
-                else (up, lean) = (Mathf.Abs(Mathf.Sin(step)) * (man.Kind == Kind.Cavalry ? .2f : .07f), Mathf.Sin(step) * (man.Kind == Kind.Cavalry ? 5 : 2.5f) + (man.Side == 0 ? 4 : -4));
+                (up, lean) = horse ? (Mathf.Max(.05f, -stride) * .22f, stride * 2.5f) : (Mathf.Abs(stride) * .06f, stride * 1.5f);
             }
             else if (man.Kind == Kind.Archer)                                   // aims, shoots, takes the next arrow
             {
@@ -181,37 +171,29 @@ namespace Game.Battle
                 pose = since >= 0 && (last || since % VolleyEvery < .38f) ? Pose.Shot : Pose.Aim;
                 lean = (man.Side == 0 ? 0 : 7) + (pose == Pose.Shot ? 0 : Mathf.Sin(t * 5 + man.Phase) * .7f);
             }
-            else if (t < Turn)                                                                        // the fight: short pushes forward
+            else if (t < Turn)                                                  // the fight: short pushes forward
             {
                 var beat = Mathf.Sin((t - man.Arrive) * 7.5f + man.Phase);
-                at += forward * (Mathf.Max(0, beat) * .55f - .15f);
-                lean = (man.Side == 0 ? 1 : -1) * beat * (foot ? 3 : 8);
-                pose = beat > .1f ? Pose.Hit : Pose.Step;
+                at += forward * (Mathf.Max(0, beat) * (horse ? .35f : .55f) - .15f);
+                lean = (man.Side == 0 ? 1 : -1) * beat * 3;
+                pose = horse || beat > .1f ? Pose.Hit : Pose.Step;
             }
             var after = t - Turn - Mathf.Abs(Mathf.Sin(man.Phase)) * .35f;
             if (falling <= 0 && after > 0)
             {
-                var step = t * 10 + man.Phase;
                 if (won && man.Kind == Kind.Archer) after = 1.6f;                // the archers stay where they are
                 else if (won) at += forward * (Mathf.Min(after, 1.6f) * 1.3f);
-                if (!won) { at -= forward * (after * after * 1.1f + after * 1.6f); heading = -forward; pose = Mathf.Sin(step) > 0 ? Pose.Run : Pose.Step; }
-                if (!won || after < 1.6f) { up = Mathf.Abs(Mathf.Sin(step)) * .1f; lean = Mathf.Sin(step) * 3; }
-                else up = Mathf.Abs(Mathf.Sin(t * 6 + man.Phase)) * .16f;       // the winners cheer
-                if (won && after >= 1.6f && man.Kind == Kind.Infantry) pose = Pose.Step;
+                if (!won) { at -= forward * (after * after * 1.1f + after * 1.6f); heading = -forward; pose = stride > 0 ? Pose.Run : Pose.Step; }
+                if (!won || after < 1.6f) { up = Mathf.Abs(stride) * .1f; lean = stride * 2.5f; }
+                else up = horse ? 0 : Mathf.Abs(Mathf.Sin(t * 6 + man.Phase)) * .16f;       // the winners cheer
+                if (won && after >= 1.6f && man.Kind != Kind.Archer) pose = horse ? Pose.Hit : Pose.Step;
             }
-            // which of the three pictures: how the man is turned, seen from the camera
-            var look = at - eye; look.y = 0;
-            var turn = Vector3.SignedAngle(look, heading, Vector3.up);          // 0 = we see his back, 90 = he looks right
-            var side = Mathf.Abs(turn);
-            var view = side < 48 ? 2 : side > 128 ? 0 : 1;
-            var right = turn > 0;
-            var part = foot ? sheet.Foot(man.Kind, heading.x > 0, pose) : sheet.Cavalry[view];
-            var flip = !foot && sheet.CavalryLooksRight[view] != right;
+            var part = sheet.Man(man.Kind, heading.x > 0, pose);
             var shadow = man.Kind == Kind.Cavalry ? 4.2f : 2.6f;
-            into.Add(new Figure { Part = sheet.Shadow, At = at + new Vector3(-.25f, .02f, -.05f), Size = shadow, Alpha = alpha * .95f, Bright = 1, Flat = true, Side = -1 });
-            into.Add(new Figure { Part = part, At = at + Vector3.up * up, Size = sheet.Metres(part) * man.Size, Lean = lean, Alpha = alpha, Bright = bright, Flip = flip, Down = falling > 0, Side = man.Side });
+            into.Add(new Figure { Part = sheet.Shadow, At = at + new Vector3(-.25f, .02f, -.05f), Size = shadow, Alpha = .95f, Bright = 1, Flat = true, Side = -1 });
+            into.Add(new Figure { Part = part, At = at + Vector3.up * up, Size = sheet.Metres(part) * man.Size, Lean = lean, Alpha = 1, Bright = 1, Down = falling > 0, Side = man.Side });
             if (man.Banner)
-                into.Add(new Figure { Part = sheet.Banner, At = at + new Vector3(.35f, up, .05f), Size = sheet.Metres(sheet.Banner) * (.82f + .1f * Mathf.Sin(man.Phase)), Lean = lean * .5f + Mathf.Sin(t * 2.4f + man.Phase) * 3, Alpha = alpha, Bright = bright, Flip = man.Side == 0, Side = man.Side });
+                into.Add(new Figure { Part = sheet.Banner, At = at + new Vector3(.35f, up, .05f), Size = sheet.Metres(sheet.Banner) * (.82f + .1f * Mathf.Sin(man.Phase)), Lean = lean * .5f + Mathf.Sin(t * 2.4f + man.Phase) * 3, Alpha = 1, Bright = 1, Flip = man.Side == 0, Side = man.Side });
         }
     }
 }

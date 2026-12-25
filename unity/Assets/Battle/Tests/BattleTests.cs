@@ -13,7 +13,7 @@ namespace Game.Battle.Tests
         private static List<Figure> At(BattleFight fight, float t)
         {
             var list = new List<Figure>();
-            fight.At(t, BattleStage.CameraAt(t, 16 / 9f).Place, list);
+            fight.At(t, list);
             return list;
         }
 

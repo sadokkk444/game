@@ -77,7 +77,7 @@ namespace Game.Battle
             var (place, turn, fov) = CameraAt(t, view.aspect);
             view.transform.SetPositionAndRotation(place, turn);
             view.fieldOfView = fov;
-            fight.At(t, place, list);
+            fight.At(t, list);
             Build(turn * Vector3.right, turn * Vector3.forward, place);
         }
 
