@@ -2,20 +2,14 @@
 
 Draft of 2026-12-25: the texts in Arabic and English, and the list of pictures. Nothing is on Google Play yet.
 
-`[NAME]` and `[الاسم]` stand for the game's name, which isn't chosen yet.
+The name is **Heirs of Ink / ورثة الحبر**, Yusf's choice of 2026-12-25. Sadok still has to agree.
 
-## The name comes first
+## The name
 
-- The page can't be published without a name, and the app's package id can't change after the first upload to Google Play (`docs/decisions.md`, 2026-12-18). So the name must be chosen **before the friends' test**.
-- At most 30 characters in each language.
-- A search on Google Play on 2026-12-25 found no app with these names. That isn't a trademark check.
-
-| English | Arabic | Why |
-| --- | --- | --- |
-| Siege of Wits | حصار العقول | Says both halves of the game: war and questions |
-| Sealed Orders | أوامر مختومة | The secret orders, which make this game different |
-| Cunning Kings | دهاء الملوك | Tricks, pacts and betrayal |
-
+- **Heirs of Ink** (12 characters) and **ورثة الحبر** (10 characters); Google allows 30. It comes from the story (`docs/story.md`): every hero says they are the queen's heir, and the answer is in her books.
+- The app's package id can't change after the first upload to Google Play (`docs/decisions.md`, 2026-12-18). So both of us must agree on the name **before the friends' test**, and Sadok then replaces the placeholders in the Unity project.
+- On 2026-12-25, quick searches on Google Play and the web found nothing with this exact name. **That isn't a trademark check:** look in the official lists before publishing.
+- **Not "Heirs of Ash":** it is a series of novels set in Eberron, a Dungeons & Dragons world.
 - **Not "Rayat" (رايات):** "Rayat Al-Hasm: Trivia Conquest" (رايات الحسم: لعبة أسئلة وممالك) is already on Google Play, and it is also a quiz game about kingdoms.
 
 ## Short description (80 characters at most)
@@ -39,7 +33,9 @@ English:
 ```text full-en
 You win your first lands by answering questions. You keep them by outsmarting your friends.
 
-[NAME] is a war strategy and quiz game for 2 to 6 players, on a fantasy continent of 30 lands. A match lasts about 25 minutes.
+Heirs of Ink is a war strategy and quiz game for 2 to 6 players, on a fantasy continent of 30 lands. A match lasts about 25 minutes.
+
+The queen whispered one name, and they all heard their own. The answer was in her library, and it burned. Now every hero holds a piece of the truth, and no one wants to show it.
 
 How a match goes
 
@@ -85,7 +81,9 @@ Arabic:
 ```text full-ar
 تكسب أراضيك الأولى بالإجابة عن الأسئلة، وتحافظ عليها بالتفوّق على أصدقائك.
 
-«[الاسم]» لعبة حرب واستراتيجية وأسئلة، من لاعبَين إلى 6 لاعبين، في قارة خيالية من 30 أرضًا. تدوم المباراة نحو 25 دقيقة.
+«ورثة الحبر» لعبة حرب واستراتيجية وأسئلة، من لاعبَين إلى 6 لاعبين، في قارة خيالية من 30 أرضًا. تدوم المباراة نحو 25 دقيقة.
+
+همست الملكة باسم واحد، وكلهم سمعوا أسماءهم. كان الجواب في مكتبتها، فاحترقت. الآن يحمل كل بطل جزءًا من الحقيقة، ولا أحد يريد أن يُريه.
 
 كيف تسير المباراة؟
 
@@ -133,6 +131,7 @@ Google wants the page to match the app as it is on that day. If one of these isn
 - [ ] Building, heroes' spells, pacts, phantom armies and the rebels' army can be used in the app. On 2026-12-25 its planning screen only recruits, moves and attacks; the server already knows the rest.
 - [ ] Teams, matchmaking and the three bot levels, which the app already has, are tried on a phone.
 - [ ] The app says "land", like this page, and not "governorate" (it still says governorate).
+- [ ] The app shows the opening text of the story (`docs/story.md`).
 - [ ] The Arabic uses one word for a pact. The app says both تحالف and معاهدة; this page says معاهدة.
 
 Not on the page, because they come later: the player's city, levels, the shop, and iPhone.

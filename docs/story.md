@@ -1,4 +1,4 @@
-# The story: the Throne and the Library (#106)
+# The story of Heirs of Ink / ورثة الحبر: the Throne and the Library (#106)
 
 Yusf chose this story on 2026-12-25. It is told in short texts only: no campaign mode and no new rules. Sadok hasn't read it yet.
 

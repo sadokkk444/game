@@ -411,7 +411,7 @@ The stages, with a checklist for each, are in `docs/roadmap.md`. We finish one s
 ## Open points
 
 - [x] How the Unity app runs the TypeScript engine: on the server only (see `decisions.md`, 2026-12-14).
-- [ ] Choose the game's name.
+- [ ] Choose the game's name: Heirs of Ink / ورثة الحبر (Yusf, 2026-12-25), if Sadok agrees.
 - [ ] Are 40 seconds enough for planning when a player owns 6 or 7 governorates?
 - [ ] Is the round reward (+2) right: small but still worth trying for?
 - [ ] Leave some governorates neutral with 2 or 3 players?
