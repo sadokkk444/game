@@ -28,7 +28,7 @@ namespace Game.Battle.Tests
                 {
                     var up = Mathf.Tan(fov * .5f * Mathf.Deg2Rad);
                     var ray = turn * new Vector3(corner.x * up * aspect, corner.y * up, 1);
-                    var far = ray.y < 0 ? Mathf.Min(-place.y / ray.y, (46 - place.z) / ray.z) : (46 - place.z) / ray.z;
+                    var far = ray.y < 0 ? Mathf.Min(-place.y / ray.y, (BattleStage.WallAt - place.z) / ray.z) : (BattleStage.WallAt - place.z) / ray.z;
                     var p = painted * new Vector4(place.x + ray.x * far, place.y + ray.y * far, place.z + ray.z * far, 1);
                     Assert.That(p.w, Is.GreaterThan(0));
                     Assert.That(Mathf.Abs(p.x / p.w), Is.LessThanOrEqualTo(1), $"left or right at {t:0.0} s, corner {corner}");

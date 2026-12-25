@@ -12,9 +12,9 @@ namespace Game.Battle
 {
     public sealed class BattleStage : MonoBehaviour
     {
-        // The camera the battlefield was painted from. art/battle/battlefield.py has the same numbers.
+        // The camera the battlefield was painted from.
         public const float PaintedHeight = 8.5f, PaintedFov = 40, PaintedAspect = 16 / 9f, PaintedPitch = 15.49f;
-        private const float WallAt = 46;
+        public const float WallAt = 42;                 // the foot of the village wall
 
         [SerializeField] private Camera view;
         [SerializeField] private MeshFilter field, figures;
