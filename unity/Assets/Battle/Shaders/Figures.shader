@@ -4,15 +4,16 @@ Shader "Game/Battle/Figures"
     Properties
     {
         [NoScaleOffset] _MainTex ("Sheet", 2D) = "white" {}
-        _Sun ("Sunlight", Color) = (1.07, 1.0, .88, 1)
-        _Haze ("Far air", Color) = (.72, .70, .60, 1)
+        // plain numbers, not colours: Unity would change colours in the linear colour space
+        _Sun ("Sunlight", Vector) = (1.07, 1.0, .88, 1)
+        _Haze ("Far air", Vector) = (.72, .70, .60, 1)
     }
     SubShader
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "Queue" = "Transparent" }
         Pass
         {
-            Cull Off ZWrite Off
+            Cull Off ZWrite Off ZTest Always       // always in front of the field: nobody is cut off by the ground
             Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma vertex vert
@@ -44,6 +45,8 @@ Shader "Game/Battle/Figures"
                 if (i.look.w > 0) c.rgb *= _Sun.rgb;
                 c.rgb = lerp(c.rgb * i.look.y, _Haze.rgb, i.look.z);
             #ifndef UNITY_COLORSPACE_GAMMA
+                // dust and shadows as soft as in the gamma colour space: linear blending makes light things thicker, dark ones thinner
+                if (i.look.w == 0) c.a = pow(saturate(c.a), lerp(.7, 1.35, saturate(light * 2)));
                 c.rgb = SRGBToLinear(saturate(c.rgb));
             #endif
                 return half4(c.rgb, saturate(c.a * i.look.x));
