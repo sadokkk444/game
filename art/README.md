@@ -15,6 +15,19 @@ Concept art and screen mockups by Yusf. The images are compressed JPG copies (qu
 | `buildings.jpg` | Fort level 1, fort level 2, depot, watchtower: a 3/4 view and a top-down map icon each. |
 | `icons.jpg` | Map and interface icons. |
 
+## Hero pictures and spell symbols (`heroes/`)
+
+These are the game's real pictures, not references (#106). `heroes/preview.jpg` shows all 12.
+
+| File | What |
+|---|---|
+| `heroes/source/<hero>.jpg`, `<hero>-spell.jpg` | Yusf's images: the face, and the spell's symbol on black. |
+| `heroes/build.py` | Cuts the faces to the same size, clears the black round the symbols and brightens the dark ones. |
+| `unity/Assets/Art/Heroes/<hero>.jpg` | The face, 512 x 512, for the hero cards, the corner of the screen and the ranking. |
+| `unity/Assets/Art/Heroes/<hero>-spell.png` | The symbol, 256 x 256, clear background, for the spell button. Readable down to about 32 pixels. |
+
+`<hero>` is the hero's id in the game. The symbols: an eye (Veyra), a war banner (Korrik), a chess knight with a turning arrow (Draxen), a shield of light (Brakka), a fist breaking a wall (Tivor), an hourglass (Mirell).
+
 ## The fantasy map (`map/fantasy/`)
 
 The game moves from Tunisia to an invented continent (#106). This is the first draft of its plan:
