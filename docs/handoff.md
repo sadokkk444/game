@@ -13,11 +13,30 @@ Format:
 
 ---
 
+## 2026-12-25 — Yusf (@Yusf-afk), the heroes' voices (#106)
+- Done: each hero says a short line in English when picked, for example Korrik: "Iron does not apologize." Yusf made the six voices with ElevenLabs, on a paid plan. Tested in Unity with no window, not on a phone.
+- For Sadok: when you tap a hero, call `GameSound.Play(Sfx.HeroPick)` and `GameSound.PlayHero(id)`. If you show the line as text too, both languages are in `art/sound/README.md`, "The heroes' voices".
+- Next for Yusf: the Arabic voices. Until then the English one is heard in both languages.
+- It is on top of the sound player (#153), which is on top of the sounds (#146).
+
 ## 2026-12-25 — Yusf (@Yusf-afk), how to play (#106)
 - Done: `docs/how-to-play.md`, eight short pages in Arabic and English for new players and the testers. Every rule was checked against the engine.
 - For Sadok: please add a "How to play" button that shows them. Where to tap to give an order is still missing: Yusf adds it when orders by touch are finished.
 - Question for Sadok: a phantom army is seen by the others only after planning ends (sooner only with Draxen's or Veyra's spell), so it can't scare anybody. Should enemies see it, and real moves, earlier? It is left out of the pages for now.
 - Question for both: "land" / «أرض» everywhere in the app, instead of "governorate" / «ولاية»? These pages and the store page (#150) already say "land".
+
+## 2026-12-25 — Yusf (@Yusf-afk), the sound player (#106)
+- Done: `unity/Assets/UI/Sound/` plays the 44 sounds and 7 music tracks. `GameSound.Play(Sfx.UiTap)`, `GameSound.Music(Track.Planning)`, and two switches, `MusicOn` and `SoundsOn`. It keeps the rules by itself: at most four sounds at once, great moments first, the music changes softly.
+- Tested in Unity with no window: rules, music, switches, and all the older tests. Not tried on a phone yet.
+- For Sadok: please call it from your screens. The list of calls, with the music for each step, is in `art/sound/README.md`, "How the app plays them". The settings need two buttons, music and sounds.
+- It is on top of the sounds (#146): merge that one first.
+
+## 2026-12-25 — Yusf (@Yusf-afk), the game's music and sounds (#106)
+- Done: 44 sounds and 7 music tracks in `unity/Assets/Art/Sound/`, about 8 MB. Yusf listened to all of them and said they're all good. `art/sound/README.md` says when each one plays.
+- All made from free CC0 packs: allowed in a commercial game and in our public repository. `art/sound/build.py` makes them again.
+- Nothing plays them yet. Imported without errors in Yusf's test project, not opened in `unity/` itself nor heard on a phone.
+- Question for Sadok: OK if Yusf makes a small sound player in `Assets/UI/` (play a sound by name, change the music, the two switches), and you call it from your screens?
+- Next for Yusf: the battle close-up, then battles and round results on the map once the armies are in.
 
 ## 2026-12-25 — Yusf (@Yusf-afk), hero pictures and spell symbols (#106)
 - Done: a face for each of the 6 heroes and a symbol for each spell, in `unity/Assets/Art/Heroes/` (`<hero>.jpg`, `<hero>-spell.png`, named by hero id, imported as sprites). See them all in `art/heroes/preview.jpg`; how they are made: `art/README.md`.
