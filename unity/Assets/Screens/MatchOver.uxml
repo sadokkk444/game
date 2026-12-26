@@ -10,5 +10,6 @@
             </ui:ScrollView>
         </ui:VisualElement>
         <ui:Button name="home" text="backHome" class="t home-button" />
+        <ui:VisualElement class="sound-switches" />
     </ui:VisualElement>
 </ui:UXML>

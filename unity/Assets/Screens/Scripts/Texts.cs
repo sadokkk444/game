@@ -74,7 +74,7 @@ namespace Game.Screens
         public static readonly Dictionary<string, string[]> Table = new()
         {
             // The home screen
-            ["title"] = new[] { "حرب الولايات", "War of the Governorates" },
+            ["title"] = new[] { "ورثة الحبر", "Heirs of Ink" },
             ["language"] = new[] { "English", "العربية" },
             ["yourName"] = new[] { "اسمك", "Your name" },
             ["seats"] = new[] { "عدد المقاعد", "Seats" },
@@ -98,6 +98,12 @@ namespace Game.Screens
             ["ok"] = new[] { "حسنًا", "OK" },
             ["playerLeft"] = new[] { "انقطع اتصال {name}", "{name} lost connection" },
             ["playerBack"] = new[] { "عاد {name}", "{name} is back" },
+
+            // The switches: music and sounds
+            ["musicOn"] = new[] { "الموسيقى تعمل", "Music on" },
+            ["musicOff"] = new[] { "الموسيقى متوقفة", "Music off" },
+            ["soundsOn"] = new[] { "الأصوات تعمل", "Sounds on" },
+            ["soundsOff"] = new[] { "الأصوات متوقفة", "Sounds off" },
 
             // The room
             ["waitingRoom"] = new[] { "غرفة الانتظار", "Waiting room" },
@@ -129,7 +135,7 @@ namespace Game.Screens
             ["chatSays"] = new[] { "{name}: {phrase}", "{name}: {phrase}" },
 
             // Questions
-            ["splitTitle"] = new[] { "تقسيم الولايات: سؤال {n} من {total}", "Splitting the governorates: question {n} of {total}" },
+            ["splitTitle"] = new[] { "تقسيم الأراضي: سؤال {n} من {total}", "Splitting the lands: question {n} of {total}" },
             ["roundQuestionTitle"] = new[] { "سؤال الجولة {n}", "Round {n} question" },
             ["tieQuestion"] = new[] { "سؤال كسر التعادل", "Tie-break question" },
             ["tieOthers"] = new[] { "للاعبين المتعادلين في المركز الأول فقط.", "For the players tied for first place only." },
@@ -147,17 +153,17 @@ namespace Game.Screens
             ["nobodyRight"] = new[] { "لم يُجب أحد بشكل صحيح: سؤال جديد.", "Nobody was right: a new question." },
 
             // The split and the capital
-            ["yourTurnPick"] = new[] { "دورك: المس ولاية مضيئة.", "Your turn: tap a glowing governorate." },
-            ["isPicking"] = new[] { "{name} يختار ولاية…", "{name} is picking a governorate…" },
+            ["yourTurnPick"] = new[] { "دورك: المس أرضًا مضيئة.", "Your turn: tap a glowing land." },
+            ["isPicking"] = new[] { "{name} يختار أرضًا…", "{name} is picking a land…" },
             ["nextQuestionSoon"] = new[] { "السؤال التالي قريبًا…", "The next question is coming…" },
             ["capitalTitle"] = new[] { "اختر عاصمتك سرًّا", "Choose your capital in secret" },
-            ["capitalHint"] = new[] { "المس إحدى ولاياتك المضيئة لتجعلها عاصمتك. تحصل على حصن مجاني، وإذا سقطت تخسر نصف مواردك.", "Tap one of your glowing governorates to make it your capital. It gets a free fort, and if it falls you lose half your resources." },
+            ["capitalHint"] = new[] { "المس إحدى أراضيك المضيئة لتجعلها عاصمتك. تحصل على حصن مجاني، وإذا سقطت تخسر نصف مواردك.", "Tap one of your glowing lands to make it your capital. It gets a free fort, and if it falls you lose half your resources." },
             ["capitalSent"] = new[] { "اخترت عاصمتك: {at}. في انتظار الآخرين…", "Your capital: {at}. Waiting for the others…" },
-            ["noCapital"] = new[] { "ليست لديك ولايات: في انتظار الآخرين…", "You have no governorates: waiting for the others…" },
+            ["noCapital"] = new[] { "ليست لديك أراضٍ: في انتظار الآخرين…", "You have no lands: waiting for the others…" },
             ["loadingMap"] = new[] { "تُحمَّل الخريطة…", "Loading the map…" },
-            ["takeLand"] = new[] { "خذ هذه الولاية", "Take this governorate" },
+            ["takeLand"] = new[] { "خذ هذه الأرض", "Take this land" },
             ["makeCapital"] = new[] { "اجعلها عاصمتي", "Make it my capital" },
-            ["cantPickThis"] = new[] { "اختر ولاية مضيئة", "Pick a glowing one" },
+            ["cantPickThis"] = new[] { "اختر أرضًا مضيئة", "Pick a glowing land" },
             ["freeLand"] = new[] { "حرّة", "free" },
             ["ownedBy"] = new[] { "صاحبها: {name}", "owner: {name}" },
             ["landInfo"] = new[] { "{terrain} · القيمة {value} · {region}", "{terrain} · value {value} · {region}" },
@@ -179,7 +185,7 @@ namespace Game.Screens
             ["changeOrders"] = new[] { "تعديل أوامري", "Change my orders" },
             ["doneWaiting"] = new[] { "أنت جاهز. ينتهي التخطيط عندما يضغط الجميع «انتهيت»، أو عند انتهاء الوقت.", "You're done. Planning ends when everyone has pressed \"I'm done\", or when the time runs out." },
             ["donePlayers"] = new[] { "انتهى {n} من {total}", "{n} of {total} done" },
-            ["rebelPlan"] = new[] { "أنت متمرّد: لا أرض لك. يمكنك أن تهب مواردك للاعب، أو أن تجنّد جيشًا متمرّدًا في ولاية كانت لك.", "You are a rebel: you have no land. You can give your resources to a player, or raise a rebel army in a land you used to own." },
+            ["rebelPlan"] = new[] { "أنت متمرّد: لا أرض لك. يمكنك أن تهب مواردك للاعب، أو أن تجنّد جيشًا متمرّدًا في أرض كانت لك.", "You are a rebel: you have no land. You can give your resources to a player, or raise a rebel army in a land you used to own." },
 
             // Orders, as the screens list them
             ["orderRecruit"] = new[] { "تجنيد {units} في {at}", "Recruit {units} in {at}" },
@@ -220,7 +226,7 @@ namespace Game.Screens
             ["evCaptured"] = new[] { "{by} استولى على {at}", "{by} captured {at}" },
             ["evCapitalFell"] = new[] { "سقطت عاصمة {owner}! {by} أخذ {a} هجوم و{d} دفاع", "{owner}'s capital fell! {by} took {a} attack and {d} defence" },
             ["evHeroWounded"] = new[] { "بطل {player} جُرح", "{player}'s hero was wounded" },
-            ["evRebel"] = new[] { "{player} فقد كل ولاياته وأصبح متمرّدًا", "{player} lost every governorate and became a rebel" },
+            ["evRebel"] = new[] { "{player} فقد كل أراضيه وأصبح متمرّدًا", "{player} lost every land and became a rebel" },
             ["evRegion"] = new[] { "{by} أكمل منطقة {region}", "{by} completed the {region} region" },
             ["evUpkeep"] = new[] { "{player} لم يستطع دفع صيانة الجيش وخسر {units}", "{player} couldn't pay army upkeep and lost {units}" },
             ["evSpell"] = new[] { "{player} استعمل تعويذة {hero}", "{player} cast {hero}'s spell" },
@@ -231,7 +237,7 @@ namespace Game.Screens
             ["income"] = new[] { "نهاية الجولة: دُفع الدخل والمجنَّدون أصبحوا جاهزين.", "End of round: income paid, and recruits are now ready." },
             ["waitingNextRound"] = new[] { "الجولة التالية قريبًا…", "The next round is coming…" },
             ["ranking"] = new[] { "الترتيب", "Ranking" },
-            ["landsCount"] = new[] { "ولايات: {n}", "governorates: {n}" },
+            ["landsCount"] = new[] { "أراضٍ: {n}", "lands: {n}" },
             ["pointsCount"] = new[] { "نقاط: {n}", "points: {n}" },
 
             // The end of the match
@@ -264,10 +270,10 @@ namespace Game.Screens
 
         public static readonly Dictionary<string, string[]> Spells = new()
         {
-            ["veyra"] = new[] { "تكشف أوامر ولايتين للعدو قبل المعارك.", "Reveals the orders of two enemy governorates before the battles." },
-            ["korrik"] = new[] { "تجنيد مجاني: 3 مشاة في ولاية من ولاياته.", "Free recruits: 3 infantry in one of his governorates." },
+            ["veyra"] = new[] { "تكشف أوامر العدو في أرضَيْن قبل المعارك.", "Reveals the orders of two enemy lands before the battles." },
+            ["korrik"] = new[] { "تجنيد مجاني: 3 مشاة في إحدى أراضيه.", "Free recruits: 3 infantry in one of his lands." },
             ["draxen"] = new[] { "يغيّر أمر جيش بعد كشف الأوامر.", "Changes one army's order after the orders are revealed." },
-            ["brakka"] = new[] { "درع: لا يمكن الاستيلاء على ولايتها هذه الجولة.", "Shield: her governorate can't be captured this round." },
+            ["brakka"] = new[] { "درع: لا يمكن أخذ الأرض التي هي فيها هذه الجولة.", "Shield: the land she is in can't be captured this round." },
             ["tivor"] = new[] { "في هجوم، يهدم مستوى حصن قبل المعركة.", "In an attack, knocks down one fort level before the battle." },
             ["mirell"] = new[] { "بعد المعركة، يعود نصف جنودها الذين سقطوا.", "After a battle, half of her fallen units come back." },
         };
@@ -363,7 +369,7 @@ namespace Game.Screens
             ["not-in-room"] = new[] { "أنت لست في غرفة.", "You are not in a room." },
             ["wrong-phase"] = new[] { "لا يمكن فعل هذا الآن.", "You can't do that now." },
             ["not-your-turn"] = new[] { "ليس دورك.", "It's not your turn." },
-            ["not-pickable"] = new[] { "لا يمكنك اختيار هذه الولاية.", "You can't pick this governorate." },
+            ["not-pickable"] = new[] { "لا يمكنك اختيار هذه الأرض.", "You can't pick this land." },
             ["already-answered"] = new[] { "لقد أجبت بالفعل.", "You already answered." },
             ["bad-redirect"] = new[] { "لا يمكن تغيير هذا الأمر.", "This order can't be changed." },
             ["bad-token"] = new[] { "لم نجد مقعدك؛ ربما أُغلقت الغرفة.", "Your seat wasn't found; the room may have closed." },
@@ -371,30 +377,30 @@ namespace Game.Screens
             ["old-app"] = new[] { "هذه النسخة من اللعبة قديمة: حدّثها.", "This version of the game is too old: update it." },
         };
 
-        // docs/data-format.md, OrderError (the same texts as the browser page).
+        // docs/data-format.md, OrderError. The app says "land" where the ids and the browser page say "governorate" (#106).
         public static readonly Dictionary<string, string[]> OrderErrors = new()
         {
             ["unknown-player"] = new[] { "لاعب غير معروف.", "Unknown player." },
-            ["unknown-governorate"] = new[] { "ولاية غير معروفة.", "Unknown governorate." },
-            ["path-length"] = new[] { "الجيش يتحرك ولاية أو ولايتين فقط.", "An army moves 1 or 2 governorates." },
-            ["not-neighbour"] = new[] { "هاتان الولايتان غير متجاورتين.", "These governorates are not neighbours." },
-            ["not-your-governorate"] = new[] { "يجب أن يبدأ الجيش من ولاية تملكها.", "The army must start in one of your governorates." },
+            ["unknown-governorate"] = new[] { "أرض غير معروفة.", "Unknown land." },
+            ["path-length"] = new[] { "الجيش يتحرك أرضًا أو أرضَيْن فقط.", "An army moves 1 or 2 lands." },
+            ["not-neighbour"] = new[] { "هاتان الأرضان غير متجاورتين.", "These lands are not neighbours." },
+            ["not-your-governorate"] = new[] { "يجب أن يبدأ الجيش من أرض تملكها.", "The army must start in one of your lands." },
             ["not-whole-units"] = new[] { "عدد الوحدات يجب أن يكون عددًا صحيحًا.", "Units must be whole numbers." },
             ["no-units"] = new[] { "اختر وحدة واحدة على الأقل أو البطل.", "Choose at least one unit or the hero." },
             ["not-enough-units"] = new[] { "لا توجد وحدات جاهزة كافية هناك.", "Not enough ready units there." },
-            ["hero-not-there"] = new[] { "بطلك ليس في هذه الولاية.", "Your hero is not there." },
+            ["hero-not-there"] = new[] { "بطلك ليس في هذه الأرض.", "Your hero is not there." },
             ["hero-wounded"] = new[] { "بطلك جريح هذه الجولة.", "Your hero is wounded this round." },
             ["hero-already-moving"] = new[] { "البطل يرافق جيشًا واحدًا فقط.", "The hero goes with one army only." },
-            ["cavalry-only"] = new[] { "الفرسان وحدهم يتحركون ولايتين.", "Only cavalry move 2 governorates." },
-            ["path-not-own"] = new[] { "حركة الولايتين تمر عبر ولاية تملكها.", "A 2-governorate move passes through your own governorate." },
-            ["cavalry-terrain"] = new[] { "في الجبال والصحراء يتحرك الفرسان ولاية واحدة.", "In mountains or desert, cavalry move 1 governorate." },
-            ["team-mate"] = new[] { "التحرك إلى ولاية زميل غير متاح بعد.", "Moving into a team mate's governorate is not available yet." },
-            ["protected"] = new[] { "هذه الولاية احتُلّت للتو ولا يمكن مهاجمتها هذه الجولة.", "This governorate was just captured and cannot be attacked this round." },
-            ["over-10-units"] = new[] { "لا يمكن الهجوم على ولاية بأكثر من 10 وحدات.", "At most 10 units can attack one governorate." },
-            ["not-owned"] = new[] { "هذه الولاية ليست لك.", "This governorate is not yours." },
+            ["cavalry-only"] = new[] { "الفرسان وحدهم يتحركون أرضَيْن.", "Only cavalry move 2 lands." },
+            ["path-not-own"] = new[] { "حركة الأرضَيْن تمر عبر أرض تملكها.", "A 2-land move passes through your own land." },
+            ["cavalry-terrain"] = new[] { "في الجبال والصحراء يتحرك الفرسان أرضًا واحدة.", "In mountains or desert, cavalry move 1 land." },
+            ["team-mate"] = new[] { "التحرك إلى أرض زميل غير متاح بعد.", "Moving into a team mate's land is not available yet." },
+            ["protected"] = new[] { "هذه الأرض احتُلّت للتو ولا يمكن مهاجمتها هذه الجولة.", "This land was just captured and cannot be attacked this round." },
+            ["over-10-units"] = new[] { "لا يمكن الهجوم على أرض بأكثر من 10 وحدات.", "At most 10 units can attack one land." },
+            ["not-owned"] = new[] { "هذه الأرض ليست لك.", "This land is not yours." },
             ["rebel"] = new[] { "المتمردون لا يستطيعون ذلك.", "Rebels cannot do this." },
             ["invalid-count"] = new[] { "العدد يجب أن يكون 1 أو أكثر.", "The number must be 1 or more." },
-            ["governorate-full"] = new[] { "الولاية ممتلئة: 10 وحدات كحد أقصى مع المجنَّدين.", "The governorate is full: 10 units at most, recruits included." },
+            ["governorate-full"] = new[] { "الأرض ممتلئة: 10 وحدات كحد أقصى مع المجنَّدين.", "The land is full: 10 units at most, recruits included." },
             ["not-enough-attack"] = new[] { "موارد الهجوم غير كافية.", "Not enough attack resources." },
             ["not-enough-defence"] = new[] { "موارد الدفاع غير كافية.", "Not enough defence resources." },
             ["building-exists"] = new[] { "هذا المبنى موجود هنا مسبقًا.", "This building is already here." },
@@ -406,14 +412,14 @@ namespace Game.Screens
             ["spell-cooldown"] = new[] { "لا يمكن استعمال التعويذة في جولتين متتاليتين.", "You can't cast a spell two rounds in a row." },
             ["one-spell"] = new[] { "تعويذة واحدة فقط في كل جولة.", "Only one spell per round." },
             ["no-spell"] = new[] { "لتغيير أمر بعد الكشف، يجب أن يستعمل دراكسن تعويذته هذه الجولة.", "To change an order after the reveal, Draxen must cast his spell this round." },
-            ["bad-target"] = new[] { "لا يمكن استهداف هذه الولاية.", "You can't target this governorate." },
-            ["traitor"] = new[] { "لا يمكنك عقد معاهدة جديدة وأنت تحمل علامة الخائن.", "You can't make a new pact while you carry the Traitor mark." },
-            ["great-war"] = new[] { "لا معاهدات جديدة في الحرب الكبرى.", "No new pacts during the Great War." },
-            ["already-in-pact"] = new[] { "لديكما معاهدة بالفعل.", "You already have a pact with this player." },
+            ["bad-target"] = new[] { "لا يمكن استهداف هذه الأرض.", "You can't target this land." },
+            ["traitor"] = new[] { "لا يمكنك عقد تحالف جديد وأنت تحمل علامة الخائن.", "You can't make a new pact while you carry the Traitor mark." },
+            ["great-war"] = new[] { "لا تحالفات جديدة في الحرب الكبرى.", "No new pacts during the Great War." },
+            ["already-in-pact"] = new[] { "بينكما تحالف بالفعل.", "You already have a pact with this player." },
             ["no-offer"] = new[] { "لا يوجد عرض من هذا اللاعب لقبوله.", "There is no offer from this player to accept." },
-            ["not-former"] = new[] { "جيش المتمردين يظهر فقط في ولاية كانت لك.", "A rebel army can only appear in a governorate you used to own." },
+            ["not-former"] = new[] { "جيش المتمردين يظهر فقط في أرض كانت لك.", "A rebel army can only appear in a land you used to own." },
             ["rebel-army-max"] = new[] { "جيش متمرد واحد في كل جولة، 5 وحدات كحد أقصى.", "One rebel army per round, 5 units at most." },
-            ["recruit-limit"] = new[] { "لا تجنّد هذه الولاية في كل جولة أكثر من قيمتها (من 1 إلى 3).", "This governorate can recruit only its value in units each round (1 to 3)." },
+            ["recruit-limit"] = new[] { "لا تجنّد هذه الأرض في كل جولة أكثر من قيمتها (من 1 إلى 3).", "This land can recruit only its value in units each round (1 to 3)." },
         };
     }
 }

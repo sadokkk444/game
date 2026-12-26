@@ -7,6 +7,7 @@ using System.Linq;
 using Game.Client;
 using Game.Map;
 using Game.Net;
+using Game.Sound;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -49,7 +50,7 @@ namespace Game.Screens
             donePlayers = Q<Label>("donePlayers");
             done = Q<Button>("done");
             done.clicked += () => Client.SetDone(!Client.Done);
-            towns = new OwnLands(Q<VisualElement>("signs"), Q<VisualElement>("small"), root.Query(className: "map-panel").ToList(), () => Screens.Map.View, GoTo);
+            towns = new OwnLands(Q<VisualElement>("signs"), Q<VisualElement>("small"), root.Query(className: "map-panel").ToList(), () => Screens.Map.View, land => { ScreenSounds.Play(Sfx.LandTap); GoTo(land); });
             touch = new MapTouch(Q<VisualElement>("touch"), () => Screens.Map.View, Touched, Tap);
             free.RegisterCallback<GeometryChangedEvent>(_ => ShowMap());
         }
@@ -99,12 +100,13 @@ namespace Game.Screens
                 var chance = Client.Checked?.Details != null && i < Client.Checked.Details.Count ? Client.Checked.Details[i]?.WinChance : null;
                 if (chance.HasValue) words.Add(UI.Label(Texts.Get("winChance", ("p", System.Math.Round(chance.Value * 100))), "muted"));
                 row.Add(words);
-                row.Add(UI.Button("×", () => Client.RemoveOrder(index), "btn-small", "order-remove"));
+                row.Add(UI.Button("×", () => Client.RemoveOrder(index), "btn-small", "order-remove").Heard(Sfx.UiBack));
                 orders.Add(row);
             }
 
             done.text = Texts.Get(Client.Done ? "changeOrders" : "done");
             done.EnableInClassList("again", Client.Done);
+            done.Heard(Client.Done ? Sfx.UiBack : Sfx.UiConfirm);
             status.text = Client.Done ? Texts.Get("doneWaiting") : "";
             UI.Show(status, Client.Done);
             donePlayers.text = Texts.Get("donePlayers", ("n", Client.DonePlayers?.Count ?? 0), ("total", state.Players?.Count ?? 0));
@@ -153,6 +155,7 @@ namespace Game.Screens
             var map = Screens.Map.View;
             var land = map == null ? null : map.LandAt(MapStage.ToMap(free, place));
             if (land == null) return;
+            ScreenSounds.Play(Sfx.LandTap);
             lookedAt = map.Current;       // the finger may have stopped it on the way to another one
             if (Mine().Contains(land)) GoTo(land);
             else Look(land);
@@ -214,7 +217,7 @@ namespace Game.Screens
                     var most = unit == "infantry" ? options.Recruit?.Infantry : unit == "archer" ? options.Recruit?.Archer : options.Recruit?.Cavalry;
                     if (!(most > 0)) continue;
                     var u = unit;
-                    var recruit = UI.Button(Texts.Get("recruitUnit", ("unit", Texts.Unit(u))), () => Client.AddOrder(new RecruitOrder { At = id, Unit = u, Count = 1 }), "btn-small", "btn-secondary");
+                    var recruit = UI.Button(Texts.Get("recruitUnit", ("unit", Texts.Unit(u))), () => Client.AddOrder(new RecruitOrder { At = id, Unit = u, Count = 1 }), "btn-small", "btn-secondary").Heard(Sfx.OrderRecruit);
                     recruit.SetEnabled(!stale);
                     head.Add(recruit);
                 }
@@ -242,7 +245,7 @@ namespace Game.Screens
                 {
                     open = null;
                     Client.AddOrder(new MoveOrder { Path = t.Path, Units = army });
-                }, "btn-small", t.Attack ? "btn-attack" : "btn-secondary");
+                }, "btn-small", t.Attack ? "btn-attack" : "btn-secondary").Heard(Sfx.OrderArmy);
                 button.SetEnabled(!stale && t.Error == null && army.Total > 0);
                 targets.Add(button);
             }

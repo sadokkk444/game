@@ -7,6 +7,7 @@
             <ui:VisualElement class="plan-columns" picking-mode="Ignore">
                 <ui:VisualElement class="plan-corner" picking-mode="Ignore">
                     <ui:VisualElement name="small" class="map-panel small-map" />
+                    <ui:VisualElement class="sound-switches map-panel" />
                 </ui:VisualElement>
                 <ui:VisualElement class="grow" picking-mode="Ignore">
                     <ui:VisualElement class="map-top" picking-mode="Ignore">

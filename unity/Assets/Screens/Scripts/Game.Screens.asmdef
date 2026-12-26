@@ -4,7 +4,8 @@
     "references": [
         "Game.Net",
         "Game.Client",
-        "Game.Map"
+        "Game.Map",
+        "Game.Sound"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

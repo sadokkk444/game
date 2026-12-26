@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Client;
+using Game.Sound;
 using UnityEngine.UIElements;
 
 namespace Game.Screens
@@ -70,8 +71,21 @@ namespace Game.Screens
 
         public static Button Button(string text, Action onClick, params string[] classes)
         {
-            var button = new Button(onClick) { text = text, enableRichText = false };
+            var button = new Button { text = text, enableRichText = false };
+            Listen(button);
+            button.clicked += onClick;
             foreach (var c in classes) button.AddToClassList(c);
+            return button;
+        }
+
+        /// <summary>From now on the button is heard when it is pressed. Before anything else is done with the press: that may take the button
+        /// away.</summary>
+        internal static void Listen(Button button) => button.clicked += () => ScreenSounds.Press(button);
+
+        /// <summary>What is heard when it is pressed, in place of the soft click.</summary>
+        internal static Button Heard(this Button button, Sfx sound)
+        {
+            button.userData = sound;
             return button;
         }
 

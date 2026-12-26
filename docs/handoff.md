@@ -13,6 +13,13 @@ Format:
 
 ---
 
+## 2026-12-26 — Sadok (@sadokkk444), the words and the sounds in the screens (#106)
+- Done: "land" / «أرض» and «تحالف» in every text of the app, and its new name on the home screen. A test keeps the words.
+- Done: Yusf's music and sounds in every screen (`ScreenSounds.cs`), each button too, and two switches in the corner of every screen: music and sounds. What comes together is heard one after another; before the results a player hears only their own orders.
+- For Yusf: `your-turn` is also heard at the capital choice, and a round without battles keeps the planning music. Not heard yet: `order-build`, `order-spell`, `march`.
+- Not tried on a phone yet: how loud it is, and headphones.
+- Next for Sadok: the phantom army (the data format first), then the missing orders on the planning screen, with the new capital after losing one.
+
 ## 2026-12-25 — Sadok (@sadokkk444), Yusf's five requests reviewed (#106)
 - Merged tonight: the sounds (#146), their player (#153), the heroes' voices (#155), how to play (#154), the units of a battle (#151, #152) and planning on the map (#149), with Yusf's three remarks fixed. The store page (#150) waits for small changes, written there.
 - Sadok's answers: **yes to the name, the icon and the app id `com.heirsofink.game`**; "land" / «أرض» everywhere in the app; one word for a pact, «تحالف»; the phantom army will make one of your lands look as if it held a large army for the whole next round; building, spells, pacts, phantom armies and the rebels' army come into the app before the friends' test.

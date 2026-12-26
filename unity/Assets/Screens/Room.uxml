@@ -4,6 +4,7 @@
         <ui:VisualElement class="row top-bar">
             <ui:Label name="title" class="title grow" />
             <ui:Button name="leave" text="leaveRoom" class="t btn-secondary btn-small" />
+            <ui:VisualElement class="sound-switches" />
         </ui:VisualElement>
         <ui:VisualElement class="columns">
             <ui:VisualElement class="column card">

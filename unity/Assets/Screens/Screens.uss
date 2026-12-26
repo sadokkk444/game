@@ -334,6 +334,80 @@
     -unity-font-style: normal;
 }
 
+/* ---------------------------------------------------------------- the switches: music and sounds (Scripts/SoundSwitches.cs) */
+
+/* At the end of the top bar. */
+.sound-switches {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin: 0 4px;
+}
+
+.rtl .sound-switches {
+    flex-direction: row-reverse;
+}
+
+.sound-switch {
+    width: 60px;
+    height: 52px;
+    min-height: 52px;
+    padding: 9px 13px;
+    margin: 0 2px;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--color-accent);
+}
+
+.sound-switch:hover,
+.sound-switch:active {
+    background-color: var(--color-accent-light);
+}
+
+/* A screen without a top bar, and the split: in the same corner. */
+.screen > .sound-switches,
+.map-top > .sound-switches {
+    position: absolute;
+    right: 0;
+    top: 0;
+    margin: 0;
+}
+
+.screen > .sound-switches {
+    right: 32px;
+    top: 18px;
+}
+
+.rtl .map-top > .sound-switches {
+    right: auto;
+    left: 0;
+}
+
+.rtl .screen > .sound-switches {
+    right: auto;
+    left: 32px;
+}
+
+/* On the map. In planning: under the small map. */
+.map-panel.sound-switches {
+    padding: 0 2px;
+}
+
+.map-layout > .map-top {
+    min-height: 56px;      /* as high as they are: what lies below doesn't touch them */
+}
+
+.plan-corner > .sound-switches {
+    margin: 8px 0 0 0;
+}
+
+.map-panel .sound-switch {
+    color: #e6c27a;
+}
+
+.map-panel .sound-switch:hover,
+.map-panel .sound-switch:active {
+    background-color: rgba(214, 173, 98, 0.42);
+}
+
 /* ---------------------------------------------------------------- fields */
 
 .field {
@@ -391,14 +465,17 @@
 .player-5 { background-color: #ff5fae; }
 .player-none { background-color: #d9d4c7; }
 
-.heroes,
 .lands,
 .choices {
     flex-direction: row;
     flex-wrap: wrap;
 }
 
-.rtl .heroes,
+.hero-row {
+    flex-direction: row;
+}
+
+.rtl .hero-row,
 .rtl .lands,
 .rtl .choices {
     flex-direction: row-reverse;

@@ -3,7 +3,7 @@
 Eight short pages for a new player, in English and Arabic: for a "How to play" button in the app, and to send to the testers before the friends' test. Friends asked for it after the matches of 2026-12-14 (`docs/playtests.md`).
 
 - **Only what a beginner needs.** The full rules are in `docs/design-v0.5.md`. When a number changes there, change it here too.
-- **The words:** "land" and "أرض", as on the store page. The app still says "governorate" and "ولاية": the two should use the same word before the test.
+- **The words:** "land" and "أرض", "pact" and "تحالف", as on the store page and in the app.
 - **Not here yet:** where to tap to give an order. It is added when orders by touch on the map are finished.
 - In the app: one page at a time, the title, then the lines. Arabic is right to left.
 
