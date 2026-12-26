@@ -4,6 +4,8 @@ Newest first. One line per decision: date, decision, why. Add a line in the same
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-25 | **The app says "land" / «أرض»**, never "governorate" / «ولاية», and a pact is always «تحالف» (#106). The data, its ids and the engine keep the old word | The map is no longer Tunisia, and the store page and "how to play" already say so: one word for one thing |
+| 2026-12-25 | **Music and sounds, with a switch each in the corner of every screen** (#106), kept on the phone. What happens at the same moment is heard one after another, and a sound never gives a secret away | There is no settings page, and a player wants silence at once, in the middle of a match too |
 | 2026-12-25 | **The app's icon: a raven stealing a crown, dripping ink** (#106, `art/store/icon.png`). Yusf's choice, agreed by Sadok on #150 | It shows the ink of the name and the stolen throne of the story, stays clear when small, and its light background stands out beside the dark icons of other war games |
 | 2026-12-25 | **The game's name: Heirs of Ink / ورثة الحبر** (#106). Yusf's choice, agreed by Sadok on #150. The app's id will be `com.heirsofink.game`; Sadok puts the name, the id and the icon in the Unity project in a pull request of their own | It comes from the story and is short in both languages. "Heirs of Ash" was dropped: it is a series of Dungeons & Dragons novels |
 | 2026-12-25 | **The story: the Throne and the Library** (#106, `docs/story.md`), told in short texts, with no campaign and no new rules. It never says how many heroes there are. Yusf's choice | It explains the questions (the books) and the war (the throne), and heroes can be added later |

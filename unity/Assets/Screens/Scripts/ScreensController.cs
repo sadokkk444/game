@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Client;
 using Game.Net;
+using Game.Sound;
 using UnityEngine;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
@@ -34,6 +35,7 @@ namespace Game.Screens
         public VisualElement Root { get; private set; }
         public GameScreen Current { get; private set; }
         public MapStage Map { get; private set; }
+        public ScreenSounds Sounds { get; private set; }
 
         /// <summary>The player chose "Play against bots": the room is theirs alone, with no code to share.</summary>
         public bool AgainstBots { get; set; }
@@ -84,11 +86,15 @@ namespace Game.Screens
             bannerText = Root.Q<Label>("bannerText");
             toasts = Root.Q("toasts");
             modal = Root.Q("updateModal");
+            foreach (var button in Root.Query<Button>().ToList()) UI.Listen(button);   // UI.Button does the same for what the screens add
+            _ = new SoundSwitches(Root, text => Toast(text));
             Root.Q<Button>("updateOk").clicked += () => UI.Show(modal, false);
 
             screens.Add(new HomeScreen(this, Root.Q("home")));
             screens.Add(new RoomScreen(this, Root.Q("room")));
-            screens.Add(new QuestionScreen(this, Root.Q("question")));
+            var question = new QuestionScreen(this, Root.Q("question"));
+            screens.Add(question);
+            Sounds = new ScreenSounds(question);
             screens.Add(new PickScreen(this, Root.Q("pick")));
             screens.Add(new PlanningScreen(this, Root.Q("planning")));
             screens.Add(new ResultsScreen(this, Root.Q("results")));
@@ -111,6 +117,7 @@ namespace Game.Screens
             if (subscribed != GameClient.Instance) { Subscribe(GameClient.Instance); ShowStep(GameClient.Instance?.Step ?? Step.Home); }
             FitSafeArea();
             Current?.EveryFrame();
+            Sounds.EveryFrame();
             if (Time.unscaledTime < nextTick) return;
             nextTick = Time.unscaledTime + TickSeconds;
             Current?.Tick();
@@ -126,15 +133,17 @@ namespace Game.Screens
 
         // ------------------------------------------------------------ what the screens share
 
-        public void Toast(string text, bool error = false)
+        public VisualElement Toast(string text, bool error = false)
         {
-            if (string.IsNullOrEmpty(text) || toasts == null) return;
+            if (string.IsNullOrEmpty(text) || toasts == null) return null;
+            if (error) ScreenSounds.Play(Sfx.UiError);
             while (toasts.childCount >= ToastsKept) toasts.RemoveAt(0);
             var toast = UI.Label(text, "toast");
             toast.pickingMode = PickingMode.Ignore;
             toast.EnableInClassList("toast--error", error);
             toasts.Add(toast);
             toast.schedule.Execute(() => toast.RemoveFromHierarchy()).StartingIn(ToastMs);
+            return toast;
         }
 
         /// <summary>Draws the screens into a texture instead of the screen (the screenshot test).</summary>
@@ -221,6 +230,7 @@ namespace Game.Screens
                 subscribed.MatchOver -= RefreshCurrent;
             }
             subscribed = client;
+            Sounds?.Follow(client);
             if (client == null) return;
             client.StepChanged += ShowStep;
             client.ConnectionChanged += OnConnection;

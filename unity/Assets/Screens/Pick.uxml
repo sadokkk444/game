@@ -5,6 +5,7 @@
         <ui:VisualElement class="map-top" picking-mode="Ignore">
             <ui:Label name="title" class="map-panel map-title" />
             <ui:Label name="timer" class="map-panel map-title timer" />
+            <ui:VisualElement class="sound-switches map-panel" />
         </ui:VisualElement>
         <ui:VisualElement class="map-middle" picking-mode="Ignore">
             <ui:VisualElement name="free" class="grow" picking-mode="Ignore" />

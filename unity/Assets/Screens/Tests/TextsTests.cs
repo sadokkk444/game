@@ -45,6 +45,19 @@ namespace Game.Screens.Tests
             }
         }
 
+        /// <summary>One word for one thing, as on the store page and in how-to-play.md (#106): "land", never "governorate"; a pact is «تحالف».</summary>
+        [Test]
+        public void TheAppSaysLandAndPact()
+        {
+            foreach (var (table, key, pair) in AllTexts())
+            {
+                Assert.IsFalse(Regex.IsMatch(pair[0], "ولاي|معاهد"), $"{table}.{key}: {pair[0]}");
+                Assert.IsFalse(Regex.IsMatch(pair[1], "governorate|alliance", RegexOptions.IgnoreCase), $"{table}.{key}: {pair[1]}");
+            }
+            Assert.AreEqual("ورثة الحبر", Texts.Table["title"][0]);
+            Assert.AreEqual("Heirs of Ink", Texts.Table["title"][1]);
+        }
+
         [Test]
         public void EveryServerErrorOfTheDataFormatHasAText()
         {

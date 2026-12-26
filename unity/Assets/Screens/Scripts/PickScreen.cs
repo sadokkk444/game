@@ -4,6 +4,7 @@
 using System.Linq;
 using Game.Client;
 using Game.Net;
+using Game.Sound;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -40,7 +41,7 @@ namespace Game.Screens
             status = Q<Label>("status");
             landName = Q<Label>("landName");
             landInfo = Q<Label>("landInfo");
-            choose = Q<Button>("choose");
+            choose = Q<Button>("choose").Heard(Sfx.UiConfirm);
             choose.clicked += Choose;
             touch.RegisterCallback<PointerDownEvent>(e => Tap(e.position));
             free.RegisterCallback<GeometryChangedEvent>(_ => Frame());
@@ -168,6 +169,7 @@ namespace Game.Screens
             var map = Screens.Map.View;
             if (map == null || capitalSent != null) return;
             chosen = map.LandAt(MapStage.ToMap(touch, place));
+            if (chosen != null) ScreenSounds.Play(Sfx.LandTap);
             Refresh();
         }
 

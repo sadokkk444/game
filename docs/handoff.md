@@ -13,6 +13,14 @@ Format:
 
 ---
 
+## 2026-12-26 — Sadok (@sadokkk444), the words and the sounds in the screens (#106)
+- Done: "land" / «أرض» and «تحالف» in every text of the app, and its new name on the home screen. A test keeps the words.
+- Done: Yusf's music and sounds in every screen (`ScreenSounds.cs`), each button too, and two switches in the corner of every screen: music and sounds. What comes together is heard one after another; before the results a player hears only their own orders.
+- For Yusf: `your-turn` is also heard at the capital choice, and a round without battles keeps the planning music. Not heard yet: `order-build`, `order-spell`, `march`.
+- Not tried on a phone yet: how loud it is, and headphones.
+- Sadok's answer about the player's city: **yes, a simple one before January 8.** The five missing orders still come first; if it slows the rest, it moves to after the test. How the home screen loads it is in #106.
+- Next for Sadok: the phantom army (the data format first), then the missing orders on the planning screen, with the new capital after losing one.
+
 ## 2026-12-26 — Yusf (@Yusf-afk), the name, the story, the icon and the store page (#106)
 - The name **Heirs of Ink / ورثة الحبر**, the story (`docs/story.md`), the icon (`art/store/icon.png`) and the Google Play page in both languages, with what Google asks for (`docs/store-page.md`). Texts and pictures only, no code.
 - Sadok's three changes from his review of #150 are in: he agrees with the name and the icon, one word for a pact («تحالف»), and the new phantom army, which stands in your own land.

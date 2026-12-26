@@ -3,6 +3,7 @@
 // Assets/Map); this screen lists what happened.
 using System.Linq;
 using Game.Client;
+using Game.Sound;
 using UnityEngine.UIElements;
 
 namespace Game.Screens
@@ -123,7 +124,7 @@ namespace Game.Screens
                         sentPath = path;
                         resendRedirect = false;
                         Refresh();
-                    }, "btn-small", target.Attack ? "btn-attack" : "btn-secondary");
+                    }, "btn-small", target.Attack ? "btn-attack" : "btn-secondary").Heard(Sfx.OrderArmy);
                     button.SetEnabled(Online && target.Error == null);
                     targets.Add(button);
                 }

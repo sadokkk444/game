@@ -7,7 +7,8 @@
         "Game.Net",
         "Game.Client",
         "Game.Screens",
-        "Game.Map"
+        "Game.Map",
+        "Game.Sound"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

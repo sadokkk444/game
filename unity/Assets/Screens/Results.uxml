@@ -4,6 +4,7 @@
         <ui:VisualElement class="row top-bar">
             <ui:Label name="title" class="subtitle grow" />
             <ui:Label name="timer" class="timer" />
+            <ui:VisualElement class="sound-switches" />
         </ui:VisualElement>
         <ui:VisualElement class="columns">
             <ui:ScrollView class="column wide card" vertical-scroller-visibility="Hidden" horizontal-scroller-visibility="Hidden">

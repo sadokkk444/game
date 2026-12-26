@@ -131,9 +131,9 @@ Google wants the page to match the app as it is on that day. If one of these isn
 - [ ] Building, heroes' spells, pacts, phantom armies and the rebels' army can be used in the app. On 2026-12-25 its planning screen only recruits, moves and attacks; the server already knows the rest.
 - [ ] The phantom army works the new way: it stands in your own land, and the others see it before they give their orders (Sadok's answer in #154).
 - [ ] Teams, matchmaking and the three bot levels, which the app already has, are tried on a phone.
-- [ ] The app says "land", like this page, and not "governorate" (it still says governorate).
+- [x] The app says "land", like this page, and not "governorate".
 - [ ] The app shows the opening text of the story (`docs/story.md`).
-- [ ] The Arabic uses one word for a pact. This page and `docs/how-to-play.md` say تحالف; Sadok changes the app's last three معاهدة.
+- [x] The Arabic uses one word for a pact, تحالف: this page, `docs/how-to-play.md` and the app.
 
 Not on the page, because they come later: the player's city, levels, the shop, and iPhone.
 

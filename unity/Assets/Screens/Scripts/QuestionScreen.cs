@@ -4,6 +4,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Game.Client;
+using Game.Sound;
 using UnityEngine.UIElements;
 
 namespace Game.Screens
@@ -41,7 +42,7 @@ namespace Game.Screens
             choices = Q<VisualElement>("choices");
             number = Q<VisualElement>("number");
             entry = Q<Label>("entry");
-            submit = Q<Button>("submit");
+            submit = Q<Button>("submit").Heard(Sfx.AnswerLock);
             submit.clicked += () =>
             {
                 if (double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)) Answer(value);
@@ -57,19 +58,25 @@ namespace Game.Screens
                 }
                 keypad.Add(line);
             }
-            Q<Button>("delete").clicked += () => { if (typed.Length > 0) typed = typed.Substring(0, typed.Length - 1); ShowTyped(); };
+            Q<Button>("delete").Heard(Sfx.UiBack).clicked += () => { if (typed.Length > 0) typed = typed.Substring(0, typed.Length - 1); ShowTyped(); };
         }
 
         public override bool Shows(Step step) => step == Step.SplitQuestion || step == Step.RoundQuestion;
 
         private bool TimeUp => Client.Question != null && Client.ServerNow >= Client.QuestionEndsAt;
-        private bool CanAnswer => Online && Client.Question != null && answered != Client.Question.Id && !TimeUp && MayAnswer;
+        private bool CanAnswer => Online && Waits && !TimeUp;
+
+        /// <summary>The open question has no answer of this player yet, and waits for one.</summary>
+        internal bool Waits => Client?.Question != null && !HasAnswered(Client.Question.Id) && MayAnswer;
+
+        internal bool HasAnswered(string question) => question != null && answered == question;
+
         private bool IsTie => Client.Step == Step.RoundQuestion && Client.View?.State?.Phase == "finished";
 
         /// <summary>The tie-break is for the players tied for first place; the others watch. The tied players are
         /// worked out as the engine's standings() does (most governorates, then most control points), from the
         /// ranking in the view, which the server sorts that way.</summary>
-        private bool MayAnswer
+        internal bool MayAnswer
         {
             get
             {
@@ -162,7 +169,7 @@ namespace Game.Screens
 
         private Button Choice(string label, double value)
         {
-            var button = UI.Button(label, () => Answer(value), "choice");
+            var button = UI.Button(label, () => Answer(value), "choice").Heard(Sfx.AnswerLock);
             button.EnableInClassList("selected", chosen.HasValue && chosen.Value == value);
             return button;
         }

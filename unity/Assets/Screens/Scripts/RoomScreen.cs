@@ -2,6 +2,7 @@
 // start. A matchmaking room starts by itself; a room against bots has no code to share.
 using System.Linq;
 using Game.Client;
+using Game.Sound;
 using UnityEngine.UIElements;
 
 namespace Game.Screens
@@ -39,11 +40,11 @@ namespace Game.Screens
             botLevelChips = Q<VisualElement>("botLevel");
             botLevelText = Q<Label>("botLevelText");
             status = Q<Label>("status");
-            start = Q<Button>("start");
+            start = Q<Button>("start").Heard(Sfx.UiConfirm);
             chatButtons = Q<VisualElement>("chatButtons");
             chatLines = Q<Label>("chatLines");
             start.clicked += () => Client.StartMatch();
-            Q<Button>("leave").clicked += () => { Screens.AgainstBots = false; Client.LeaveRoom(); };
+            Q<Button>("leave").Heard(Sfx.UiBack).clicked += () => { Screens.AgainstBots = false; Client.LeaveRoom(); };
         }
 
         public override bool Shows(Step step) => step == Step.Room;
@@ -81,15 +82,17 @@ namespace Game.Screens
             for (var i = list.Count; i < room.Seats; i++) players.Add(UI.Label(Texts.Get("emptySeat"), "muted", "player-row"));
 
             heroes.Clear();
-            foreach (var id in HeroIds)
+            for (var i = 0; i < HeroIds.Length; i++)
             {
+                if (i % 2 == 0) heroes.Add(UI.Box("hero-row"));   // rows of two: wrapped cards of different heights get a box too small for them
+                var id = HeroIds[i];
                 var takenBy = list.FirstOrDefault(p => p.Hero == id && p.Id != Client.MyId);
                 var card = UI.Button("", () => Client.PickHero(id), "hero-card");
                 card.Add(UI.Label(Texts.Hero(id), "hero-name"));
                 card.Add(UI.Label(takenBy != null ? Texts.Get("heroTakenBy", ("name", takenBy.Name)) : Texts.Spell(id), "hero-spell"));
                 card.EnableInClassList("selected", me?.Hero == id);
                 card.SetEnabled(takenBy == null);
-                heroes.Add(card);
+                heroes.ElementAt(i / 2).Add(card);
             }
 
             UI.Show(teamsBox, room.Mode == "teams");

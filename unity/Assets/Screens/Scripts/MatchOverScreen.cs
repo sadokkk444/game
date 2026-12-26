@@ -1,5 +1,6 @@
 // The end of the match (#136): the winner and the final ranking, then back home.
 using Game.Client;
+using Game.Sound;
 using UnityEngine.UIElements;
 
 namespace Game.Screens
@@ -15,7 +16,7 @@ namespace Game.Screens
             winner = Q<Label>("winner");
             you = Q<Label>("youWon");
             ranking = Q<VisualElement>("ranking");
-            Q<Button>("home").clicked += () => { Screens.AgainstBots = false; Client.LeaveRoom(); };
+            Q<Button>("home").Heard(Sfx.UiBack).clicked += () => { Screens.AgainstBots = false; Client.LeaveRoom(); };
         }
 
         public override bool Shows(Step step) => step == Step.MatchOver;
