@@ -28,6 +28,16 @@ These are the game's real pictures, not references (#106). `heroes/preview.jpg` 
 
 `<hero>` is the hero's id in the game. The symbols: an eye (Veyra), a war banner (Korrik), a chess knight with a turning arrow (Draxen), a shield of light (Brakka), a fist breaking a wall (Tivor), an hourglass (Mirell).
 
+## The store page (`store/`)
+
+| File | What |
+|---|---|
+| `store/icon.png` | The app's icon for Google Play, 512 x 512 (#106). |
+| `store/icon-source.jpg` | Yusf's whole picture, 1254 x 1254. The icon is its part from (150, 0) to (1254, 1104). |
+| `store/cover-draft.jpg` | A first cover, 1024 x 500, cut from `mockups/0-loading.jpg`. |
+
+The texts and Google's rules are in `docs/store-page.md`.
+
 ## Sounds and music (`sound/`)
 
 The 44 sounds and 7 music tracks of the game are in `unity/Assets/Art/Sound/`. `sound/README.md` says when each one plays, where it comes from and its licence; `sound/build.py` makes them.
